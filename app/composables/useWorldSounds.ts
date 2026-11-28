@@ -92,7 +92,7 @@ const LANDMARK_CUES: Record<string, string> = {
 /** Warm and subtle - every sound passes through this master level. */
 const MASTER_VOLUME = 0.9
 /** Where the mute preference survives reloads. */
-const MUTE_STORAGE_KEY = 'pixelworld:sounds-muted'
+const MUTE_STORAGE_KEY = 'farmland:sounds-muted'
 /** The cat may speak at most once per this many milliseconds. */
 const CAT_MEOW_THROTTLE_MS = 4000
 
@@ -128,15 +128,32 @@ const RIVER_FADE_TILES = 5
 /** The first row of the open sea, south of the sand. */
 const SEA_FIRST_ROW = 37
 /**
- * The river's two babbling reaches, in tiles. The stream leaves the
- * northwest lake and runs east across the village's north side; the
- * outflow leaves the pond dam and runs southwest through the meadow to
- * the shore. Water outside these rectangles is still water (the lake and
- * the pond) or the sea.
+ * The river's babbling reaches, in tiles. The stream leaves the northwest
+ * lake and runs east across the village's north side; the outflow leaves
+ * the pond dam and runs southwest through the meadow to the shore. The
+ * expansion adds the meltwater stream down the Frozen Crags, the Witchwood
+ * swamp river, and the west mountain valley stream. Water outside these
+ * rectangles is still water (a pond) or the sea.
  */
 const RIVER_REACHES = [
   { minX: 13, maxX: 29, minY: 8, maxY: 16 },
-  { minX: 16, maxX: 37, minY: 25, maxY: 36 }
+  { minX: 16, maxX: 37, minY: 25, maxY: 36 },
+  { minX: 70, maxX: 70, minY: 6, maxY: 19 },
+  { minX: 70, maxX: 80, minY: 20, maxY: 36 },
+  { minX: 14, maxX: 14, minY: 52, maxY: 65 }
+] as const
+/**
+ * The still-water ponds the pond voice knows by heart, in tiles. They
+ * classify their water as pond ahead of the sea heuristic, and they keep
+ * the voice working while the map is still being extended: the ice pond,
+ * the oasis, the Blossom Grove koi pond, and the Shepherd's Hollow spring
+ * pool.
+ */
+const POND_BOXES = [
+  { minX: 67, maxX: 72, minY: 2, maxY: 5 },
+  { minX: 10, maxX: 15, minY: 48, maxY: 51 },
+  { minX: 54, maxX: 58, minY: 52, maxY: 55 },
+  { minX: 13, maxX: 15, minY: 64, maxY: 65 }
 ] as const
 
 /** Set once the engine has been configured and the sounds registered. */
@@ -924,7 +941,7 @@ function ensureEngine (): void {
 
 /** Tile facts the ambient mix is derived from. */
 interface AmbientFeatures {
-  /** Still-water tiles: the northwest lake and the center-north pond. */
+  /** Still-water tiles: every pond, lake, and spring pool on the map. */
   pondTiles: Array<{ x: number, y: number }>
   /** Water tiles in the open sea, south of the sand. */
   seaTiles: Array<{ x: number, y: number }>
@@ -944,6 +961,14 @@ function isRiverReachTile (x: number, y: number): boolean {
   return RIVER_REACHES.some((reach) =>
     x >= reach.minX && x <= reach.maxX &&
     y >= reach.minY && y <= reach.maxY
+  )
+}
+
+/** True when a tile lies inside one of the known pond boxes. */
+function isPondBoxTile (x: number, y: number): boolean {
+  return POND_BOXES.some((box) =>
+    x >= box.minX && x <= box.maxX &&
+    y >= box.minY && y <= box.maxY
   )
 }
 
@@ -969,6 +994,28 @@ function distanceToRiverReach (x: number, y: number): number {
   return best === Number.POSITIVE_INFINITY ? Number.MAX_SAFE_INTEGER : Math.sqrt(best)
 }
 
+/** Distance from a tile to the nearest known pond box. */
+function distanceToPondBox (x: number, y: number): number {
+  let best = Number.POSITIVE_INFINITY
+  for (const box of POND_BOXES) {
+    const dx = x < box.minX
+      ? box.minX - x
+      : x > box.maxX
+        ? x - box.maxX
+        : 0
+    const dy = y < box.minY
+      ? box.minY - y
+      : y > box.maxY
+        ? y - box.maxY
+        : 0
+    const squared = dx * dx + dy * dy
+    if (squared < best) {
+      best = squared
+    }
+  }
+  return best === Number.POSITIVE_INFINITY ? Number.MAX_SAFE_INTEGER : Math.sqrt(best)
+}
+
 function ensureAmbientFeatures (): AmbientFeatures {
   if (ambientFeatures !== null) {
     return ambientFeatures
@@ -981,10 +1028,15 @@ function ensureAmbientFeatures (): AmbientFeatures {
     for (let x = 0; x < row.length; x++) {
       const tile = row[x]
       if (tile === '~') {
-        if (y >= SEA_FIRST_ROW) {
-          seaTiles.push({ x, y })
+        // The known ponds and reaches win over the sea heuristic: the
+        // expansion puts ponds and the west valley stream south of the
+        // first sea row, and they must not read as surf.
+        if (isPondBoxTile(x, y)) {
+          pondTiles.push({ x, y })
         } else if (isRiverReachTile(x, y)) {
           riverTiles.push({ x, y })
+        } else if (y >= SEA_FIRST_ROW) {
+          seaTiles.push({ x, y })
         } else {
           pondTiles.push({ x, y })
         }
@@ -1093,11 +1145,11 @@ export function useWorldSounds (): WorldSounds {
   }
 
   /** Shared, SSR-safe reactive state. */
-  const muted = useState<boolean>('pixelworld:sounds-muted', () => false)
-  const ambientIntent = useState<boolean>('pixelworld:sounds-ambient', () => true)
-  const ambientPlaying = useState<boolean>('pixelworld:sounds-playing', () => false)
-  const unlocked = useState<boolean>('pixelworld:sounds-unlocked', () => false)
-  const reducedMotion = useState<boolean>('pixelworld:sounds-reduced-motion', () => false)
+  const muted = useState<boolean>('farmland:sounds-muted', () => false)
+  const ambientIntent = useState<boolean>('farmland:sounds-ambient', () => true)
+  const ambientPlaying = useState<boolean>('farmland:sounds-playing', () => false)
+  const unlocked = useState<boolean>('farmland:sounds-unlocked', () => false)
+  const reducedMotion = useState<boolean>('farmland:sounds-reduced-motion', () => false)
 
   /** Start a bed only if it is not already alive (or already dying). */
   function startLoopIfFresh (id: LoopId, volume: number): boolean {
@@ -1237,9 +1289,13 @@ export function useWorldSounds (): WorldSounds {
     const tileY = Math.round(y)
 
     // Pond: quadratic ease from the still water, resting at its base far
-    // away. The scanned still-water tiles cover both the northwest lake
-    // and the center-north pond.
-    const pondDistance = nearestTileDistance(features.pondTiles, tileX, tileY)
+    // away. The scanned still-water tiles cover every pond on the map; the
+    // known boxes keep the voice working while the map is still being
+    // extended, including the mountain spring pool.
+    const pondDistance = Math.min(
+      nearestTileDistance(features.pondTiles, tileX, tileY),
+      distanceToPondBox(tileX, tileY)
+    )
     const pondCloseness = clamp01(1 - pondDistance / WATER_FADE_TILES)
     desiredWaterVolume = WATER_BASE_VOLUME +
       (WATER_NEAR_VOLUME - WATER_BASE_VOLUME) * pondCloseness * pondCloseness

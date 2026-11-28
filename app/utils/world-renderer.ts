@@ -192,6 +192,8 @@ type GroundKind =
   | 'cliff'
   | 'soil'
   | 'crop'
+  | 'snow'
+  | 'lava'
   | 'flat'
 
 /** Ground treatment for one map character: which sprite(s) and how they animate. */
@@ -244,6 +246,8 @@ const CHAR_KINDS: Readonly<Record<string, GroundKind>> = {
   '.': 'grass',
   '-': 'path',
   s: 'sand',
+  n: 'snow',
+  v: 'lava',
   '~': 'water',
   B: 'water',
   D: 'water',
@@ -258,12 +262,14 @@ const CHAR_KINDS: Readonly<Record<string, GroundKind>> = {
   w: 'crop',
 }
 
-/** Sprite-bank key candidates per ground kind, tried in order. */
+/** Bank keys per ground kind. Most kinds use the first valid fallback; snow and lava collect both variants. */
 const KIND_BANK_KEYS: Readonly<Record<GroundKind, readonly string[]>> = {
   grass: ['grass'],
   path: ['path'],
   sand: ['sand'],
   water: ['water'],
+  snow: ['snowA', 'snowB'],
+  lava: ['lavaA', 'lavaB'],
   flower: ['flower'],
   tallGrass: ['tallGrass', 'grassTall'],
   cliff: ['cliffFace', 'cliff'],
@@ -280,6 +286,15 @@ const PROP_SCHEDULES: Readonly<Record<string, WorldAnimationIdKey>> = {
   windmill: 'windmill',
   waterWheel: 'waterWheel',
   waterWheelHouse: 'waterWheel',
+  potionPot: 'campfire',
+  fireVent: 'campfire',
+  witchWell: 'lampGlow',
+  crystalCluster: 'lampGlow',
+  iceShard: 'lampGlow',
+  stoneLantern: 'lampGlow',
+  snowPine: 'pineSway',
+  palm: 'pineSway',
+  cherryTree: 'pineSway',
 }
 
 /**
@@ -310,7 +325,12 @@ const FLYER_PACE: Readonly<Record<string, { loop: number; amp: number; freq: num
   bird: { loop: 0.95, amp: 0.7, freq: 0.5 },
   dragonfly: { loop: 0.7, amp: 0.35, freq: 0.8 },
   butterfly: { loop: 1.3, amp: 0.5, freq: 0.35 },
-  monarch: { loop: 1.3, amp: 0.5, freq: 0.35 }
+  monarch: { loop: 1.3, amp: 0.5, freq: 0.35 },
+  witch: { loop: 1.1, amp: 0.7, freq: 0.5 },
+  dragon: { loop: 0.8, amp: 0.7, freq: 0.5 },
+  bat: { loop: 0.9, amp: 0.7, freq: 0.5 },
+  owl: { loop: 1.0, amp: 0.7, freq: 0.5 },
+  scarab: { loop: 1.2, amp: 0.7, freq: 0.5 }
 }
 
 const DEFAULT_FLYER_PACE = { loop: 1, amp: 0.7, freq: 0.5 } as const
@@ -326,11 +346,16 @@ const FLYER_DRAW_SCALE: Readonly<Record<string, { w: number; h: number }>> = {
   butterfly: { w: 14 / 32, h: 12 / 32 },
   dragonfly: { w: 18 / 32, h: 14 / 32 },
   beetle: { w: 10 / 32, h: 8 / 28 },
-  firefly: { w: 8 / 32, h: 8 / 28 }
+  firefly: { w: 8 / 32, h: 8 / 28 },
+  dragon: { w: 1.0, h: 1.0 },
+  witch: { w: 0.7, h: 0.7 },
+  bat: { w: 0.6, h: 0.6 },
+  owl: { w: 0.8, h: 0.8 },
+  scarab: { w: 0.5, h: 0.5 }
 }
 
 /** Object types that swim and so follow pond loops, not the prop scene. */
-const FISH_TYPES: ReadonlySet<string> = new Set(['fish', 'koi', 'bass'])
+const FISH_TYPES: ReadonlySet<string> = new Set(['fish', 'koi', 'bass', 'crocodile'])
 
 /** Object types that fly and so wander freely above the scene. */
 const BUG_TYPES: ReadonlySet<string> = new Set([
@@ -387,6 +412,17 @@ const SHADOW_PROFILES: Readonly<Record<string, ShadowProfile>> = {
   waterWheel: { rxFactor: 0.6, minRxTiles: 0.7, ryTiles: 0.28, coreShare: 0.7, lean: 0.15, dabAlpha: 0.3, contactAlpha: 0.4 },
   well: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.16, coreShare: 0.72, lean: 0.1, dabAlpha: 0.28, contactAlpha: 0.38 },
   cottage: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
+  castle: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
+  brokenTemple: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
+  witchHouse: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
+  hauntedHouse: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
+  teaHouse: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
+  volcanoCone: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
+  dragonDen: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
+  iceCave: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
+  tent: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
+  mineEntrance: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
+  mountainShrine: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
   house: { rxFactor: 0.6, minRxTiles: 0.65, ryTiles: 0.22, coreShare: 0.78, lean: 0.08, dabAlpha: 0.3, contactAlpha: 0.4 },
   hut: { rxFactor: 0.6, minRxTiles: 0.6, ryTiles: 0.2, coreShare: 0.75, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
   mudHut: { rxFactor: 0.6, minRxTiles: 0.6, ryTiles: 0.2, coreShare: 0.75, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
@@ -404,6 +440,29 @@ const SHADOW_PROFILES: Readonly<Record<string, ShadowProfile>> = {
   willow: { rxFactor: 0.6, minRxTiles: 0.7, ryTiles: 0.16, coreShare: 0.7, lean: 0.14, dabAlpha: 0.28, contactAlpha: 0.38 },
   bush: { rxFactor: 0.58, minRxTiles: 0.6, ryTiles: 0.14, coreShare: 0.7, lean: 0.12, dabAlpha: 0.28, contactAlpha: 0.38 },
   rock: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  witchWell: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  potionPot: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  deadTree: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  gravestone: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  crystalCluster: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  magicMushroom: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  snowman: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  snowPine: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  iceShard: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  fireVent: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  obsidian: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  charredTree: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  cactus: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  palm: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  bones: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  cherryTree: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  stoneLantern: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  blossomArch: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  pillar: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  mossyStatue: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  vineArch: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  gemVein: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
+  cairn: { rxFactor: 0.62, minRxTiles: 0.55, ryTiles: 0.14, coreShare: 0.72, lean: 0.1, dabAlpha: 0.3, contactAlpha: 0.4 },
   // Tall thin props: a small dab, deeper than wide so the post reads.
   lamp: { rxFactor: 0.75, minRxTiles: 0.45, ryTiles: 0.15, coreShare: 0.7, lean: 0.12, dabAlpha: 0.28, contactAlpha: 0.38 },
   sign: { rxFactor: 0.75, minRxTiles: 0.45, ryTiles: 0.14, coreShare: 0.7, lean: 0.12, dabAlpha: 0.28, contactAlpha: 0.38 },
@@ -2314,7 +2373,7 @@ export class WorldRenderer {
       const sprite = normalizeSprite(bank[key])
       if (sprite) {
         variants.push(sprite)
-        break
+        if (kind !== 'snow' && kind !== 'lava') break
       }
     }
     if (variants.length === 0) {

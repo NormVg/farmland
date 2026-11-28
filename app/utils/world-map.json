@@ -1,56 +1,88 @@
 {
-  "width": 64,
-  "height": 44,
+  "width": 96,
+  "height": 76,
   "tileSize": 32,
   "spawn": {
     "x": 40,
     "y": 20
   },
   "ground": [
-    "CCCCCC..CCCCCCC..............................tCCC.CC-..CCC.t.CC.",
-    "CCCCCC..CCCCCCC...............................CC.CC.-.CCC.t..CC.",
-    "CCCCCC..C~~~CCC...............................CCC..t-..CC..fCC..",
-    "CCCCCC.t~~~~~CCttt......f...fffff.......ttttttCCffff.-..CCf...CC",
-    "CCCCCCt~~~~~~~Ctttfffff...t.fffff.......ttttt.CCffff---.CC..CC..",
-    "CCCCCC.~~~~~~~Ctttfffff..t..fffff.......ttttt.CCffff...-..t.CC..",
-    "CCCCCC.t~~~~~CCf.fffffftttt.........fffff.....CCfffffff-..ffCC..",
-    "CCCCCC..t.~~~CC...ff..ftttt.........fffff....tCCC...fff-..ffCC..",
-    "CCCCCC...ftt~~~~~.f..f.tttt.........fffff.....CC..t.ff-f..ffCC..",
-    "..............t~~~............ttttt..........tCC....ff-f..ffCC..",
-    "..............ft.AA...........ttttt...........CCC...f-ff..ffCC..",
-    "..............ttt~~~.t........ttttt..........tCC....f-ff..ffCC..",
-    "..................t~~~..ffff......ffffft.t....CC....-fff..ffCC..",
-    "..................ttf~~~ffff......fffff.t.....CC....--....ft....",
-    "..................tt...~~~ff......ffffffff...........-..........",
-    "......................ttf~~~...........fff....fff....-.t.t.t....",
-    ".tt.ft..t..tt.f.......tt..~~~f....ff...fff....fff....-f.........",
-    ".ft..t..tt.ft..-------------BB----ff..........fftt...-f.........",
-    "..t..tt.ft..t..-..........tt~~~-----....--....ffft...-tftftftff.",
-    "..tt.ft..t..tt.-..........ttt~~~~~ttff..------tttt...-ff....fft.",
-    "t.ft..tt.tt.ft.-..........ft~~~~~~~t------------------f.....ftf.",
-    "t..t..tt.ftt.t.-..........t~~~~~~~~~ff.-------ffft...-tf....tff.",
-    "t.ttt.ft..t..tt-..........t~~~~~~~~~fft-------ffft...--.....fft.",
-    "tttftfft.ttt.ft-.............~~~~~~~tf.-tf.ftfffft....f.....ftf.",
-    "ftt.t-ftttftttt-.............tftftDD...-..............t.....tff.",
-    ".t..tt-ftt.t..t-.................t~~~..-..............f.....fft.",
-    ".tt.ft.-t..tt---..............t.~~~~...-....ff....tt..f.....ftf.",
-    ".ft..t..-tf--...ff....ttt.ff.~~~~......-....ff....tt..t.....tff.",
-    "..t..tt.f--ft....f.....t.f~~~~fftt.....-....ff....tt..fftftffft.",
-    ".ttt.ft..tfftt..ff.fff.~~~~...ttt......-------....tt..ft.t.t....",
-    "t.ft..t..tt.ft.....ff~~~~..fffttt......-....tf....ff............",
-    "tt.t..tttft..t........AA...fff...tt....-....tf....ffft.ftf......",
-    "tt.tt.ft..t..tt.tt..~~~.........ttt....-....tf....ff.....t......",
-    "tt.ft..t..tt.ft..f~~~~........fftt.....-........................",
-    "fts.t.sttsfts.ts.~~~~.ffftttff.fff.....-........................",
-    "sssssssssssssssssDDssssssssssssssssssss-ssssssssssssssssssssssss",
-    "sssssssssssssssss~~~ssssssssssssssssssssssssssssssssssssssssssss",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+    "CCCCCC..CCCCCCC..............................tCCC.CC-..CCC.t.CC.CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+    "CCCCCC..CCCCCCC...............................CC.CC.-.CCC.t..CC.nnnnnnnnnnnnnnnn................",
+    "CCCCCC..C~~~CCC...............................CCC..t-..CC..fCC..nnn~~~~~~nnnnnnn................",
+    "CCCCCC.t~~~~~CCttt......f...fffff.......ttttttCCffff.-..CCf...CCnnn~~~~~~nnnnnnn................",
+    "CCCCCCt~~~~~~~Ctttfffff...t.fffff.......ttttt.CCffff---.CC..CC..nnn~~~~~~nnnnnnn.....vvvvv.v....",
+    "CCCCCC.~~~~~~~Ctttfffff..t..fffff.......ttttt.CCffff...-..t.CC..nnn~~~~~~nnnnnnn....vvvvvv.v...f",
+    "CCCCCC.t~~~~~CCf.fffffftttt.........fffff.....CCfffffff-..ffCC..nnnnnn~nnnnnnnnn....vvvvvv.v....",
+    "CCCCCC..t.~~~CC...ff..ftttt.........fffff....tCCC...fff-..ffCC..nnnnnn~nnnnnnnnn....vv.vvvv.....",
+    "CCCCCC...ftt~~~~~.f..f.tttt.........fffff.....CC..t.ff-f..ffCC..nnnnnn~nnnnnnnnn.......v........",
+    "..............t~~~............ttttt..........tCC....ff-f..ffCC..nnnnnn~nnnnnnnnn................",
+    "..............ft.AA...........ttttt...........CCC...f-ff..ffCC..nnnnnn~nnnnnnnnn................",
+    "..............ttt~~~.t........ttttt..........tCC....f-ff..ffCC..nnnnnn~nnnnnnnnn................",
+    "..................t~~~..ffff......ffffft.t....CC....-fff..ffCC..CCCCCC~CCCCCCCCCCCCCCCCCCCCCCCCC",
+    "..................ttf~~~ffff......fffff.t.....CC....--....ft....CCCCCC~CCCCCCCCCCCCCCCCCCCCCCCCC",
+    "..................tt...~~~ff......ffffffff...........-..........CCCCCC~CCCCCCCCCCCCCCCCCCCCCCCCC",
+    "......................ttf~~~...........fff....fff....-.t.t.t.....tttff~.ttffttffttttffffffttt...",
+    ".tt.ft..t..tt.f.......tt..~~~f....ff...fff....fff....-f.........------~tttffttt.tttffffff.ttt...",
+    ".ft..t..tt.ft..-------------BB----ff..........fftt...-f.........--...-~.........................",
+    "..t..tt.ft..t..-..........tt~~~-----....--....ffft...-tftftftff.ttffff~tttt.....................",
+    "..tt.ft..t..tt.-..........ttt~~~~~ttff..------tttt...-ff....fft.tttfff~ttt......ttttffffffttt...",
+    "t.ft..tt.tt.ft.-..........ft~~~~~~~t------------------f.....ftf.......~~~~D~~~~....tttffffttt...",
+    "t..t..tt.ftt.t.-..........t~~~~~~~~~ff.-------ffft...-tf....tff........~~~D~~~~.................",
+    "t.ttt.ft..t..tt-..........t~~~~~~~~~fft-------ffft...--.....fft.ttttttffffff.~~.................",
+    "tttftfft.ttt.ft-.............~~~~~~~tf.-tf.ftfffft....f.....ftf.tttttffffff...~~...ttttfffttt...",
+    "ftt.t-ftttftttt-.............tftftDD...-..............t.....tff...............~~...ttttfffttt...",
+    ".t..tt-ftt.t..t-.................t~~~..-..............f.....fft...............~~~...............",
+    ".tt.ft.-t..tt---..............t.~~~~...-....ff....tt..f.....ftf.ttttttffffff..~~................",
+    ".ft..t..-tf--...ff....ttt.ff.~~~~......-....ff....tt..t.....tff.tttttffffff...~~ttttttffffff....",
+    "..t..tt.f--ft....f.....t.f~~~~fftt.....-....ff....tt..fftftffft.............~~~.tttttffffff.....",
+    ".ttt.ft..tfftt..ff.fff.~~~~...ttt......-------....tt..ft.t.t....ttttttffffff~~..................",
+    "t.ft..t..tt.ft.....ff~~~~..fffttt......-....tf....ff............tttttffffff~~~..................",
+    "tt.t..tttft..t........AA...fff...tt....-....tf....ffft.ftf..................~~ttttttffffff......",
+    "tt.tt.ft..t..tt.tt..~~~.........ttt....-....tf....ff.....t.................~~~tttttffffff.......",
+    "tt.ft..t..tt.ft..f~~~~........fftt.....-........................ttttttffff~~....................",
+    "fts.t.sttsfts.ts.~~~~.ffftttff.fff.....-........................tttttfffff~~....................",
+    "sssssssssssssssssDDssssssssssssssssssss-ssssssssssssssssssssssss.........~~~ttttttffffff........",
+    "sssssssssssssssss~~~ssssssssssssssssssssssssssssssssssssssssssss.........~~~tttttffffff.........",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~DD~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~DD~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~DD~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~DD~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~DD~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~DD~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~DD~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "ssssssssssss~sssssssssssssssssss..ff..........--........~........tttttt............tttt....ttttt",
+    "ssssssssssss~sssssssssssssssssss.....ff.......--........~........ttttt.............tttt.tt.ttttt",
+    "ssssssssssss~sssssssssssssssssss..............--.ff.....~.........tt...f.....tt...ttttt.tt.t.tt.",
+    "ssssssssssss~sssssssssssssssssss.ff.....................~.........tt...f....tttt.....f.f.tt.....",
+    "sssssssssss~~~~sssssssssssssssss....................ff..~.........tt.......tt..t.....f.f.t......",
+    "ssssssssss~~~~~~ssssssssssssssss...ff...................~........ttttt........tttt.f.....ttt.tt.",
+    "ssssssssss~~~~~~ssssssssssssssss........................~...ff...tttttt.....ff...tt......tttttt.",
+    "sssssssssss~~~~sssssssssssssssss.ff.....................~........ttttt......f.....f......tt....t",
+    "ssssssssssssss~sssssssssssssssss.....ff...............~~~~~......ttt.f......f...........tt......",
+    "ssssssssssssss~sssssssssssssssss............ff........~~~~~.......t.....................t.......",
+    "sssssssssssss~~sssssssssssssssss.................ff...~~~~~...........f....ttt..........tt......",
+    "sssssssssssss~ssssssssssssssssss.ff...................~~~~~............tt.tt.t..........tttt....",
+    "sssssssssssss~ssssssssssssssssss.....ff.............ff...................ttt.t...........tt.....",
+    "sssssssssssss~~sssssssssssssssss.....ff......ff..................t.....tttttt......f.f....ttt...",
+    "ssssssssssssss~sssssssssssssssss...................ff.......ff...ttttt.tttttt.tt..........tttt..",
+    "ssssssssssssss~sssssssssssssssss.ff.....................ff........tttttt.t.t.ttt....f......ttt..",
+    "CCCCCC.....tt.~.t-......ff..CCCCCCCC..t.....f...-..f..tt....CCCCCCCC........----..........CCCCCC",
+    "CCCCCCtt...ff.~.t--....ff...CCCCCCCC....t....f..-..f..t.....CCCCCCCC....tt.t...-..........CCCCCC",
+    "CCCCCCtt.....t~...-.....f..tCCCCCCC....t...f...--.....tt.....CCCCCCC.tt........-......tt..CCCCCC",
+    "CCCCCCtt.....t~...----..f..tCCCCCCC......t..f.---.f..t.......CCCCCCC.tt........--.....tt..CCCCCC",
+    "CCCCCC.......~~~.....-...f.tCCCCCCC...t...f.....-.f..t.......CCCCCCC............---.......CCCCCC",
+    "CCCCCC..ff...~~~..........ttCCCCCCCC....t.f......f..t..t....CCCCCCCC..............-.....CCCCCCCC",
+    "CCCCCC..ff...............tttCCCCCCC....t...f..t...f..tt......CCCCCCC.............t----..CCCCCCCC",
+    "CCCCCCtt..................ttCCCCCCC......t..f..t....t...f....CCCCCCC.........tt.........CCCCCCCC",
+    "CCCCCCtt..................ttCCCCCCCC..t....f..t..f.....ftt..CCCCCCCC......ttt..t......ttCCCCCCCC",
+    "CCCCCCtt...ff..........ff.ttCCCCCCCC...t..f..t...f..t..f....CCCCCCCC......tt..............CCCCCC",
+    "CCCCCCnnCCCCCCCCCCCCCCCCCCCCCCCCCCCnnnnnnnnnCCCCCCnnnnnnnCCCCCCCCnnnnCCCCnnnCCCCCnnnnCCCCCCnnnCC",
+    "CCCCCCnnnCCCCCCCCCCCCCCCCCCCCCCCCCCCnnnCCCnnnCCCCCnnnCCCnnCCCCCCCCnnCCCCCCnCCCCCCCnnCCCCCCCCnCCC",
+    "CCCCCCnnnnCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+    "CCCCCCnnnnnnnnnnnnCCCCnnnnnCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+    "CCCCCnnnnnnCCnnnnnnCCCnnnnnnCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+    "CCCCnnnnnnnnCCnnnnnnCCnnnnnnnCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
   ],
   "objects": [
     {
@@ -1963,6 +1995,1198 @@
       "type": "sprout",
       "x": 49,
       "y": 32
+    },
+    {
+      "type": "iceCave",
+      "x": 73,
+      "y": 2,
+      "width": 2,
+      "height": 2,
+      "message": "The ice cave hums softly, keeping a warm secret deep inside."
+    },
+    {
+      "type": "snowman",
+      "x": 68,
+      "y": 8,
+      "width": 1,
+      "height": 1,
+      "message": "A cheerful snowman keeps watch, scarf fluttering in the quiet wind."
+    },
+    {
+      "type": "snowPine",
+      "x": 65,
+      "y": 2,
+      "width": 1,
+      "height": 1,
+      "message": "A frost-tipped pine stands guard over the snowy path."
+    },
+    {
+      "type": "snowPine",
+      "x": 77,
+      "y": 4,
+      "width": 1,
+      "height": 1,
+      "message": "Snow settles on the pine's branches like a soft blanket."
+    },
+    {
+      "type": "snowPine",
+      "x": 66,
+      "y": 10,
+      "width": 1,
+      "height": 1,
+      "message": "This little pine smells of cold sap and winter mornings."
+    },
+    {
+      "type": "snowPine",
+      "x": 75,
+      "y": 9,
+      "width": 1,
+      "height": 1,
+      "message": "The pine sways gently, scattering tiny flakes of snow."
+    },
+    {
+      "type": "snowPine",
+      "x": 78,
+      "y": 7,
+      "width": 1,
+      "height": 1,
+      "message": "A sturdy pine offers shelter from the drifting snow."
+    },
+    {
+      "type": "penguin",
+      "x": 69,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "message": "A penguin waddles by, humming a tune only it can hear."
+    },
+    {
+      "type": "penguin",
+      "x": 74,
+      "y": 6,
+      "width": 1,
+      "height": 1,
+      "message": "This penguin is off to find the perfect sliding slope."
+    },
+    {
+      "type": "iceShard",
+      "x": 72,
+      "y": 10,
+      "width": 1,
+      "height": 1,
+      "message": "A shard of ice glimmers with pale blue light."
+    },
+    {
+      "type": "iceShard",
+      "x": 76,
+      "y": 11,
+      "width": 1,
+      "height": 1,
+      "message": "The ice shard chimes softly when the wind passes by."
+    },
+    {
+      "type": "volcanoCone",
+      "x": 90,
+      "y": 1,
+      "width": 3,
+      "height": 3,
+      "message": "The little volcano hums a warm lullaby while embers drift up like sleepy fireflies."
+    },
+    {
+      "type": "fireVent",
+      "x": 83,
+      "y": 5,
+      "width": 1,
+      "height": 1,
+      "message": "A gentle puff of warm air rises here, carrying the smell of toasted stone."
+    },
+    {
+      "type": "fireVent",
+      "x": 90,
+      "y": 6,
+      "width": 1,
+      "height": 1,
+      "message": "This vent breathes slow and steady, like a dragon napping under the grass."
+    },
+    {
+      "type": "obsidian",
+      "x": 82,
+      "y": 3,
+      "width": 1,
+      "height": 1,
+      "message": "The black glass is smooth and cool, a quiet souvenir from the mountain's heart."
+    },
+    {
+      "type": "obsidian",
+      "x": 91,
+      "y": 8,
+      "width": 1,
+      "height": 1,
+      "message": "Sunlight slides off this dark shard and lands in tiny rainbows at your feet."
+    },
+    {
+      "type": "obsidian",
+      "x": 85,
+      "y": 9,
+      "width": 1,
+      "height": 1,
+      "message": "It is sharp enough to cut the wind, but it seems content to simply sit and glisten."
+    },
+    {
+      "type": "charredTree",
+      "x": 81,
+      "y": 2,
+      "width": 1,
+      "height": 1,
+      "message": "The old tree still stands, its black branches holding a few stubborn green buds."
+    },
+    {
+      "type": "charredTree",
+      "x": 93,
+      "y": 4,
+      "width": 1,
+      "height": 1,
+      "message": "Charred bark crumbles softly under your fingers, and new moss is already moving in."
+    },
+    {
+      "type": "charredTree",
+      "x": 88,
+      "y": 9,
+      "width": 1,
+      "height": 1,
+      "message": "This tree survived the fire and now keeps watch over the cooling lava."
+    },
+    {
+      "type": "charredTree",
+      "x": 94,
+      "y": 7,
+      "width": 1,
+      "height": 1,
+      "message": "Its shadow is crooked and kind, offering shade to anyone crossing the badlands."
+    },
+    {
+      "type": "witchHouse",
+      "x": 66,
+      "y": 17,
+      "width": 3,
+      "height": 3,
+      "message": "A crooked little cottage leans into the hill, its windows glowing violet and its chimney smelling of simmering herbs."
+    },
+    {
+      "type": "witchWell",
+      "x": 69,
+      "y": 18,
+      "width": 1,
+      "height": 1,
+      "message": "The stone well hums softly, and the bucket comes up full of moonlit water."
+    },
+    {
+      "type": "potionPot",
+      "x": 66,
+      "y": 21,
+      "width": 1,
+      "height": 1,
+      "message": "A copper pot bubbles with a bright green brew that smells of pine and rain."
+    },
+    {
+      "type": "potionPot",
+      "x": 68,
+      "y": 21,
+      "width": 1,
+      "height": 1,
+      "message": "Something violet steams in this pot, and the bubbles pop in little sparks."
+    },
+    {
+      "type": "potionPot",
+      "x": 70,
+      "y": 21,
+      "width": 1,
+      "height": 1,
+      "message": "This pot is brewing a sleepy tea, and the steam curls like a cat tail."
+    },
+    {
+      "type": "hauntedHouse",
+      "x": 79,
+      "y": 20,
+      "width": 3,
+      "height": 3,
+      "message": "The old house creaks even when the wind is still, and one candle burns in the attic window."
+    },
+    {
+      "type": "castle",
+      "x": 85,
+      "y": 15,
+      "width": 5,
+      "height": 4,
+      "message": "The castle towers hold the last warm light of the day, and the gate stands open for wanderers."
+    },
+    {
+      "type": "dragonDen",
+      "x": 74,
+      "y": 15,
+      "width": 2,
+      "height": 2,
+      "message": "A warm, leathery smell drifts from the den, and the stones are smooth from years of dragon naps."
+    },
+    {
+      "type": "magicMushroom",
+      "x": 65,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "A little mushroom glows soft blue, lighting the moss around its cap."
+    },
+    {
+      "type": "magicMushroom",
+      "x": 64,
+      "y": 19,
+      "width": 1,
+      "height": 1,
+      "message": "This mushroom rings faintly when you touch it, like a tiny bell."
+    },
+    {
+      "type": "magicMushroom",
+      "x": 67,
+      "y": 22,
+      "width": 1,
+      "height": 1,
+      "message": "A cluster of glowing caps leans together, whispering in the damp."
+    },
+    {
+      "type": "gravestone",
+      "x": 64,
+      "y": 18,
+      "width": 1,
+      "height": 1,
+      "message": "Here rests a witch who always kept the kettle warm for visitors."
+    },
+    {
+      "type": "gravestone",
+      "x": 65,
+      "y": 20,
+      "width": 1,
+      "height": 1,
+      "message": "The stone is worn smooth, and someone has left a fresh sprig of lavender."
+    },
+    {
+      "type": "gravestone",
+      "x": 67,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "message": "A tiny carved cat curls at the base of this stone, forever asleep in the sun."
+    },
+    {
+      "type": "deadTree",
+      "x": 64,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "The dead tree branches creak a slow song, and owls like to nap in its hollow."
+    },
+    {
+      "type": "deadTree",
+      "x": 69,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "This old trunk is soft with moss and full of sleepy beetles."
+    },
+    {
+      "type": "deadTree",
+      "x": 64,
+      "y": 22,
+      "width": 1,
+      "height": 1,
+      "message": "The tree has no leaves, but its roots hold the bank together like a kindly hand."
+    },
+    {
+      "type": "deadTree",
+      "x": 66,
+      "y": 25,
+      "width": 1,
+      "height": 1,
+      "message": "A rope swing still hangs from the dead tree, waiting for a brave child."
+    },
+    {
+      "type": "deadTree",
+      "x": 72,
+      "y": 23,
+      "width": 1,
+      "height": 1,
+      "message": "The dead tree bark is carved with tiny hearts and older runes."
+    },
+    {
+      "type": "deadTree",
+      "x": 75,
+      "y": 25,
+      "width": 1,
+      "height": 1,
+      "message": "Mushrooms climb this trunk in a spiral, glowing faintly in the shade."
+    },
+    {
+      "type": "crystalCluster",
+      "x": 69,
+      "y": 19,
+      "width": 1,
+      "height": 1,
+      "message": "Violet crystals hum in the grass, warm to the touch and full of slow light."
+    },
+    {
+      "type": "crystalCluster",
+      "x": 71,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "message": "A cluster of green crystals catches the mist and turns it into tiny rainbows."
+    },
+    {
+      "type": "gravestone",
+      "x": 82,
+      "y": 20,
+      "width": 1,
+      "height": 1,
+      "message": "This grave is covered in soft moss, and the letters have faded into a gentle hum."
+    },
+    {
+      "type": "gravestone",
+      "x": 82,
+      "y": 22,
+      "width": 1,
+      "height": 1,
+      "message": "A little lantern burns here, though no one remembers who lit it."
+    },
+    {
+      "type": "gravestone",
+      "x": 80,
+      "y": 23,
+      "width": 1,
+      "height": 1,
+      "message": "The stone leans slightly, as if listening to the river."
+    },
+    {
+      "type": "deadTree",
+      "x": 83,
+      "y": 21,
+      "width": 1,
+      "height": 1,
+      "message": "The tree leans over the water, and its reflection looks almost alive."
+    },
+    {
+      "type": "deadTree",
+      "x": 81,
+      "y": 23,
+      "width": 1,
+      "height": 1,
+      "message": "A family of bats has claimed this hollow, and they keep it warm."
+    },
+    {
+      "type": "crocodile",
+      "x": 73,
+      "y": 20,
+      "width": 1,
+      "height": 1,
+      "message": "A crocodile dozes in the shallows, one eye open and entirely unbothered."
+    },
+    {
+      "type": "crocodile",
+      "x": 78,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "message": "This crocodile has claimed the warmest bend of the river and guards it with a yawn."
+    },
+    {
+      "type": "crocodile",
+      "x": 75,
+      "y": 34,
+      "width": 1,
+      "height": 1,
+      "message": "A crocodile floats like a log, and the frogs have learned to sit elsewhere."
+    },
+    {
+      "type": "witch",
+      "x": 65,
+      "y": 18,
+      "width": 1,
+      "height": 1,
+      "message": "A witch hovers on her broom, checking the herb pots before the evening brew."
+    },
+    {
+      "type": "witch",
+      "x": 67,
+      "y": 20,
+      "width": 1,
+      "height": 1,
+      "message": "A witch in a patched cloak hums to herself, and the mushrooms lean toward her voice."
+    },
+    {
+      "type": "bat",
+      "x": 83,
+      "y": 23,
+      "width": 1,
+      "height": 1,
+      "message": "A bat flits between the eaves, carrying a tiny berry home."
+    },
+    {
+      "type": "bat",
+      "x": 81,
+      "y": 19,
+      "width": 1,
+      "height": 1,
+      "message": "A bat hangs upside down in the porch shade, dreaming of summer moths."
+    },
+    {
+      "type": "dragon",
+      "x": 75,
+      "y": 16,
+      "width": 1,
+      "height": 1,
+      "message": "A young dragon curls by the den, its scales warm as a hearthstone."
+    },
+    {
+      "type": "palm",
+      "x": 9,
+      "y": 47,
+      "width": 1,
+      "height": 1,
+      "message": "A palm leans over the water, offering shade to anyone who stops for a sip."
+    },
+    {
+      "type": "palm",
+      "x": 16,
+      "y": 49,
+      "width": 1,
+      "height": 1,
+      "message": "A second palm rustles softly, its fronds combing the warm desert breeze."
+    },
+    {
+      "type": "palm",
+      "x": 9,
+      "y": 52,
+      "width": 1,
+      "height": 1,
+      "message": "A third palm shades the southern bank, where the sand stays cool all afternoon."
+    },
+    {
+      "type": "tent",
+      "x": 20,
+      "y": 48,
+      "width": 2,
+      "height": 2,
+      "message": "A sun-faded tent waits with its flap open, promising a cool rest out of the glare."
+    },
+    {
+      "type": "tent",
+      "x": 24,
+      "y": 52,
+      "width": 2,
+      "height": 2,
+      "message": "A traveler's tent sits half buried in sand, still sturdy enough for a night's sleep."
+    },
+    {
+      "type": "cactus",
+      "x": 3,
+      "y": 46,
+      "width": 1,
+      "height": 1,
+      "message": "A stubborn cactus stands watch, storing a little rain for the long dry days."
+    },
+    {
+      "type": "cactus",
+      "x": 6,
+      "y": 54,
+      "width": 1,
+      "height": 1,
+      "message": "A round cactus blooms once a year, and today it is saving that bloom for you."
+    },
+    {
+      "type": "cactus",
+      "x": 18,
+      "y": 56,
+      "width": 1,
+      "height": 1,
+      "message": "A tall cactus hums with hidden life, home to a beetle that never leaves its side."
+    },
+    {
+      "type": "cactus",
+      "x": 27,
+      "y": 47,
+      "width": 1,
+      "height": 1,
+      "message": "A spiny cactus guards the eastern dunes, patient as the stones around it."
+    },
+    {
+      "type": "cactus",
+      "x": 29,
+      "y": 57,
+      "width": 1,
+      "height": 1,
+      "message": "A small cactus tips toward the sun, soaking up the last warm light of the day."
+    },
+    {
+      "type": "bones",
+      "x": 5,
+      "y": 50,
+      "width": 1,
+      "height": 1,
+      "message": "Sun-bleached bones rest in the sand, a quiet reminder of travelers long gone."
+    },
+    {
+      "type": "bones",
+      "x": 26,
+      "y": 55,
+      "width": 1,
+      "height": 1,
+      "message": "A weathered rib cage pokes through the dunes, polished smooth by wind and time."
+    },
+    {
+      "type": "scarab",
+      "x": 17,
+      "y": 53,
+      "width": 1,
+      "height": 1,
+      "message": "A small scarab rolls its treasure across the dunes, busy and perfectly content."
+    },
+    {
+      "type": "teaHouse",
+      "x": 44,
+      "y": 47,
+      "width": 3,
+      "height": 3,
+      "message": "Warm tea and soft cushions wait inside the little tea house."
+    },
+    {
+      "type": "cherryTree",
+      "x": 35,
+      "y": 45,
+      "width": 1,
+      "height": 1,
+      "message": "The old cherry tree showers pink petals on anyone who rests beneath it."
+    },
+    {
+      "type": "cherryTree",
+      "x": 39,
+      "y": 48,
+      "width": 1,
+      "height": 1,
+      "message": "A gentle breeze keeps this cherry tree humming all afternoon."
+    },
+    {
+      "type": "cherryTree",
+      "x": 43,
+      "y": 45,
+      "width": 1,
+      "height": 1,
+      "message": "This cherry tree leans toward the pond to admire its own blossoms."
+    },
+    {
+      "type": "cherryTree",
+      "x": 50,
+      "y": 49,
+      "width": 1,
+      "height": 1,
+      "message": "Bees drift lazily between the blossoms of this cheerful cherry tree."
+    },
+    {
+      "type": "cherryTree",
+      "x": 53,
+      "y": 46,
+      "width": 1,
+      "height": 1,
+      "message": "The cherry tree's shade is the favorite napping spot in the grove."
+    },
+    {
+      "type": "cherryTree",
+      "x": 59,
+      "y": 47,
+      "width": 1,
+      "height": 1,
+      "message": "Petals from this cherry tree gather in soft pink drifts at its roots."
+    },
+    {
+      "type": "cherryTree",
+      "x": 61,
+      "y": 53,
+      "width": 1,
+      "height": 1,
+      "message": "This cherry tree stretches its branches wide to welcome the morning sun."
+    },
+    {
+      "type": "cherryTree",
+      "x": 37,
+      "y": 54,
+      "width": 1,
+      "height": 1,
+      "message": "A pair of sparrows built a tiny nest in this cherry tree's crown."
+    },
+    {
+      "type": "stoneLantern",
+      "x": 45,
+      "y": 46,
+      "width": 1,
+      "height": 1,
+      "message": "The stone lantern glows softly at dusk, guiding visitors along the path."
+    },
+    {
+      "type": "stoneLantern",
+      "x": 48,
+      "y": 48,
+      "width": 1,
+      "height": 1,
+      "message": "Moss curls around the lantern's base, and its light stays warm and steady."
+    },
+    {
+      "type": "stoneLantern",
+      "x": 53,
+      "y": 51,
+      "width": 1,
+      "height": 1,
+      "message": "This little lantern flickers gently whenever the evening breeze passes by."
+    },
+    {
+      "type": "blossomArch",
+      "x": 40,
+      "y": 50,
+      "width": 1,
+      "height": 1,
+      "message": "The blossom arch frames the grove in pink, and its petals never seem to fall."
+    },
+    {
+      "type": "bunny",
+      "x": 42,
+      "y": 52,
+      "width": 1,
+      "height": 1,
+      "message": "A bunny nibbles clover here, pausing only to twitch its nose at passersby."
+    },
+    {
+      "type": "bunny",
+      "x": 57,
+      "y": 49,
+      "width": 1,
+      "height": 1,
+      "message": "This bunny hops between the flower beds, leaving tiny paw prints in the grass."
+    },
+    {
+      "type": "brokenTemple",
+      "x": 78,
+      "y": 46,
+      "width": 4,
+      "height": 4,
+      "message": "The broken temple leans into the moss, its fallen stones still warm from the afternoon sun."
+    },
+    {
+      "type": "pillar",
+      "x": 69,
+      "y": 47,
+      "width": 1,
+      "height": 1,
+      "message": "A cracked pillar holds up nothing but a crown of moss and one determined fern."
+    },
+    {
+      "type": "pillar",
+      "x": 74,
+      "y": 50,
+      "width": 1,
+      "height": 1,
+      "message": "This pillar leans a little more each year, as if listening for the old hymns."
+    },
+    {
+      "type": "pillar",
+      "x": 85,
+      "y": 50,
+      "width": 1,
+      "height": 1,
+      "message": "Soft moss has made a velvet cushion of the fallen capital."
+    },
+    {
+      "type": "pillar",
+      "x": 74,
+      "y": 54,
+      "width": 1,
+      "height": 1,
+      "message": "The pillar's carvings have worn smooth, but the stone still smells of rain."
+    },
+    {
+      "type": "pillar",
+      "x": 85,
+      "y": 54,
+      "width": 1,
+      "height": 1,
+      "message": "A lone pillar stands in the grass like a patient sentinel."
+    },
+    {
+      "type": "pillar",
+      "x": 90,
+      "y": 57,
+      "width": 1,
+      "height": 1,
+      "message": "The old pillar is warm to the touch and humming with bees."
+    },
+    {
+      "type": "mossyStatue",
+      "x": 76,
+      "y": 52,
+      "width": 1,
+      "height": 1,
+      "message": "A mossy statue of a forgotten gardener offers a stone bouquet to anyone who passes."
+    },
+    {
+      "type": "mossyStatue",
+      "x": 83,
+      "y": 52,
+      "width": 1,
+      "height": 1,
+      "message": "The statue's face is lost to moss, but its gentle posture remains."
+    },
+    {
+      "type": "mossyStatue",
+      "x": 80,
+      "y": 57,
+      "width": 1,
+      "height": 1,
+      "message": "Someone has tucked a fresh flower into the statue's mossy hand."
+    },
+    {
+      "type": "vineArch",
+      "x": 78,
+      "y": 55,
+      "width": 1,
+      "height": 1,
+      "message": "Vines have stitched the broken arch back together with green thread."
+    },
+    {
+      "type": "vineArch",
+      "x": 81,
+      "y": 55,
+      "width": 1,
+      "height": 1,
+      "message": "The vine arch frames the way south like a living doorway."
+    },
+    {
+      "type": "owl",
+      "x": 88,
+      "y": 48,
+      "width": 1,
+      "height": 1,
+      "message": "A small owl watches from the quiet grass, unbothered by visitors."
+    },
+    {
+      "type": "hut",
+      "x": 18,
+      "y": 64,
+      "width": 2,
+      "height": 3,
+      "message": "A low stone-and-timber shepherd's hut, its chimney breathing woodsmoke into the cold mountain air."
+    },
+    {
+      "type": "well",
+      "x": 22,
+      "y": 64,
+      "width": 1,
+      "height": 1,
+      "message": "The well's rope creaks softly, and the bucket comes up full of sweet snowmelt."
+    },
+    {
+      "type": "trough",
+      "x": 21,
+      "y": 67,
+      "width": 1,
+      "height": 1,
+      "message": "Cold spring water brims in the trough, and the goats crowd around it at dusk."
+    },
+    {
+      "type": "goat",
+      "x": 23,
+      "y": 67,
+      "width": 1,
+      "height": 1,
+      "message": "A shaggy goat noses the grass, its bell chiming with every step."
+    },
+    {
+      "type": "goat",
+      "x": 24,
+      "y": 67,
+      "width": 1,
+      "height": 1,
+      "message": "This goat has claimed the sunniest patch of meadow and will not be moved."
+    },
+    {
+      "type": "goat",
+      "x": 23,
+      "y": 68,
+      "width": 1,
+      "height": 1,
+      "message": "A young goat watches the path, ready to follow anyone with a pocket of oats."
+    },
+    {
+      "type": "haybale",
+      "x": 21,
+      "y": 68,
+      "width": 1,
+      "height": 1,
+      "message": "A tight bale of mountain hay, smelling of summer and dust."
+    },
+    {
+      "type": "haybale",
+      "x": 22,
+      "y": 68,
+      "width": 1,
+      "height": 1,
+      "message": "The second bale leans against the first, waiting for the evening feed."
+    },
+    {
+      "type": "bench",
+      "x": 16,
+      "y": 64,
+      "width": 1,
+      "height": 1,
+      "message": "A weathered bench faces the spring pool, just right for watching the water."
+    },
+    {
+      "type": "lamp",
+      "x": 19,
+      "y": 62,
+      "width": 1,
+      "height": 1,
+      "message": "The lamp glows warm against the blue mountain dusk, guiding shepherds home."
+    },
+    {
+      "type": "pine",
+      "x": 16,
+      "y": 65,
+      "width": 1,
+      "height": 1,
+      "message": "A wind-bent pine leans over the pool, its needles whispering."
+    },
+    {
+      "type": "pine",
+      "x": 15,
+      "y": 67,
+      "width": 1,
+      "height": 1,
+      "message": "This pine's roots grip the bank, and its shade keeps the moss cool."
+    },
+    {
+      "type": "pine",
+      "x": 21,
+      "y": 62,
+      "width": 1,
+      "height": 1,
+      "message": "A young pine stands guard at the edge of the yard."
+    },
+    {
+      "type": "pine",
+      "x": 22,
+      "y": 62,
+      "width": 1,
+      "height": 1,
+      "message": "Its twin leans close, needles touching in the mountain wind."
+    },
+    {
+      "type": "pine",
+      "x": 20,
+      "y": 68,
+      "width": 1,
+      "height": 1,
+      "message": "A tall pine casts a long shadow over the hay."
+    },
+    {
+      "type": "pine",
+      "x": 25,
+      "y": 65,
+      "width": 1,
+      "height": 1,
+      "message": "A lone pine on the east meadow, home to a sleepy mountain finch."
+    },
+    {
+      "type": "rock",
+      "x": 7,
+      "y": 62,
+      "width": 1,
+      "height": 1,
+      "message": "A grey boulder furred with lichen, warm on the sunny side."
+    },
+    {
+      "type": "rock",
+      "x": 8,
+      "y": 62,
+      "width": 1,
+      "height": 1,
+      "message": "Its smaller companion sits half-buried in the meadow grass."
+    },
+    {
+      "type": "rock",
+      "x": 12,
+      "y": 65,
+      "width": 1,
+      "height": 1,
+      "message": "A flat rock at the pool's edge, worn smooth by years of rain."
+    },
+    {
+      "type": "mountainShrine",
+      "x": 46,
+      "y": 64,
+      "width": 2,
+      "height": 2,
+      "message": "A small bell shrine waits in the mountain quiet, its prayer flags stirring at the least breeze."
+    },
+    {
+      "type": "stoneLantern",
+      "x": 49,
+      "y": 61,
+      "width": 1,
+      "height": 1,
+      "message": "The lantern's warm glow keeps the path company long after the sun slips behind the peaks."
+    },
+    {
+      "type": "stoneLantern",
+      "x": 46,
+      "y": 62,
+      "width": 1,
+      "height": 1,
+      "message": "Moss has crept into the lantern's carved seams, but its light still finds the way."
+    },
+    {
+      "type": "stoneLantern",
+      "x": 49,
+      "y": 63,
+      "width": 1,
+      "height": 1,
+      "message": "This lantern leans toward the shrine as if listening for the bell."
+    },
+    {
+      "type": "mossyStatue",
+      "x": 45,
+      "y": 64,
+      "width": 1,
+      "height": 1,
+      "message": "A mossy guardian stands at the shrine's west side, its stone hands folded in patient welcome."
+    },
+    {
+      "type": "mossyStatue",
+      "x": 48,
+      "y": 65,
+      "width": 1,
+      "height": 1,
+      "message": "The eastern guardian has lost its face to moss, but its quiet watch continues."
+    },
+    {
+      "type": "pine",
+      "x": 42,
+      "y": 62,
+      "width": 1,
+      "height": 1,
+      "message": "A mountain pine leans away from the cliff, its needles combed by the valley wind."
+    },
+    {
+      "type": "pine",
+      "x": 42,
+      "y": 63,
+      "width": 1,
+      "height": 1,
+      "message": "This pine's roots grip the thin soil at the cliff's foot."
+    },
+    {
+      "type": "pine",
+      "x": 43,
+      "y": 64,
+      "width": 1,
+      "height": 1,
+      "message": "A young pine crowds close to the shrine, adding its hush to the hush already there."
+    },
+    {
+      "type": "pine",
+      "x": 51,
+      "y": 62,
+      "width": 1,
+      "height": 1,
+      "message": "A pine on the east side keeps the shrine's bell from feeling alone."
+    },
+    {
+      "type": "pine",
+      "x": 52,
+      "y": 64,
+      "width": 1,
+      "height": 1,
+      "message": "The pine's shadow stretches across the meadow when the afternoon turns gold."
+    },
+    {
+      "type": "bench",
+      "x": 44,
+      "y": 66,
+      "width": 1,
+      "height": 1,
+      "message": "A simple bench faces the shrine, worn smooth by years of quiet sitting."
+    },
+    {
+      "type": "bench",
+      "x": 52,
+      "y": 68,
+      "width": 1,
+      "height": 1,
+      "message": "This bench looks south to the snow-capped peaks, a good place to rest before the climb home."
+    },
+    {
+      "type": "cairn",
+      "x": 37,
+      "y": 68,
+      "width": 1,
+      "height": 1,
+      "message": "A small cairn marks the old trail along the western cliff."
+    },
+    {
+      "type": "cairn",
+      "x": 58,
+      "y": 68,
+      "width": 1,
+      "height": 1,
+      "message": "The eastern cairn's stones are stacked with care, each one placed by a passing traveler."
+    },
+    {
+      "type": "mineEntrance",
+      "x": 86,
+      "y": 66,
+      "width": 2,
+      "height": 2,
+      "message": "A timbered adit breathes cool air from the dark, its rails polished by years of quiet carts."
+    },
+    {
+      "type": "crate",
+      "x": 84,
+      "y": 67,
+      "width": 1,
+      "height": 1,
+      "message": "Spare timbers are stacked here, ready for the next repair to the mine frame."
+    },
+    {
+      "type": "crate",
+      "x": 85,
+      "y": 67,
+      "width": 1,
+      "height": 1,
+      "message": "A crate of lantern oil waits by the adit, its lid worn smooth by busy hands."
+    },
+    {
+      "type": "lamp",
+      "x": 85,
+      "y": 65,
+      "width": 1,
+      "height": 1,
+      "message": "The lamp by the adit burns low and steady, a small welcome for anyone coming up from the dark."
+    },
+    {
+      "type": "gemVein",
+      "x": 69,
+      "y": 61,
+      "width": 1,
+      "height": 1,
+      "message": "A seam of pale crystal glints in the rock, catching the morning light."
+    },
+    {
+      "type": "gemVein",
+      "x": 68,
+      "y": 66,
+      "width": 1,
+      "height": 1,
+      "message": "Tiny gems sparkle in a crack near the west wall, too pretty to break."
+    },
+    {
+      "type": "gemVein",
+      "x": 88,
+      "y": 62,
+      "width": 1,
+      "height": 1,
+      "message": "A cluster of blue crystals hums faintly where the cliff meets the grass."
+    },
+    {
+      "type": "gemVein",
+      "x": 89,
+      "y": 64,
+      "width": 1,
+      "height": 1,
+      "message": "A gem vein curls through the stone here, bright as a handful of stars."
+    },
+    {
+      "type": "rock",
+      "x": 72,
+      "y": 65,
+      "width": 1,
+      "height": 1,
+      "message": "A weathered boulder rests in the grass, warm from the afternoon sun."
+    },
+    {
+      "type": "rock",
+      "x": 73,
+      "y": 66,
+      "width": 1,
+      "height": 1,
+      "message": "A smaller stone leans against its neighbor, as if they have been talking for years."
+    },
+    {
+      "type": "rock",
+      "x": 83,
+      "y": 61,
+      "width": 1,
+      "height": 1,
+      "message": "A cracked rock sits by the path, its face mapped with old veins."
+    },
+    {
+      "type": "rock",
+      "x": 84,
+      "y": 62,
+      "width": 1,
+      "height": 1,
+      "message": "A round stone gathers moss on its shady side, a quiet seat for a passing miner."
+    },
+    {
+      "type": "obsidian",
+      "x": 68,
+      "y": 69,
+      "width": 1,
+      "height": 1,
+      "message": "A shard of black obsidian catches the light, sharp and glassy against the pale grass."
+    },
+    {
+      "type": "obsidian",
+      "x": 89,
+      "y": 69,
+      "width": 1,
+      "height": 1,
+      "message": "Dark volcanic glass rests at the foot of the east wall, cool even in the sun."
+    },
+    {
+      "type": "cairn",
+      "x": 68,
+      "y": 60,
+      "width": 1,
+      "height": 1,
+      "message": "A small cairn marks the trail into the hollow, its stones balanced with care."
+    },
+    {
+      "type": "pine",
+      "x": 71,
+      "y": 63,
+      "width": 1,
+      "height": 1,
+      "message": "A stubborn pine clings to the valley floor, its needles whispering in the wind."
+    },
+    {
+      "type": "pine",
+      "x": 87,
+      "y": 61,
+      "width": 1,
+      "height": 1,
+      "message": "A young pine leans over the adit, dropping needles onto the old rails."
+    },
+    {
+      "type": "lamp",
+      "x": 78,
+      "y": 63,
+      "width": 1,
+      "height": 1,
+      "message": "A path lamp glows softly at the bend, guiding boots back toward the mouth."
     }
   ],
   "landmarks": [
@@ -2043,6 +3267,90 @@
       "x": 54,
       "y": 31,
       "label": "The Meadow Pasture"
+    },
+    {
+      "id": "frozen",
+      "x": 72,
+      "y": 7,
+      "label": "The Frozen Crags"
+    },
+    {
+      "id": "volcano",
+      "x": 86,
+      "y": 7,
+      "label": "The Cinder Badlands"
+    },
+    {
+      "id": "witchwood",
+      "x": 68,
+      "y": 20,
+      "label": "The Witchwood Hamlet"
+    },
+    {
+      "id": "haunted",
+      "x": 82,
+      "y": 23,
+      "label": "The Haunted House"
+    },
+    {
+      "id": "castle",
+      "x": 87,
+      "y": 19,
+      "label": "The Old Castle"
+    },
+    {
+      "id": "dragonDen",
+      "x": 75,
+      "y": 17,
+      "label": "The Dragon's Den"
+    },
+    {
+      "id": "desert",
+      "x": 22,
+      "y": 50,
+      "label": "The Golden Dunes"
+    },
+    {
+      "id": "oasis",
+      "x": 13,
+      "y": 46,
+      "label": "The Oasis"
+    },
+    {
+      "id": "blossom",
+      "x": 48,
+      "y": 52,
+      "label": "The Blossom Grove"
+    },
+    {
+      "id": "ruins",
+      "x": 80,
+      "y": 52,
+      "label": "The Sunken Ruins"
+    },
+    {
+      "id": "shepherd",
+      "x": 20,
+      "y": 64,
+      "label": "Shepherd's Hollow"
+    },
+    {
+      "id": "peaks",
+      "x": 14,
+      "y": 73,
+      "label": "The Old Peaks"
+    },
+    {
+      "id": "bellVale",
+      "x": 48,
+      "y": 64,
+      "label": "Bell Vale"
+    },
+    {
+      "id": "delve",
+      "x": 80,
+      "y": 64,
+      "label": "Delve Hollow"
     }
   ]
 }

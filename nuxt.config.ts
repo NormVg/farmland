@@ -13,7 +13,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'Pixelworld: a cozy pixel forest',
+      title: 'Farmland: a cozy pixel forest',
       htmlAttrs: { lang: 'en' },
       meta: [
         {

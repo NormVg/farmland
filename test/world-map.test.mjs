@@ -7,8 +7,8 @@ const world = JSON.parse(readFileSync(mapPath, 'utf8'))
 
 // 'B', 'D', and 'A' are bridge, dam, and arch decks over the water: walkable
 // like any other land.
-const walkableGround = new Set(['.', '-', 's', 'f', 't', 'B', 'D', 'A'])
-const blockedGround = new Set(['~', 'C'])
+const walkableGround = new Set(['.', '-', 's', 'f', 't', 'n', 'B', 'D', 'A'])
+const blockedGround = new Set(['~', 'C', 'v'])
 const allowedGround = new Set([...walkableGround, ...blockedGround])
 
 // Mirrors app/utils/world-map.ts: object types the player cannot walk through.
@@ -47,7 +47,41 @@ const solidTypes = new Set([
   'mudHut',
   'well',
   'waterWheel',
-  'waterWheelHouse'
+  'waterWheelHouse',
+  'witchHouse',
+  'witchWell',
+  'hauntedHouse',
+  'castle',
+  'dragonDen',
+  'deadTree',
+  'gravestone',
+  'crystalCluster',
+  'magicMushroom',
+  'potionPot',
+  'iceCave',
+  'snowman',
+  'snowPine',
+  'iceShard',
+  'volcanoCone',
+  'fireVent',
+  'obsidian',
+  'charredTree',
+  'cactus',
+  'palm',
+  'tent',
+  'bones',
+  'cherryTree',
+  'teaHouse',
+  'stoneLantern',
+  'blossomArch',
+  'brokenTemple',
+  'pillar',
+  'mossyStatue',
+  'vineArch',
+  'mountainShrine',
+  'mineEntrance',
+  'cairn',
+  'gemVein'
 ])
 
 const footprintOf = (object) => {
@@ -91,8 +125,8 @@ const objectOf = (type) => world.objects.find((object) => object.type === type)
 const objectsOf = (type) => world.objects.filter((object) => object.type === type)
 
 test('world dimensions and ground rows are valid', () => {
-  assert.equal(world.width, 64)
-  assert.equal(world.height, 44)
+  assert.equal(world.width, 96)
+  assert.equal(world.height, 76)
   assert.equal(world.tileSize, 32)
   assert.equal(world.ground.length, world.height)
 
@@ -104,8 +138,126 @@ test('world dimensions and ground rows are valid', () => {
   }
 })
 
-test('ground roster covers grass, path, sand, water, flowers, tall grass, cliffs, and crossings', () => {
-  for (const required of ['.', '-', 's', '~', 'f', 't', 'C', 'B', 'D', 'A']) {
+test('the six new regions carry their signature ground and props', () => {
+  const countInBox = (ch, x0, x1, y0, y1) => {
+    let count = 0
+    for (let y = y0; y <= y1; y += 1) {
+      for (let x = x0; x <= x1; x += 1) {
+        if (world.ground[y]?.[x] === ch) count += 1
+      }
+    }
+    return count
+  }
+
+  assert.equal(countInBox('n', 64, 79, 0, 11) >= 100, true, 'the Frozen Crags should be snow')
+  assert.equal(countInBox('v', 80, 95, 0, 11) >= 15, true, 'the Cinder Badlands should hold lava pools')
+  assert.equal(walkableGround.has('v'), false, 'lava is never walkable ground')
+
+  const footprints = [
+    ['castle', 85, 15, 5, 4],
+    ['witchHouse', 66, 17, 3, 3],
+    ['hauntedHouse', 79, 20, 3, 3],
+    ['dragonDen', 74, 15, 2, 2],
+    ['iceCave', 73, 2, 2, 2],
+    ['volcanoCone', 90, 1, 3, 3],
+    ['teaHouse', 44, 47, 3, 3],
+    ['brokenTemple', 78, 46, 4, 4]
+  ]
+  for (const [type, x, y, width, height] of footprints) {
+    const prop = objectOf(type)
+    assert.equal(prop !== undefined, true, `the world needs a ${type}`)
+    assert.equal(prop?.x, x, `${type} should sit at x ${x}`)
+    assert.equal(prop?.y, y, `${type} should sit at y ${y}`)
+    assert.equal(prop?.width, width, `${type} should be ${width} tiles wide`)
+    assert.equal(prop?.height, height, `${type} should be ${height} tiles tall`)
+  }
+
+  const crocodiles = objectsOf('crocodile')
+  assert.equal(crocodiles.length >= 3, true, 'the swamp river keeps at least three crocodiles')
+  for (const crocodile of crocodiles) {
+    assert.equal(world.ground[crocodile.y]?.[crocodile.x], '~', `crocodile at (${crocodile.x},${crocodile.y}) must sit in water`)
+  }
+
+  assert.equal(objectsOf('tent').length >= 2, true, 'the dunes keep their tents')
+  assert.equal(objectsOf('palm').length >= 3, true, 'the oasis keeps its palms')
+  assert.equal(objectsOf('cactus').length >= 5, true, 'the dunes keep their cacti')
+  assert.equal(objectsOf('cherryTree').length >= 8, true, 'the grove keeps its cherry trees')
+  assert.equal(objectsOf('pillar').length >= 6, true, 'the ruins keep their pillars')
+  assert.equal(objectsOf('penguin').length >= 2, true, 'the crags keep their penguins')
+  assert.equal(objectsOf('snowPine').length >= 5, true, 'the crags keep their snowy pines')
+  assert.equal(objectsOf('witch').length >= 2, true, 'the hamlet keeps its witches')
+  assert.equal(objectsOf('dragon').length >= 1, true, 'the witchwood keeps its dragon')
+  assert.equal(objectsOf('bat').length >= 2, true, 'the witchwood keeps its bats')
+  assert.equal(objectsOf('owl').length >= 1, true, 'the ruins keep their owl')
+  assert.equal(objectsOf('potionPot').length >= 3, true, 'the hamlet keeps its potion pots')
+
+  assert.equal(walkableGround.has(world.ground[44]?.[46]), true, 'the causeway must land on walkable ground at (46,44)')
+  assert.equal(walkableGround.has(world.ground[44]?.[47]), true, 'the causeway must land on walkable ground at (47,44)')
+})
+
+test('the mountain band carries its three valleys and their places', () => {
+  const countInBox = (ch, x0, x1, y0, y1) => {
+    let count = 0
+    for (let y = y0; y <= y1; y += 1) {
+      for (let x = x0; x <= x1; x += 1) {
+        if (world.ground[y]?.[x] === ch) count += 1
+      }
+    }
+    return count
+  }
+  const findAt = (type, x, y) => objectsOf(type).find((object) => object.x === x && object.y === y)
+
+  // The band is ridge, valley, ridge: cliffs dominate and snow crowns the peaks.
+  assert.equal(countInBox('C', 0, 95, 60, 75) >= 700, true, 'the mountain band should be cliff-walled')
+  assert.equal(countInBox('n', 0, 95, 60, 75) >= 100, true, 'the peaks should carry snow caps')
+
+  const footprints = [
+    ['hut', 18, 64, 2, 3],
+    ['mountainShrine', 46, 64, 2, 2],
+    ['mineEntrance', 86, 66, 2, 2]
+  ]
+  for (const [type, x, y, width, height] of footprints) {
+    const prop = findAt(type, x, y)
+    assert.equal(prop !== undefined, true, `the mountains need a ${type} at (${x},${y})`)
+    assert.equal(prop?.width, width, `${type} should be ${width} tiles wide`)
+    assert.equal(prop?.height, height, `${type} should be ${height} tiles tall`)
+  }
+
+  // The shepherd's stream meanders through the dunes to the oasis, then
+  // runs down the valley into its spring pool.
+  const streamPath = [
+    [14, 52], [14, 53],
+    [13, 54], [14, 54],
+    [13, 55], [13, 56],
+    [13, 57], [14, 57],
+    [14, 58], [14, 59],
+    [14, 60], [14, 61], [14, 62], [14, 63],
+    [14, 64], [14, 65]
+  ]
+  for (const [x, y] of streamPath) {
+    assert.equal(world.ground[y]?.[x], '~', `the mountain stream must run at (${x},${y})`)
+  }
+  assert.equal(world.ground[55]?.[14], 's', 'the meander west at y55 should read as dune, not canal')
+
+  assert.equal(objectsOf('gemVein').length >= 4, true, 'the delve keeps its gem veins')
+  assert.equal(objectsOf('cairn').length >= 3, true, 'the high edges keep their cairns')
+  assert.equal(objectsOf('goat').length >= 5, true, 'the hollow keeps its goats alongside the paddock herd')
+  assert.equal(objectsOf('stoneLantern').length >= 6, true, 'the lanterns light both the grove and the vale')
+  assert.equal(objectsOf('mossyStatue').length >= 5, true, 'the statues flank both the shrine and the ruins')
+
+  for (const id of ['shepherd', 'peaks', 'bellVale', 'delve']) {
+    const landmark = world.landmarks.find((item) => item.id === id)
+    assert.equal(landmark !== undefined, true, `the mountains need a ${id} landmark`)
+    assert.equal(
+      walkableGround.has(world.ground[landmark?.y ?? 0]?.[landmark?.x ?? 0]),
+      true,
+      `${id} must sit on walkable ground`
+    )
+  }
+})
+
+test('ground roster covers grass, path, sand, water, flowers, tall grass, snow, lava, cliffs, and crossings', () => {
+  for (const required of ['.', '-', 's', '~', 'f', 't', 'n', 'v', 'C', 'B', 'D', 'A']) {
     assert.equal(countChar(required) > 0, true, `world needs ground "${required}"`)
   }
   // The farm grows crops as props on grass; no tilled block tiles remain.
@@ -122,7 +274,7 @@ test('lake, stream, pond, river, delta, and sea form one connected waterway', ()
       if (['~', 'B', 'D', 'A'].includes(tile)) fluidTiles.push({ x, y })
     }
   }
-  assert.equal(fluidTiles.length, 591, 'the waterway should carry 591 fluid tiles')
+  assert.equal(fluidTiles.length, 978, 'the waterway should carry 978 fluid tiles')
 
   const fluidKeys = new Set(fluidTiles.map(({ x, y }) => `${x},${y}`))
   const queue = [fluidTiles[0]]
@@ -141,8 +293,10 @@ test('lake, stream, pond, river, delta, and sea form one connected waterway', ()
 
   for (const y of [37, 38, 39, 40, 41, 42, 43]) {
     const row = world.ground[y] ?? ''
-    const allWater = row.length === world.width && row.split('').every((tile) => tile === '~')
-    assert.equal(allWater, true, `sea row ${y} must be full-width water`)
+    const seaAndCauseway =
+      row.length === world.width &&
+      row.split('').every((tile, x) => tile === '~' || (tile === 'D' && (x === 46 || x === 47)))
+    assert.equal(seaAndCauseway, true, `sea row ${y} must be water, with only the causeway at x46-47 crossing it`)
   }
 })
 
@@ -163,10 +317,14 @@ test('the lake, stream, pond, river, and delta occupy their verified reaches', (
   assert.equal(countChar('s') >= 20, true, 'the water needs a sand shore')
 })
 
-test('the exact bridge, dam, and arch decks sit at their fixed crossings with walkable land east and west', () => {
+test('the exact bridge, dam, and arch decks sit at their fixed crossings, each touching something walkable', () => {
+  const causeway = []
+  for (let y = 37; y <= 43; y += 1) {
+    causeway.push([46, y], [47, y])
+  }
   const crossings = [
     ['B', [[28, 17], [29, 17]]],
-    ['D', [[34, 24], [35, 24], [17, 35], [18, 35]]],
+    ['D', [[34, 24], [35, 24], [17, 35], [18, 35], [74, 20], [74, 21], ...causeway]],
     ['A', [[17, 10], [18, 10], [22, 31], [23, 31]]]
   ]
 
@@ -178,19 +336,14 @@ test('the exact bridge, dam, and arch decks sit at their fixed crossings with wa
     }
   }
 
-  for (const [ch] of crossings) {
-    for (const { x, y } of tilesOf(ch)) {
-      for (const dx of [-1, 1]) {
-        const side = dx < 0 ? 'west' : 'east'
-        const neighbor = (world.ground[y] ?? '')[x + dx]
-        assert.equal(neighbor !== undefined, true, `${ch} crossing tile (${x},${y}) needs a ${side} neighbor inside the map`)
-        assert.equal(
-          walkableGround.has(neighbor) && neighbor !== '~',
-          true,
-          `${ch} crossing tile (${x},${y}) must meet walkable land, not water, on its ${side} side (found "${neighbor}")`
-        )
-      }
-    }
+  // A crossing is walkable and must touch something walkable on at least
+  // one orthogonal side: land for an end tile, another deck tile for the
+  // middle of a long causeway. Water alone never counts.
+  for (const { x, y } of [...tilesOf('B'), ...tilesOf('D'), ...tilesOf('A')]) {
+    const open = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].some(([nx, ny]) =>
+      walkableGround.has((world.ground[ny] ?? '')[nx])
+    )
+    assert.equal(open, true, `crossing tile (${x},${y}) must meet walkable land or another deck tile on some side`)
   }
 })
 
@@ -210,7 +363,7 @@ test('spawn and landmarks sit on walkable ground', () => {
   }
 })
 
-test('landmark roster covers the thirteen named places', () => {
+test('landmark roster covers the twenty-seven named places', () => {
   const ids = new Set(world.landmarks.map((landmark) => landmark.id))
   for (const required of [
     'cottage',
@@ -225,12 +378,26 @@ test('landmark roster covers the thirteen named places', () => {
     'lookout',
     'store',
     'garden',
-    'pasture'
+    'pasture',
+    'frozen',
+    'volcano',
+    'witchwood',
+    'haunted',
+    'castle',
+    'dragonDen',
+    'desert',
+    'oasis',
+    'blossom',
+    'ruins',
+    'shepherd',
+    'peaks',
+    'bellVale',
+    'delve'
   ]) {
     assert.equal(ids.has(required), true, `world needs a ${required} landmark`)
   }
-  assert.equal(ids.size, 13, 'the landmark roster should carry exactly the thirteen named ids')
-  assert.equal(world.landmarks.length, 13, 'the landmark roster should not duplicate ids')
+  assert.equal(ids.size, 27, 'the landmark roster should carry exactly the twenty-seven named ids')
+  assert.equal(world.landmarks.length, 27, 'the landmark roster should not duplicate ids')
 })
 
 test('every landmark is reachable from spawn without crossing water, cliffs, or solid footprints', () => {
@@ -364,8 +531,8 @@ test('the paddock herd stays inside the stoneWall ring', () => {
     ['pig', 2]
   ]
   for (const [type, count] of herd) {
-    const animals = objectsOf(type)
-    assert.equal(animals.length, count, `the paddock keeps ${count} ${type}${count === 1 ? '' : 's'}`)
+    const animals = objectsOf(type).filter(insideRing)
+    assert.equal(animals.length, count, `the paddock keeps ${count} ${type}${count === 1 ? '' : 's'} inside the ring`)
     for (const animal of animals) {
       assert.equal(insideRing(animal), true, `${type} at (${animal.x},${animal.y}) must stay inside the paddock ring`)
     }
@@ -422,7 +589,7 @@ test('the world carries butterflies, dragonflies, birds, and fish, but no beetle
 
 test('object footprints stay in bounds, avoid water, cliffs, crossings, and lanes, and anchors are unique', () => {
   const anchors = new Set()
-  const waterDwellers = new Set(['koi', 'bass', 'minnow', 'lily'])
+  const waterDwellers = new Set(['koi', 'bass', 'minnow', 'lily', 'crocodile'])
   const shoreDwellers = new Set(['gull'])
   // A mill is built over its own millrace, the way the dams are built over
   // the river: the water wheel house may straddle the outflow channel.

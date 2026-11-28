@@ -78,11 +78,45 @@ export const solidObjectTypes: Set<string> = new Set([
   'mudHut',
   'waterWheelHouse',
   'well',
-  'waterWheel'
+  'waterWheel',
+  'witchHouse',
+  'witchWell',
+  'hauntedHouse',
+  'castle',
+  'dragonDen',
+  'deadTree',
+  'gravestone',
+  'crystalCluster',
+  'magicMushroom',
+  'potionPot',
+  'iceCave',
+  'snowman',
+  'snowPine',
+  'iceShard',
+  'volcanoCone',
+  'fireVent',
+  'obsidian',
+  'charredTree',
+  'cactus',
+  'palm',
+  'tent',
+  'bones',
+  'cherryTree',
+  'teaHouse',
+  'stoneLantern',
+  'blossomArch',
+  'brokenTemple',
+  'pillar',
+  'mossyStatue',
+  'vineArch',
+  'mountainShrine',
+  'mineEntrance',
+  'cairn',
+  'gemVein'
 ])
 
 /** Walkable ground: grass, path, sand, flowers, tall grass, tilled soil, crops, and the deck structures over the water — bridges ('B'), dams ('D'), and the arch bridge ('A'). */
-const walkableGroundChars = new Set(['.', '-', 's', 'f', 't', 'd', 'c', 'w', 'B', 'D', 'A'])
+const walkableGroundChars = new Set(['.', '-', 's', 'f', 't', 'd', 'c', 'w', 'n', 'B', 'D', 'A'])
 
 /** True when the ground character can be walked on. Water and cliffs are not walkable. */
 export function isWalkableTile(tile: string): boolean {

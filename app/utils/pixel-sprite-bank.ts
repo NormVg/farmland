@@ -27,6 +27,14 @@ import { oakSprite } from '~/utils/pixel-sprite-tree-oak'
 import { bushSprite } from '~/utils/pixel-sprite-tree-bush'
 import { rockSprite } from '~/utils/pixel-sprite-tree-rock'
 import { legacyPropSprites } from '~/utils/pixel-sprites'
+import { magicSprites } from '~/utils/pixel-sprite-magic'
+import { magicCreatureSprites } from '~/utils/pixel-sprite-magic-creatures'
+import { winterSprites } from '~/utils/pixel-sprite-winter'
+import { volcanoSprites } from '~/utils/pixel-sprite-volcano'
+import { desertSprites } from '~/utils/pixel-sprite-desert'
+import { blossomSprites } from '~/utils/pixel-sprite-blossom'
+import { ruinsSprites } from '~/utils/pixel-sprite-ruins'
+import { mountainSprites } from '~/utils/pixel-sprite-mountains'
 
 export const terrainSprites = {
   ...baseTerrainSprites,
@@ -53,6 +61,12 @@ export const terrainSprites = {
   cliffFace: cliffSprites.face,
   cliffTop: cliffSprites.top,
   cliffRubble: cliffSprites.rubble,
+
+  // Regional ground variants, selected per tile by the renderer's hash.
+  snowA: winterSprites.snowA,
+  snowB: winterSprites.snowB,
+  lavaA: volcanoSprites.lavaA,
+  lavaB: volcanoSprites.lavaB,
 
   // Farm ground.
   soil: farmSprites.soil,
@@ -143,7 +157,63 @@ export const propSprites = {
   bird: birdSprites.sparrow,
   sparrow: birdSprites.sparrow,
   robin: birdSprites.robin,
-  gull: birdSprites.gull
+  gull: birdSprites.gull,
+
+  // Witchwood structures, props, and creatures.
+  witchHouse: magicSprites.witchHouse,
+  witchWell: magicSprites.witchWell,
+  potionPot: magicSprites.potionPot,
+  hauntedHouse: magicSprites.hauntedHouse,
+  castle: magicSprites.castle,
+  dragonDen: magicSprites.dragonDen,
+  deadTree: magicSprites.deadTree,
+  gravestone: magicSprites.gravestone,
+  crystalCluster: magicSprites.crystalCluster,
+  magicMushroom: magicSprites.magicMushroom,
+  witch: magicCreatureSprites.witch,
+  dragon: magicCreatureSprites.dragon,
+  crocodile: magicCreatureSprites.crocodile,
+  bat: magicCreatureSprites.bat,
+
+  // Frozen Crags.
+  iceCave: winterSprites.iceCave,
+  snowman: winterSprites.snowman,
+  snowPine: winterSprites.snowPine,
+  penguin: winterSprites.penguin,
+  iceShard: winterSprites.iceShard,
+
+  // Cinder Badlands.
+  volcanoCone: volcanoSprites.volcanoCone,
+  fireVent: volcanoSprites.fireVent,
+  obsidian: volcanoSprites.obsidian,
+  charredTree: volcanoSprites.charredTree,
+
+  // Sunscar Dunes.
+  cactus: desertSprites.cactus,
+  palm: desertSprites.palm,
+  tent: desertSprites.tent,
+  bones: desertSprites.bones,
+  scarab: desertSprites.scarab,
+
+  // Cherry Grove.
+  cherryTree: blossomSprites.cherryTree,
+  teaHouse: blossomSprites.teaHouse,
+  stoneLantern: blossomSprites.stoneLantern,
+  blossomArch: blossomSprites.blossomArch,
+  bunny: blossomSprites.bunny,
+
+  // Sunken Ruins.
+  brokenTemple: ruinsSprites.brokenTemple,
+  pillar: ruinsSprites.pillar,
+  mossyStatue: ruinsSprites.mossyStatue,
+  vineArch: ruinsSprites.vineArch,
+  owl: ruinsSprites.owl,
+
+  // Mountain valleys.
+  mineEntrance: mountainSprites.mineEntrance,
+  gemVein: mountainSprites.gemVein,
+  mountainShrine: mountainSprites.mountainShrine,
+  cairn: mountainSprites.cairn
 } as const
 
 export { playerSpriteSet as playerSprites }

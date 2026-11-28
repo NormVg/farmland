@@ -384,5 +384,372 @@
     "sound": "interact",
     "particle": "sparkle",
     "response": "The lamp glows a little warmer."
+  },
+  "witchHouse": {
+    "verb": "Knock",
+    "label": "Knock at the witch house",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "witchWell": {
+    "verb": "Peer",
+    "label": "Peer into the witch well",
+    "effect": "drink",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The water glows faintly green."
+  },
+  "potionPot": {
+    "verb": "Stir",
+    "label": "Stir the potion pot",
+    "effect": "warm",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The pot burps a violet bubble."
+  },
+  "hauntedHouse": {
+    "verb": "Knock",
+    "label": "Knock at the haunted house",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Something knocks back."
+  },
+  "castle": {
+    "verb": "Explore",
+    "label": "Explore the castle",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The old banner still snaps in the wind."
+  },
+  "dragonDen": {
+    "verb": "Peer",
+    "label": "Peer into the dragon den",
+    "effect": "watch",
+    "cooldownMs": 1000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The den is warm, and smells of cedar smoke."
+  },
+  "deadTree": {
+    "verb": "Shake",
+    "label": "Shake the dead tree",
+    "effect": "shake",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "response": "A dry rattle, with no leaves left to lose."
+  },
+  "gravestone": {
+    "verb": "Read",
+    "label": "Read the gravestone",
+    "effect": "read",
+    "cooldownMs": 600,
+    "sound": "interact"
+  },
+  "crystalCluster": {
+    "verb": "Watch",
+    "label": "Watch the crystal cluster",
+    "effect": "watch",
+    "cooldownMs": 1000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Its inner light answers the sun."
+  },
+  "magicMushroom": {
+    "verb": "Pick",
+    "label": "Pick the magic mushroom",
+    "effect": "forage",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "sparkle",
+    "response": "It is tiny, glowing, and probably fine."
+  },
+  "witch": {
+    "verb": "Wave",
+    "label": "Wave to the witch",
+    "effect": "watch",
+    "cooldownMs": 1000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "She winks and is gone behind a tree."
+  },
+  "dragon": {
+    "verb": "Watch",
+    "label": "Watch the dragon",
+    "effect": "watch",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The wings shade the whole meadow."
+  },
+  "bat": {
+    "verb": "Watch",
+    "label": "Watch the bat",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "It keeps folding and unfolding, never once bumping."
+  },
+  "crocodile": {
+    "verb": "Watch",
+    "label": "Watch the crocodile",
+    "effect": "watch",
+    "cooldownMs": 1000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You keep a respectful distance."
+  },
+  "iceCave": {
+    "verb": "Explore",
+    "label": "Explore the ice cave",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Your breath fogs inside."
+  },
+  "snowman": {
+    "verb": "Pat",
+    "label": "Pat the snowman",
+    "effect": "pet",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The coal eyes stay serious."
+  },
+  "snowPine": {
+    "verb": "Shake",
+    "label": "Shake the snow pine",
+    "effect": "shake",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "sparkle",
+    "response": "Snow sifts down your collar."
+  },
+  "penguin": {
+    "verb": "Pet",
+    "label": "Pet the penguin",
+    "effect": "pet",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "It gives a happy little flapping bow."
+  },
+  "iceShard": {
+    "verb": "Watch",
+    "label": "Watch the ice shard",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "It catches the light and holds it."
+  },
+  "volcanoCone": {
+    "verb": "Watch",
+    "label": "Watch the volcano cone",
+    "effect": "watch",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The crater glows like a hearth."
+  },
+  "fireVent": {
+    "verb": "Warm",
+    "label": "Warm your hands at the fire vent",
+    "effect": "warm",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A quick crackle of embers."
+  },
+  "obsidian": {
+    "verb": "Lean",
+    "label": "Lean on the obsidian",
+    "effect": "lean",
+    "cooldownMs": 700,
+    "sound": "interact",
+    "response": "The black glass is cool on the palm."
+  },
+  "charredTree": {
+    "verb": "Shake",
+    "label": "Shake the charred tree",
+    "effect": "shake",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "response": "Ash drifts off."
+  },
+  "cactus": {
+    "verb": "Touch",
+    "label": "Touch the cactus",
+    "effect": "forage",
+    "cooldownMs": 700,
+    "sound": "interact",
+    "response": "Ow. Just ow."
+  },
+  "palm": {
+    "verb": "Shake",
+    "label": "Shake the palm",
+    "effect": "shake",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "A coconut thumps the sand."
+  },
+  "tent": {
+    "verb": "Rest",
+    "label": "Rest in the tent",
+    "effect": "sit",
+    "cooldownMs": 400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Shade, canvas, and a nap."
+  },
+  "bones": {
+    "verb": "Read",
+    "label": "Read the bones",
+    "effect": "read",
+    "cooldownMs": 600,
+    "sound": "interact",
+    "response": "An old explorer left these, grinning."
+  },
+  "scarab": {
+    "verb": "Watch",
+    "label": "Watch the scarab",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "It is gold and lapis, going somewhere."
+  },
+  "cherryTree": {
+    "verb": "Shake",
+    "label": "Shake the cherry tree",
+    "effect": "shake",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "Petals everywhere."
+  },
+  "teaHouse": {
+    "verb": "Knock",
+    "label": "Knock at the tea house",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The kettle is already on."
+  },
+  "stoneLantern": {
+    "verb": "Light",
+    "label": "Light the stone lantern",
+    "effect": "warm",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The wick takes with a soft pop."
+  },
+  "blossomArch": {
+    "verb": "Pass",
+    "label": "Pass through the blossom arch",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "Petals rain as you step through."
+  },
+  "bunny": {
+    "verb": "Pet",
+    "label": "Pet the bunny",
+    "effect": "pet",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "Its ears go back, then a hop sideways."
+  },
+  "brokenTemple": {
+    "verb": "Explore",
+    "label": "Explore the broken temple",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Mossy steps lead into the gold dark."
+  },
+  "pillar": {
+    "verb": "Lean",
+    "label": "Lean on the pillar",
+    "effect": "lean",
+    "cooldownMs": 700,
+    "sound": "interact",
+    "response": "It is holding up the sky, more or less."
+  },
+  "mossyStatue": {
+    "verb": "Watch",
+    "label": "Watch the mossy statue",
+    "effect": "watch",
+    "cooldownMs": 1000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Its weathered eyes are still watching."
+  },
+  "vineArch": {
+    "verb": "Watch",
+    "label": "Watch the vine arch",
+    "effect": "watch",
+    "cooldownMs": 1000,
+    "sound": "interact",
+    "particle": "leaf",
+    "response": "Swallows nest in the vines."
+  },
+  "owl": {
+    "verb": "Listen",
+    "label": "Listen to the owl",
+    "effect": "watch",
+    "cooldownMs": 1000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "It asks one long question into the dusk."
+  },
+  "mineEntrance": {
+    "verb": "Explore",
+    "label": "Explore the adit",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "response": "Cool air drifts from the adit, carrying the smell of deep stone."
+  },
+  "gemVein": {
+    "verb": "Watch",
+    "label": "Watch the gem vein",
+    "effect": "watch",
+    "cooldownMs": 1000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The gem vein glimmers, as if the mountain kept a little light for itself."
+  },
+  "mountainShrine": {
+    "verb": "Ring",
+    "label": "Ring the bell",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The bell's note rolls out over the ridge and comes back softer."
+  },
+  "cairn": {
+    "verb": "Lean",
+    "label": "Lean on the cairn",
+    "effect": "lean",
+    "cooldownMs": 700,
+    "sound": "interact",
+    "response": "The cairn holds steady, warm from the sun and older than the path."
   }
 }

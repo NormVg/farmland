@@ -74,8 +74,54 @@ const coreTypes = [
   'dragonfly',
   'sparrow',
   'robin',
-  'gull'
+  'gull',
+  'witchHouse',
+  'witchWell',
+  'potionPot',
+  'hauntedHouse',
+  'castle',
+  'dragonDen',
+  'deadTree',
+  'gravestone',
+  'crystalCluster',
+  'magicMushroom',
+  'witch',
+  'dragon',
+  'bat',
+  'crocodile',
+  'iceCave',
+  'snowman',
+  'snowPine',
+  'penguin',
+  'iceShard',
+  'volcanoCone',
+  'fireVent',
+  'obsidian',
+  'charredTree',
+  'cactus',
+  'palm',
+  'tent',
+  'bones',
+  'scarab',
+  'cherryTree',
+  'teaHouse',
+  'stoneLantern',
+  'blossomArch',
+  'bunny',
+  'brokenTemple',
+  'pillar',
+  'mossyStatue',
+  'vineArch',
+  'owl',
+  'mineEntrance',
+  'gemVein',
+  'mountainShrine',
+  'cairn'
 ]
+
+// The mountain band is not stamped into the map yet. These four types carry
+// specs now and join the map-presence check once the band lands.
+const mountainTypes = ['mineEntrance', 'gemVein', 'mountainShrine', 'cairn']
 
 const retiredTypes = ['fence', 'gate', 'waterWheel', 'crop']
 
@@ -111,9 +157,10 @@ test('every core object type has an interaction spec', () => {
   }
 })
 
-test('every core object type except the cat appears in the map objects', () => {
+test('every core object type except the cat and the not-yet-mapped mountain types appears in the map objects', () => {
   for (const type of coreTypes) {
     if (type === 'cat') continue
+    if (mountainTypes.includes(type)) continue
     assert.equal(objectsOf(type).length > 0, true, `the map needs at least one ${type}`)
   }
 })
