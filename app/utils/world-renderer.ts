@@ -34,6 +34,19 @@ export interface RenderPlayerState {
   /** Walk-cycle frame index, chosen by the gameplay layer (cycled only while moving). */
   frame: number
   moving: boolean
+  /** True while the player is seated; the renderer holds frame 0 and drops the sprite a touch. */
+  sitting?: boolean
+}
+
+/** A short-lived pixel burst the world emits in response to a moment. */
+export interface RenderEffect {
+  /** World pixel position of the effect's origin. */
+  x: number
+  y: number
+  kind: 'heart' | 'sparkle' | 'leaf' | 'berry'
+  /** Timestamp the effect was born, on the same clock as `render`'s time. */
+  bornAt: number
+  durationMs: number
 }
 
 /** The cat companion's state for one frame. Positions are in world pixels; x/y mark her feet. */
@@ -62,6 +75,8 @@ export interface RenderState {
   activeLandmarkId: string | null
   /** Optional cat companion; absent or null renders nothing. */
   companion?: RenderCompanionState | null
+  /** Optional short-lived pixel bursts drawn above the scene. */
+  effects?: readonly RenderEffect[]
 }
 
 export interface WorldRendererOptions {
@@ -98,6 +113,8 @@ interface RasterSprite {
 /** A standing prop with its scaled pixel footprint precomputed. */
 interface SceneEntry {
   type: string
+  /** Stable object key (`type:x:y`), matching `objectKey` in world-interactions. */
+  key: string
   sprite: RasterSprite
   /** Left edge of the sprite, in world pixels. */
   x: number
@@ -2044,6 +2061,8 @@ export class WorldRenderer {
   private readonly spriteScale: number
   private readonly cullMargin: number
   private readonly staticScene: readonly SceneEntry[]
+  /** Object keys the gameplay layer has hidden (harvested props, opened gates). */
+  private hiddenKeys = new Set<string>()
   private readonly fishMotions: readonly FishMotion[]
   private readonly butterflies: readonly ButterflyMotion[]
   private readonly grassTones: GrassTones
@@ -2167,6 +2186,7 @@ export class WorldRenderer {
             const tileBaseY = (object.y + dy + 1) * this.tileSize
             entries.push({
               type: object.type,
+              key: `${object.type}:${object.x}:${object.y}`,
               sprite,
               x: tileX + (this.tileSize - width) / 2,
               baseY: tileBaseY,
@@ -2186,6 +2206,7 @@ export class WorldRenderer {
       const baseY = (object.y + footH) * this.tileSize
       entries.push({
         type: object.type,
+        key: `${object.type}:${object.x}:${object.y}`,
         sprite,
         x: cx - drawWidth / 2,
         baseY,
@@ -2213,6 +2234,15 @@ export class WorldRenderer {
     return { frameCount, frameMs }
   }
 
+  /** Hide or show every scene entry belonging to one world object. */
+  setObjectHidden(key: string, hidden: boolean): void {
+    if (hidden) {
+      this.hiddenKeys.add(key)
+    } else {
+      this.hiddenKeys.delete(key)
+    }
+  }
+
   render(ctx: CanvasRenderingContext2D, state: RenderState, time: number): void {
     const camX = Math.round(clampNumber(state.camera.x, 0, Math.max(0, this.worldPxWidth - this.viewWidth)))
     const camY = Math.round(clampNumber(state.camera.y, 0, Math.max(0, this.worldPxHeight - this.viewHeight)))
@@ -2236,6 +2266,7 @@ export class WorldRenderer {
     this.drawShadows(ctx, state, camX, camY)
     this.drawScene(ctx, state, camX, camY, time)
     this.drawButterflies(ctx, camX, camY, time)
+    this.drawEffects(ctx, state.effects ?? [], camX, camY, time)
     if (this.ambient) this.drawVignette(ctx)
     this.drawFringe(ctx)
   }
@@ -3248,6 +3279,7 @@ export class WorldRenderer {
 
   private drawShadows(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number): void {
     for (const entry of this.staticScene) {
+      if (this.hiddenKeys.has(entry.key)) continue
       if (!entry.castsShadow) continue
       const worldCx = entry.x + entry.width / 2
       const cx = this.projectX(worldCx, entry.baseY, camX, camY)
@@ -3366,6 +3398,7 @@ export class WorldRenderer {
   }
 
   private drawEntry(ctx: CanvasRenderingContext2D, entry: SceneEntry, camX: number, camY: number, time: number): void {
+    if (this.hiddenKeys.has(entry.key)) return
     // Hens amble a couple of pixels over many seconds, never pecking in a
     // nervous jitter. This is a draw-time offset only: the footprint, depth
     // and collision stay put.
@@ -3443,7 +3476,10 @@ export class WorldRenderer {
     const sprite = this.playerSprite(state.player.direction)
     const count = sprite.frames.length
     if (count === 0) return
-    const rawFrame = Math.trunc(state.player.frame)
+    // A seated player holds the rest pose; the sprite drops a touch so the
+    // legs read as folded under the body rather than standing on the tile.
+    const sitting = state.player.sitting === true
+    const rawFrame = sitting ? 0 : Math.trunc(state.player.frame)
     const frame = ((rawFrame % count) + count) % count
     const base = sprite.frames[frame]
     const canvas = this.frameCanvas('player', state.player.direction, sprite, frame)
@@ -3457,7 +3493,8 @@ export class WorldRenderer {
     const feetY = Math.round(
       this.projectY(state.player.y, camY) + this.structureLiftAt(state.player.x, state.player.y) * ROW_COMPRESS
     )
-    ctx.drawImage(canvas, Math.round(feetX - width / 2), Math.round(feetY - height + basePad))
+    const sitDrop = sitting ? 6 * this.spriteScale : 0
+    ctx.drawImage(canvas, Math.round(feetX - width / 2), Math.round(feetY - height + basePad + sitDrop))
   }
 
   /**
@@ -3539,6 +3576,70 @@ export class WorldRenderer {
       const canvas = this.frameCanvas('prop', motion.key, motion.sprite, frame, mirror)
       if (canvas) ctx.drawImage(canvas, sx, sy, width, height)
     }
+  }
+
+  /**
+   * Short-lived pixel bursts: hearts, sparkles, leaves and berries. Each is a
+   * handful of fillRects in projected world space, so the pass costs almost
+   * nothing and needs no assets. Effects age out on the same clock as the
+   * rest of the scene and fade as they go.
+   */
+  private drawEffects(
+    ctx: CanvasRenderingContext2D,
+    effects: readonly RenderEffect[],
+    camX: number,
+    camY: number,
+    time: number
+  ): void {
+    if (effects.length === 0) return
+    const unit = Math.max(1, Math.round(this.spriteScale))
+    ctx.save()
+    for (const effect of effects) {
+      const duration = Math.max(1, effect.durationMs)
+      const progress = (time - effect.bornAt) / duration
+      if (progress < 0 || progress > 1) continue
+      const cx = Math.round(this.projectX(effect.x, effect.y, camX, camY))
+      const cy = Math.round(this.projectY(effect.y, camY))
+      if (cx < -this.cullMargin || cx > this.viewWidth + this.cullMargin) continue
+      if (cy < -this.cullMargin || cy > this.viewHeight + this.cullMargin) continue
+      const fade = 1 - progress
+      if (effect.kind === 'heart') {
+        // Two lobes over a point, drifting up as it fades.
+        const y = cy - Math.round(18 * progress)
+        ctx.globalAlpha = fade
+        ctx.fillStyle = '#ff8fa8'
+        ctx.fillRect(cx - 3 * unit, y, 2 * unit, 2 * unit)
+        ctx.fillRect(cx + unit, y, 2 * unit, 2 * unit)
+        ctx.fillRect(cx - 2 * unit, y + 2 * unit, 4 * unit, 2 * unit)
+        ctx.fillRect(cx - unit, y + 4 * unit, 2 * unit, unit)
+      } else if (effect.kind === 'sparkle') {
+        // A four-point star that opens up as it fades.
+        const arm = Math.max(1, Math.round(unit * (1 + progress)))
+        ctx.globalAlpha = fade
+        ctx.fillStyle = '#fff2c8'
+        ctx.fillRect(cx - arm, cy, arm * 2 + unit, unit)
+        ctx.fillRect(cx, cy - arm, unit, arm * 2 + unit)
+      } else if (effect.kind === 'leaf') {
+        // A green diamond tumbling down with a gentle sway.
+        const sway = Math.round(Math.sin(progress * Math.PI * 2) * 3)
+        const x = cx + sway
+        const y = cy + Math.round(14 * progress)
+        ctx.globalAlpha = fade
+        ctx.fillStyle = '#7fbf6a'
+        ctx.fillRect(x, y, unit, unit)
+        ctx.fillRect(x - unit, y + unit, 3 * unit, unit)
+        ctx.fillRect(x, y + 2 * unit, unit, unit)
+      } else {
+        // A berry dot: small, dark, and gone quickly.
+        const y = cy + Math.round(10 * progress)
+        ctx.globalAlpha = fade
+        ctx.fillStyle = '#a83e6e'
+        ctx.fillRect(cx - unit, y, 2 * unit, 2 * unit)
+        ctx.fillStyle = '#d06a96'
+        ctx.fillRect(cx - unit, y, unit, unit)
+      }
+    }
+    ctx.restore()
   }
 
   private drawLandmarkGlow(

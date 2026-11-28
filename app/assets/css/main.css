@@ -170,16 +170,101 @@ body {
 }
 
 /* ---------- Game HUD ----------
-   No visible chrome over the world at all; this layer only carries
-   the invisible screen-reader region. Everything else is the world. */
+   The layer itself is click-through; it only seats the invisible
+   screen-reader region and the small interaction prompt docked at
+   the bottom center, with the forest's latest reply just above it. */
 
 .pw-screen__hud {
   --pw-hud-inset: clamp(0.85rem, 1rem + 1.5vmin, 1.6rem);
   position: absolute;
   inset: 0;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  padding: 0 var(--pw-hud-inset) calc(var(--pw-hud-inset) + env(safe-area-inset-bottom, 0px));
   /* Chrome is never a target: every press passes through to the world. */
   pointer-events: none;
+}
+
+/* ---------- Interaction HUD ----------
+   A small parchment prompt at the bottom center, with the forest's
+   latest reply just above it. Only the prompt button accepts a
+   press, so the world keeps every other pointer. */
+
+.pw-hud__toast {
+  max-width: min(30rem, calc(100vw - 2 * var(--pw-hud-inset)));
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--pw-ink-900);
+  background: var(--pw-parchment-100);
+  border: 2px solid var(--pw-ink-900);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 252, 240, 0.55),
+    0 4px 10px rgba(16, 26, 19, 0.28);
+  animation: pw-hud-fade 160ms var(--pw-ease-out) both;
+}
+
+.pw-hud__prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: min(28rem, calc(100vw - 2 * var(--pw-hud-inset)));
+  padding: 0.45rem 0.95rem 0.45rem 0.5rem;
+  font-family: var(--pw-font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--pw-ink-900);
+  background: var(--pw-parchment-200);
+  border: 2px solid var(--pw-ink-900);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 252, 240, 0.55),
+    0 3px 0 0 var(--pw-ink-900);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: pw-hud-fade 160ms var(--pw-ease-out) both;
+  transition:
+    background-color 120ms linear,
+    transform 80ms steps(2, end),
+    box-shadow 80ms steps(2, end);
+}
+
+.pw-hud__prompt:hover {
+  background: var(--pw-parchment-100);
+}
+
+.pw-hud__prompt:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 1px rgba(255, 252, 240, 0.55);
+}
+
+.pw-hud__key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.55rem;
+  height: 1.55rem;
+  padding: 0 0.3rem;
+  font-size: 0.72rem;
+  line-height: 1;
+  color: var(--pw-cream-100);
+  background: var(--pw-forest-800);
+  border: 2px solid var(--pw-ink-900);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(231, 210, 168, 0.32);
+}
+
+.pw-hud__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* What the forest says, for screen readers alone. */
@@ -206,10 +291,28 @@ body {
   }
 }
 
+@keyframes pw-hud-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   .pw-screen__stage {
     animation: none;
+  }
+
+  .pw-hud__toast,
+  .pw-hud__prompt {
+    animation: none;
+  }
+
+  .pw-hud__prompt {
+    transition: none;
   }
 }

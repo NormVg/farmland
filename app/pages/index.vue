@@ -7,8 +7,9 @@
  * world's own: WASD and arrow keys on keyboard, a touch drag anywhere on
  * the scene as a floating joystick. This page holds no world state of
  * its own. The PixelWorld component owns movement and interactions, and
- * reports back through one event: `message-change`, announced politely
- * to screen readers through an invisible live region.
+ * reports back through events: `message-change` for the invisible live
+ * region, and `interaction-prompt` / `interaction-toast` for the small
+ * parchment prompt at the bottom of the screen.
  */
 
 const message = ref('Take your first step, and the forest will start talking to you.')
@@ -38,6 +39,28 @@ function asText (value: unknown, fallback: string): string {
 function onMessageChange (value?: unknown) {
   const empty = value === null || value === undefined || value === ''
   message.value = empty ? IDLE_MESSAGE : asText(value, message.value)
+}
+
+/* ---------- Interaction HUD ----------
+   The world reports what is within reach and what just happened.
+   The shell only mirrors it: a key-cap prompt the player can press,
+   and a short toast above it. Both clear when the world says null. */
+
+type InteractionPrompt = {
+  label: string
+  verb: string
+  type: string
+}
+
+const interactionPrompt = ref<InteractionPrompt | null>(null)
+const interactionToast = ref<string | null>(null)
+
+function onInteractionPrompt (value: InteractionPrompt | null | undefined): void {
+  interactionPrompt.value = value && value.label.trim() !== '' ? value : null
+}
+
+function onInteractionToast (value: string | null | undefined): void {
+  interactionToast.value = typeof value === 'string' && value.trim() !== '' ? value : null
 }
 
 /* ---------- The world, fitted to the viewport ----------
@@ -77,6 +100,7 @@ let canvasObserver: MutationObserver | null = null
 
 type PixelWorldHandle = {
   focus?: () => void
+  interact?: () => void
 }
 
 const world = ref<PixelWorldHandle | null>(null)
@@ -86,6 +110,11 @@ function focusWorld (): void {
   if (handle && typeof handle.focus === 'function') {
     handle.focus()
   }
+}
+
+/** Ask the world to run whatever action is currently in reach. */
+function triggerInteract (): void {
+  world.value?.interact?.()
 }
 
 onMounted(() => {
@@ -117,6 +146,8 @@ onBeforeUnmount(() => {
         <PixelWorld
           ref="world"
           @message-change="onMessageChange"
+          @interaction-prompt="onInteractionPrompt"
+          @interaction-toast="onInteractionToast"
         />
         <div class="pw-screen__fx" aria-hidden="true"></div>
       </div>
@@ -125,6 +156,28 @@ onBeforeUnmount(() => {
     <div class="pw-screen__hud">
       <!-- What the forest said, audible and invisible. -->
       <p class="pw-sr-only" aria-live="polite">{{ message }}</p>
+
+      <!-- What just happened, just above the prompt. -->
+      <p
+        v-if="interactionToast"
+        class="pw-hud__toast"
+        role="status"
+        aria-live="polite"
+      >
+        {{ interactionToast }}
+      </p>
+
+      <!-- What is within reach: press E, or press this. -->
+      <button
+        v-if="interactionPrompt"
+        type="button"
+        class="pw-hud__prompt"
+        :aria-label="interactionPrompt.label"
+        @click="triggerInteract"
+      >
+        <span class="pw-hud__key" aria-hidden="true">E</span>
+        <span class="pw-hud__label">{{ interactionPrompt.label }}</span>
+      </button>
     </div>
   </div>
 </template>

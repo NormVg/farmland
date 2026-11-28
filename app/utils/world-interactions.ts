@@ -1,0 +1,83 @@
+import interactionData from './world-interactions.json'
+import type { WorldObject } from './world-map'
+
+/**
+ * What an interaction does to the world. The composable owns the behavior;
+ * this union keeps the registry honest and lets the UI pick the right
+ * feedback without guessing from the object type.
+ */
+export type InteractionEffect =
+  | 'sit'
+  | 'pet'
+  | 'harvest'
+  | 'read'
+  | 'open'
+  | 'warm'
+  | 'drink'
+  | 'watch'
+  | 'feed'
+  | 'forage'
+  | 'shake'
+  | 'lean'
+
+/** The little canvas flourish an interaction leaves behind. */
+export type InteractionParticle = 'heart' | 'sparkle' | 'leaf' | 'berry'
+
+/** Which existing sound cue the interaction should ask for. */
+export type InteractionSound = 'interact' | 'rustle' | 'cat'
+
+/** One object type's action, prompt text, and feedback. */
+export interface InteractionSpec {
+  /** Short verb for the prompt, e.g. "Sit" or "Pet". */
+  verb: string
+  /** Full prompt label, e.g. "Sit on the bench". */
+  label: string
+  effect: InteractionEffect
+  /** Per-object cooldown in milliseconds. */
+  cooldownMs: number
+  sound: InteractionSound
+  particle?: InteractionParticle
+  /**
+   * The response shown after the action. When absent, the object's own
+   * map message is used, so signs and landmarks keep their authored text.
+   */
+  response?: string
+}
+
+/** Every interactable object type, keyed by the map's `type` string. */
+export const INTERACTIONS: Readonly<Record<string, InteractionSpec>> =
+  interactionData as unknown as Readonly<Record<string, InteractionSpec>>
+
+/** How many tiles from an object's footprint the player can reach it. */
+export const INTERACTION_RANGE_TILES = 1
+
+/** The spec for an object type, or undefined when it is scenery only. */
+export function interactionFor(type: string): InteractionSpec | undefined {
+  return INTERACTIONS[type]
+}
+
+/** True when the type has an action the player can trigger. */
+export function isInteractable(type: string): boolean {
+  return INTERACTIONS[type] !== undefined
+}
+
+/** Stable key for cooldowns, harvested props, and renderer visibility. */
+export function objectKey(object: Pick<WorldObject, 'type' | 'x' | 'y'>): string {
+  return `${object.type}:${object.x}:${object.y}`
+}
+
+/**
+ * Chebyshev distance from a tile to an object's whole footprint. A big
+ * barn reads as adjacent along any wall, not only beside one corner.
+ */
+export function footprintDistance(
+  object: Pick<WorldObject, 'x' | 'y' | 'width' | 'height'>,
+  tileX: number,
+  tileY: number
+): number {
+  const width = Math.max(1, Math.floor(object.width ?? 1))
+  const height = Math.max(1, Math.floor(object.height ?? 1))
+  const dx = Math.max(object.x - tileX, 0, tileX - (object.x + width - 1))
+  const dy = Math.max(object.y - tileY, 0, tileY - (object.y + height - 1))
+  return Math.max(dx, dy)
+}

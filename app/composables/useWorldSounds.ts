@@ -1453,6 +1453,17 @@ export function useWorldSounds (): WorldSounds {
       y: number
     }
 
+    /** Payload of the gameplay agent's `pw:interact` window event. */
+    interface InteractDetail {
+      /** Which cue to play: `cat`, `rustle`, or anything else for the "hm?". */
+      cue?: string
+      /** Optional prop type, kept for callers that only describe the target. */
+      type?: string
+      /** Interaction point in world pixels. */
+      x?: number
+      y?: number
+    }
+
     const onFirstGesture = (): void => {
       removeGestureListeners()
       unlock()
@@ -1512,6 +1523,26 @@ export function useWorldSounds (): WorldSounds {
     }
     window.addEventListener('pw:landmark', onLandmark)
 
+    // Interacting with a prop or the cat routes through one event: `cat`
+    // borrows the meow, `rustle` the leaf flick, and everything else the
+    // friendly two-note "hm?" of playInteract.
+    const onInteract = (event: Event): void => {
+      if (muted.value || !unlocked.value) {
+        return
+      }
+      const detail = (event as CustomEvent<InteractDetail>).detail
+      if (detail?.cue === 'cat') {
+        playCatMeow()
+        return
+      }
+      if (detail?.cue === 'rustle') {
+        playRustle()
+        return
+      }
+      playInteract()
+    }
+    window.addEventListener('pw:interact', onInteract)
+
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     reducedMotion.value = motionQuery.matches
     const onMotionChange = (event: MediaQueryListEvent): void => {
@@ -1549,6 +1580,7 @@ export function useWorldSounds (): WorldSounds {
       window.removeEventListener('pw:cat-meow', onCatMeow)
       window.removeEventListener('pw:player-move', onPlayerMove)
       window.removeEventListener('pw:landmark', onLandmark)
+      window.removeEventListener('pw:interact', onInteract)
       motionQuery.removeEventListener('change', onMotionChange)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       detachGlobalLayer = null

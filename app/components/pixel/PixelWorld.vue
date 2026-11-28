@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePlayerControls } from '~/composables/usePlayerControls'
+import { useWorldInteractions } from '~/composables/useWorldInteractions'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
 import { createCollisionGrid, getLandmarkAt, worldMap, type WorldObject } from '~/utils/world-map'
 import { WorldRenderer, type PlayerDirection, type RenderCompanionState, type RenderState } from '~/utils/world-renderer'
@@ -26,6 +27,8 @@ const props = defineProps<{ label?: string }>()
 const emit = defineEmits<{
   'location-change': [location: { id: string; label: string } | null]
   'message-change': [message: string | null]
+  'interaction-prompt': [prompt: { label: string; verb: string; type: string } | null]
+  'interaction-toast': [toast: string | null]
 }>()
 
 const rootEl = ref<HTMLElement | null>(null)
@@ -96,6 +99,8 @@ const CAT_STARE_MAX_MS = 3000
 /** A quiet meow every 8-15s of free-roam idleness. */
 const CAT_MEOW_MIN_MS = 8000
 const CAT_MEOW_MAX_MS = 15000
+/** How long she stays settled after a pet. */
+const CAT_PET_SIT_MS = 3500
 
 type CatMode = 'follow' | 'notice' | 'run' | 'wander' | 'sit' | 'stare' | 'idle'
 
@@ -592,6 +597,42 @@ cat.targetY = cat.y
 cat.aimX = cat.x
 cat.aimY = cat.y
 
+/* ------------------------------------------------------------------ */
+/* World interactions                                                  */
+/* ------------------------------------------------------------------ */
+
+const interactions = useWorldInteractions({
+  tileSize,
+  objects: worldMap.objects,
+  onPetCat: (now: number) => {
+    cat.mode = 'sit'
+    cat.modeUntil = now + CAT_PET_SIT_MS
+    cat.sitting = true
+    cat.staring = false
+    cat.moving = false
+    cat.stepping = false
+    resetCatSteering()
+    dispatchCatMeow()
+  },
+  onHarvest: (key: string, harvested: boolean) => {
+    renderer.setObjectHidden(key, harvested)
+  },
+  onSit: () => {
+    // The render state reads interactions.sitting directly.
+  }
+})
+
+watch(interactions.prompt, (prompt) => {
+  emit(
+    'interaction-prompt',
+    prompt ? { label: prompt.spec.label, verb: prompt.spec.verb, type: prompt.type } : null
+  )
+})
+
+watch(interactions.toast, (toast) => {
+  emit('interaction-toast', toast ? toast.text : null)
+})
+
 const camera = { x: 0, y: 0 }
 let walkTime = 0
 let activeLandmarkId: string | null = null
@@ -744,6 +785,10 @@ function tick(now: number): void {
     player.frame = 0
   }
 
+  // Walking away cancels the sit pose; the prompt then follows the player.
+  if (player.moving && interactions.sitting.value) interactions.stand()
+  interactions.update(now, player.x, player.y, cat.x, cat.y)
+
   dispatchPlayerMoveCue(now)
   updateCat(now, dt)
 
@@ -760,6 +805,8 @@ function tick(now: number): void {
     renderState.player.direction = player.direction
     renderState.player.frame = player.frame
     renderState.player.moving = player.moving
+    renderState.player.sitting = interactions.sitting.value
+    renderState.effects = interactions.effects.value
     renderState.camera.x = camera.x
     renderState.camera.y = camera.y
     renderState.activeLandmarkId = activeLandmarkId
@@ -779,7 +826,24 @@ function focus(): void {
   canvasEl.value?.focus()
 }
 
+/** Only swallow interaction keys pressed while the game surface itself has focus. */
+function ownsEventTarget(event: KeyboardEvent): boolean {
+  const element = rootEl.value
+  const node = event.target
+  if (!element || !(node instanceof Node)) return false
+  return node === element || element.contains(node)
+}
+
+function onInteractionKey(event: KeyboardEvent): void {
+  if (event.repeat) return
+  if (event.code !== 'KeyE' && event.code !== 'Space') return
+  if (!ownsEventTarget(event)) return
+  event.preventDefault()
+  interactions.interact(performance.now())
+}
+
 onMounted(() => {
+  window.addEventListener('keydown', onInteractionKey)
   const canvas = canvasEl.value
   if (!canvas) return
   ctx2d = canvas.getContext('2d')
@@ -796,11 +860,16 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onInteractionKey)
+  interactions.dispose()
   cancelAnimationFrame(rafId)
   rafId = 0
 })
 
-defineExpose({ focus })
+defineExpose({
+  focus,
+  interact: () => interactions.interact(performance.now())
+})
 </script>
 
 <template>

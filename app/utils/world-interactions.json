@@ -1,0 +1,388 @@
+{
+  "cat": {
+    "verb": "Pet",
+    "label": "Pet Willow",
+    "effect": "pet",
+    "cooldownMs": 1200,
+    "sound": "cat",
+    "particle": "heart",
+    "response": "Willow leans into your hand and purrs."
+  },
+  "bench": {
+    "verb": "Sit",
+    "label": "Sit on the bench",
+    "effect": "sit",
+    "cooldownMs": 400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You settle onto the warm wood and watch the world drift by."
+  },
+  "picnicBlanket": {
+    "verb": "Rest",
+    "label": "Rest on the blanket",
+    "effect": "sit",
+    "cooldownMs": 400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You stretch out on the checked blanket. The grass smells of sun."
+  },
+  "driftwood": {
+    "verb": "Sit",
+    "label": "Sit on the driftwood",
+    "effect": "sit",
+    "cooldownMs": 400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The silvered log is warm from the tide and the sun."
+  },
+  "haybale": {
+    "verb": "Rest",
+    "label": "Rest on the hay",
+    "effect": "sit",
+    "cooldownMs": 400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The hay is sweet with clover and warm from the sun."
+  },
+  "campfire": {
+    "verb": "Warm",
+    "label": "Warm your hands",
+    "effect": "warm",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The flames crackle. Warmth seeps into your fingers."
+  },
+  "well": {
+    "verb": "Draw",
+    "label": "Draw a bucket of water",
+    "effect": "drink",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The bucket comes up cold and bright. You take a sip."
+  },
+  "trough": {
+    "verb": "Splash",
+    "label": "Splash the trough water",
+    "effect": "drink",
+    "cooldownMs": 700,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The water sloshes, and the herd looks up, unimpressed."
+  },
+  "mailbox": {
+    "verb": "Open",
+    "label": "Open the mailbox",
+    "effect": "open",
+    "cooldownMs": 600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A letter from the orchard keeper: the plums are ready. Come by."
+  },
+  "sign": {
+    "verb": "Read",
+    "label": "Read the sign",
+    "effect": "read",
+    "cooldownMs": 500,
+    "sound": "interact"
+  },
+  "store": {
+    "verb": "Browse",
+    "label": "Browse the store",
+    "effect": "read",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "cottage": {
+    "verb": "Knock",
+    "label": "Knock at the cottage",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact"
+  },
+  "house": {
+    "verb": "Knock",
+    "label": "Knock at the house",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact"
+  },
+  "hut": {
+    "verb": "Knock",
+    "label": "Knock at the hut",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact"
+  },
+  "mudHut": {
+    "verb": "Knock",
+    "label": "Knock at the mud hut",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact"
+  },
+  "barn": {
+    "verb": "Visit",
+    "label": "Visit the barn",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact"
+  },
+  "windmill": {
+    "verb": "Watch",
+    "label": "Watch the windmill",
+    "effect": "watch",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "waterWheelHouse": {
+    "verb": "Watch",
+    "label": "Watch the water wheel",
+    "effect": "watch",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "beeSkep": {
+    "verb": "Listen",
+    "label": "Listen to the bees",
+    "effect": "watch",
+    "cooldownMs": 1000,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "scarecrow": {
+    "verb": "Straighten",
+    "label": "Straighten the scarecrow",
+    "effect": "read",
+    "cooldownMs": 700,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "You set the straw hat straight. He seems pleased."
+  },
+  "cow": {
+    "verb": "Pet",
+    "label": "Pet the cow",
+    "effect": "pet",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The cow leans into your hand and huffs contentedly."
+  },
+  "bull": {
+    "verb": "Pet",
+    "label": "Pet the bull",
+    "effect": "pet",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The bull tolerates a scratch behind the ear."
+  },
+  "horse": {
+    "verb": "Pet",
+    "label": "Pet the horse",
+    "effect": "pet",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The horse nudges your shoulder, looking for apples."
+  },
+  "goat": {
+    "verb": "Pet",
+    "label": "Pet the goat",
+    "effect": "pet",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The goat butts your hand gently, then tries to eat your sleeve."
+  },
+  "pig": {
+    "verb": "Pet",
+    "label": "Pet the pig",
+    "effect": "pet",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The pig grunts happily and flops over for a belly scratch."
+  },
+  "chicken": {
+    "verb": "Feed",
+    "label": "Feed the chickens",
+    "effect": "feed",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "sparkle",
+    "response": "The hens crowd your boots, pecking at the scattered seed."
+  },
+  "sprout": {
+    "verb": "Harvest",
+    "label": "Harvest the sprouts",
+    "effect": "harvest",
+    "cooldownMs": 600,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "You gather a handful of greens. The row will regrow."
+  },
+  "pine": {
+    "verb": "Shake",
+    "label": "Shake the pine",
+    "effect": "shake",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "Needles shiver down. A pine cone thumps at your feet."
+  },
+  "oak": {
+    "verb": "Shake",
+    "label": "Shake the oak",
+    "effect": "shake",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "Leaves sift down, and a squirrel scolds you from above."
+  },
+  "willow": {
+    "verb": "Shake",
+    "label": "Shake the willow",
+    "effect": "shake",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "The willow trails its fingers, and the water answers in rings."
+  },
+  "bush": {
+    "verb": "Forage",
+    "label": "Forage the bush",
+    "effect": "forage",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "berry",
+    "response": "You find a handful of tiny berries. They taste of sunshine."
+  },
+  "rock": {
+    "verb": "Lean",
+    "label": "Lean on the rock",
+    "effect": "lean",
+    "cooldownMs": 700,
+    "sound": "interact",
+    "response": "The stone is warm and solid under your palm."
+  },
+  "stoneWall": {
+    "verb": "Lean",
+    "label": "Lean on the wall",
+    "effect": "lean",
+    "cooldownMs": 700,
+    "sound": "interact",
+    "response": "The dry-stone wall is warm and sure under your hand."
+  },
+  "stonePost": {
+    "verb": "Lean",
+    "label": "Lean on the post",
+    "effect": "lean",
+    "cooldownMs": 700,
+    "sound": "interact",
+    "response": "The gatepost is cool and steady."
+  },
+  "rowboat": {
+    "verb": "Row",
+    "label": "Row the boat",
+    "effect": "watch",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The little boat rocks, eager for the water."
+  },
+  "crate": {
+    "verb": "Open",
+    "label": "Open the crate",
+    "effect": "open",
+    "cooldownMs": 700,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Apples and coiled rope. The next boat will be well provisioned."
+  },
+  "lily": {
+    "verb": "Watch",
+    "label": "Watch the lily pad",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "koi": {
+    "verb": "Watch",
+    "label": "Watch the koi",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "bass": {
+    "verb": "Watch",
+    "label": "Watch the bass",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "minnow": {
+    "verb": "Watch",
+    "label": "Watch the minnows",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "butterfly": {
+    "verb": "Watch",
+    "label": "Watch the butterfly",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "dragonfly": {
+    "verb": "Watch",
+    "label": "Watch the dragonfly",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "sparrow": {
+    "verb": "Listen",
+    "label": "Listen to the sparrow",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "robin": {
+    "verb": "Listen",
+    "label": "Listen to the robin",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "gull": {
+    "verb": "Watch",
+    "label": "Watch the gull",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle"
+  },
+  "lamp": {
+    "verb": "Light",
+    "label": "Light the lamp",
+    "effect": "warm",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The lamp glows a little warmer."
+  }
+}
