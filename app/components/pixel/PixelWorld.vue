@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useAutopilot, type AutopilotStatus } from '~/composables/useAutopilot'
 import { usePlayerControls } from '~/composables/usePlayerControls'
 import { useWorldInteractions } from '~/composables/useWorldInteractions'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
@@ -29,6 +30,7 @@ const emit = defineEmits<{
   'message-change': [message: string | null]
   'interaction-prompt': [prompt: { label: string; verb: string; type: string } | null]
   'interaction-toast': [toast: string | null]
+  'autopilot-status': [status: AutopilotStatus]
 }>()
 
 const rootEl = ref<HTMLElement | null>(null)
@@ -633,6 +635,26 @@ watch(interactions.toast, (toast) => {
   emit('interaction-toast', toast ? toast.text : null)
 })
 
+/* ------------------------------------------------------------------ */
+/* Autopilot                                                           */
+/* ------------------------------------------------------------------ */
+
+const autopilot = useAutopilot({
+  tileSize,
+  blocked: () => collisionGrid,
+  objects: worldMap.objects,
+  landmarks: worldMap.landmarks,
+  onInteract: () => interactions.interact(performance.now())
+})
+
+watch(
+  autopilot.status,
+  (status) => {
+    emit('autopilot-status', { ...status })
+  },
+  { deep: true }
+)
+
 const camera = { x: 0, y: 0 }
 let walkTime = 0
 let activeLandmarkId: string | null = null
@@ -771,10 +793,25 @@ function tick(now: number): void {
   lastFrameTime = now
 
   const input = controls.axis.value
-  player.moving = controls.isMoving.value
+  let moveX = 0
+  let moveY = 0
+  if (controls.isMoving.value) {
+    // The user always wins: a real axis input resets the idle clock and
+    // the autopilot contributes nothing to this frame's movement.
+    autopilot.noteUserInput(now)
+    moveX = input.x
+    moveY = input.y
+  } else {
+    autopilot.update(now, player.x, player.y)
+    const autoAxis = autopilot.axis(now, player.x, player.y)
+    moveX = autoAxis.x
+    moveY = autoAxis.y
+  }
+
+  player.moving = moveX !== 0 || moveY !== 0
   if (player.moving) {
-    player.direction = directionFrom(input.x, input.y)
-    tryMove(input.x * MOVE_SPEED * dt, input.y * MOVE_SPEED * dt)
+    player.direction = directionFrom(moveX, moveY)
+    tryMove(moveX * MOVE_SPEED * dt, moveY * MOVE_SPEED * dt)
 
     // The walk cycle runs on the shared animation clock: `walkTime` only
     // advances while moving, and `frameAt` picks the schedule's frame.
@@ -862,13 +899,15 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onInteractionKey)
   interactions.dispose()
+  autopilot.dispose()
   cancelAnimationFrame(rafId)
   rafId = 0
 })
 
 defineExpose({
   focus,
-  interact: () => interactions.interact(performance.now())
+  interact: () => interactions.interact(performance.now()),
+  setAutopilot: (value: boolean) => autopilot.setEnabled(value)
 })
 </script>
 

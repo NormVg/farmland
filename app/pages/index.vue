@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import type { AutopilotStatus } from '~/composables/useAutopilot'
+
 /**
  * The game shell: the world, edge to edge.
  *
- * The canvas covers the whole viewport - no letterbox, no bars, no
- * on-screen controls, no badges; nothing but the world. Movement is the
- * world's own: WASD and arrow keys on keyboard, a touch drag anywhere on
- * the scene as a floating joystick. This page holds no world state of
- * its own. The PixelWorld component owns movement and interactions, and
- * reports back through events: `message-change` for the invisible live
- * region, and `interaction-prompt` / `interaction-toast` for the small
- * parchment prompt at the bottom of the screen.
+ * The canvas covers the whole viewport - no letterbox, no bars;
+ * nothing but the world and a small status card. Movement is the
+ * world's own: WASD and arrow keys on keyboard, a touch drag anywhere
+ * on the scene as a floating joystick. This page holds no world state
+ * of its own. The PixelWorld component owns movement and interactions,
+ * and reports back through events: `message-change` for the invisible
+ * live region, `interaction-prompt` / `interaction-toast` for the small
+ * parchment prompt at the bottom of the screen, and `autopilot-status`
+ * for the bottom-left card that says who is driving.
  */
 
 const message = ref('Take your first step, and the forest will start talking to you.')
@@ -101,6 +104,7 @@ let canvasObserver: MutationObserver | null = null
 type PixelWorldHandle = {
   focus?: () => void
   interact?: () => void
+  setAutopilot?: (enabled: boolean) => void
 }
 
 const world = ref<PixelWorldHandle | null>(null)
@@ -115,6 +119,49 @@ function focusWorld (): void {
 /** Ask the world to run whatever action is currently in reach. */
 function triggerInteract (): void {
   world.value?.interact?.()
+}
+
+/* ---------- Autopilot HUD ----------
+   When the player rests, the world takes over. The component reports
+   the chapter, the job in hand, and the line the keeper just spoke;
+   the shell mirrors it in a small card and lets the chip hand the
+   controls back and forth. */
+
+const autopilotStatus = ref<AutopilotStatus | null>(null)
+
+const autopilotChipLabel = computed<string>(() => (
+  autopilotStatus.value?.active === true
+    ? 'Take the controls from the autopilot'
+    : 'Let the autopilot take the controls'
+))
+
+function onAutopilotStatus (value: AutopilotStatus | null | undefined): void {
+  if (!value) {
+    autopilotStatus.value = null
+    return
+  }
+
+  const mode: AutopilotStatus['mode'] = value.mode === 'traveling' || value.mode === 'acting'
+    ? value.mode
+    : 'idle'
+
+  autopilotStatus.value = {
+    active: value.active === true,
+    mode,
+    chapterTitle: typeof value.chapterTitle === 'string' ? value.chapterTitle : '',
+    jobTitle: typeof value.jobTitle === 'string' ? value.jobTitle : '',
+    line: typeof value.line === 'string' && value.line.trim() !== '' ? value.line : null
+  }
+}
+
+/** Hand the controls to the autopilot, or take them back. */
+function toggleAutopilot (): void {
+  const current = autopilotStatus.value
+  if (!current) {
+    return
+  }
+
+  world.value?.setAutopilot?.(!current.active)
 }
 
 onMounted(() => {
@@ -148,6 +195,7 @@ onBeforeUnmount(() => {
           @message-change="onMessageChange"
           @interaction-prompt="onInteractionPrompt"
           @interaction-toast="onInteractionToast"
+          @autopilot-status="onAutopilotStatus"
         />
         <div class="pw-screen__fx" aria-hidden="true"></div>
       </div>
@@ -178,6 +226,33 @@ onBeforeUnmount(() => {
         <span class="pw-hud__key" aria-hidden="true">E</span>
         <span class="pw-hud__label">{{ interactionPrompt.label }}</span>
       </button>
+
+      <!-- Who is driving, and what the keeper is up to. -->
+      <aside
+        v-if="autopilotStatus"
+        class="pw-hud__autopilot"
+        aria-label="Autopilot status"
+      >
+        <p class="pw-hud__autopilot-chapter">{{ autopilotStatus.chapterTitle }}</p>
+        <p class="pw-hud__autopilot-job">{{ autopilotStatus.jobTitle }}</p>
+        <p v-if="autopilotStatus.line" class="pw-hud__autopilot-line">
+          {{ autopilotStatus.line }}
+        </p>
+        <div class="pw-hud__autopilot-foot">
+          <button
+            type="button"
+            class="pw-hud__autopilot-chip"
+            :aria-pressed="autopilotStatus.active"
+            :aria-label="autopilotChipLabel"
+            @click="toggleAutopilot"
+          >
+            {{ autopilotStatus.active ? 'on his own' : 'you have the controls' }}
+          </button>
+          <p v-if="autopilotStatus.active" class="pw-hud__autopilot-hint">
+            press any move key to take over
+          </p>
+        </div>
+      </aside>
     </div>
   </div>
 </template>

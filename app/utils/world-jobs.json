@@ -1,0 +1,248 @@
+{
+  "chapters": [
+    {
+      "id": "chapter-1",
+      "title": "Morning Rounds",
+      "intro": "The village wakes slowly, and the day is yours to keep.",
+      "outro": "The square is quiet again, and the kettle is on.",
+      "jobIds": ["draw-water", "read-the-mail", "open-the-store", "sit-by-the-pond"]
+    },
+    {
+      "id": "chapter-2",
+      "title": "Farm and Paddock",
+      "intro": "The farm is awake before you are, and the animals have opinions.",
+      "outro": "The pail is full, the hens are content, and the barn smells of hay.",
+      "jobIds": ["harvest-greens", "feed-the-hens", "milk-the-cow", "brush-the-horse", "straighten-the-scarecrow"]
+    },
+    {
+      "id": "chapter-3",
+      "title": "The Old World",
+      "intro": "Beyond the village, the old paths are waiting.",
+      "outro": "You come home with salt on your boots and leaves in your hair.",
+      "jobIds": ["forage-the-hedgerow", "climb-the-highlands", "walk-the-tideline", "visit-the-orchard", "watch-from-the-lookout"]
+    },
+    {
+      "id": "chapter-4",
+      "title": "The New Frontier",
+      "intro": "The stone causeway is dry underfoot, and the south country is waiting.",
+      "outro": "The far shore feels a little less far than it did this morning.",
+      "jobIds": ["cross-to-the-dunes", "rest-at-the-oasis", "wander-the-blossom-grove", "explore-the-sunken-ruins"]
+    },
+    {
+      "id": "chapter-5",
+      "title": "The Magic Day",
+      "intro": "The witchwood glows faintly, and the day feels borrowed from a story.",
+      "outro": "The potion settles, the woods hum, and the day folds itself away.",
+      "jobIds": ["visit-the-witchwood-hamlet", "knock-at-the-haunted-house", "climb-to-the-old-castle", "greet-the-dragon", "stir-the-potion-pots"]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "draw-water",
+      "title": "Draw the morning water",
+      "targetType": "well",
+      "minCount": 1,
+      "startLine": "The bucket waits by the well, and the rope is cool in your hand.",
+      "doneLine": "Cold water, bright as a new morning.",
+      "pauseMs": 2400
+    },
+    {
+      "id": "read-the-mail",
+      "title": "Read the morning mail",
+      "targetType": "mailbox",
+      "minCount": 1,
+      "startLine": "The little flag is up again.",
+      "doneLine": "A letter from the orchard keeper, still smelling of plums.",
+      "pauseMs": 2200
+    },
+    {
+      "id": "open-the-store",
+      "title": "Open the village store",
+      "targetType": "store",
+      "minCount": 1,
+      "startLine": "The shutters are still folded, and the step is swept clean.",
+      "doneLine": "The little store smells of cedar and cinnamon.",
+      "pauseMs": 2600
+    },
+    {
+      "id": "sit-by-the-pond",
+      "title": "Sit by Willow Pond",
+      "targetType": "pond",
+      "minCount": 1,
+      "startLine": "The pond is flat as a held breath.",
+      "doneLine": "You sit until the ripples forget you.",
+      "pauseMs": 3200
+    },
+    {
+      "id": "harvest-greens",
+      "title": "Gather fresh greens",
+      "targetType": "sprout",
+      "minCount": 3,
+      "startLine": "The rows could use a hand.",
+      "doneLine": "A basket of greens, still warm from the sun.",
+      "pauseMs": 2800
+    },
+    {
+      "id": "feed-the-hens",
+      "title": "Feed the hens",
+      "targetType": "chicken",
+      "minCount": 1,
+      "startLine": "The hens are already pacing at the gate.",
+      "doneLine": "They crowd your boots, pecking at the scattered seed.",
+      "pauseMs": 2600
+    },
+    {
+      "id": "milk-the-cow",
+      "title": "Milk the cow",
+      "targetType": "cow",
+      "minCount": 1,
+      "startLine": "The pail is clean and the stall is warm.",
+      "doneLine": "The milk steams faintly in the morning air.",
+      "pauseMs": 3000
+    },
+    {
+      "id": "brush-the-horse",
+      "title": "Brush the mare",
+      "targetType": "horse",
+      "minCount": 1,
+      "startLine": "The mare leans over the gate, waiting.",
+      "doneLine": "Her coat shines like a chestnut held to the light.",
+      "pauseMs": 2800
+    },
+    {
+      "id": "straighten-the-scarecrow",
+      "title": "Straighten the scarecrow",
+      "targetType": "scarecrow",
+      "minCount": 1,
+      "startLine": "The wind has knocked his straw hat askew.",
+      "doneLine": "You set the hat straight, and he seems pleased.",
+      "pauseMs": 2200
+    },
+    {
+      "id": "forage-the-hedgerow",
+      "title": "Forage the hedgerow",
+      "targetType": "bush",
+      "minCount": 1,
+      "startLine": "The blackberries are dark and heavy on the vine.",
+      "doneLine": "Your fingers stain purple, and the basket is full.",
+      "pauseMs": 2600
+    },
+    {
+      "id": "climb-the-highlands",
+      "title": "Climb to the uplands",
+      "targetType": "highlands",
+      "minCount": 1,
+      "startLine": "The path up is all stone and wind.",
+      "doneLine": "From the uplands, the whole valley looks like a quilt.",
+      "pauseMs": 3400
+    },
+    {
+      "id": "walk-the-tideline",
+      "title": "Walk the tideline",
+      "targetType": "beach",
+      "minCount": 1,
+      "startLine": "The tide has left a long, clean line.",
+      "doneLine": "You find a shell the color of morning.",
+      "pauseMs": 3000
+    },
+    {
+      "id": "visit-the-orchard",
+      "title": "Visit the old orchard",
+      "targetType": "orchard",
+      "minCount": 1,
+      "startLine": "The old orchard is loud with bees.",
+      "doneLine": "You come away with windfall apples and a pocket of blossom.",
+      "pauseMs": 2800
+    },
+    {
+      "id": "watch-from-the-lookout",
+      "title": "Watch from the lookout",
+      "targetType": "lookout",
+      "minCount": 1,
+      "startLine": "The lookout is a quiet place to end a walk.",
+      "doneLine": "The world spreads out below, small and kind.",
+      "pauseMs": 3600
+    },
+    {
+      "id": "cross-to-the-dunes",
+      "title": "Cross to the golden dunes",
+      "targetType": "desert",
+      "minCount": 1,
+      "startLine": "The stone causeway is warm underfoot, and the dunes rise beyond it.",
+      "doneLine": "You leave a long, clean line of footprints in the sand.",
+      "pauseMs": 3200
+    },
+    {
+      "id": "rest-at-the-oasis",
+      "title": "Rest at the oasis",
+      "targetType": "oasis",
+      "minCount": 1,
+      "startLine": "The palms lean over the water, and the shade is deep.",
+      "doneLine": "You rest until the heat softens and the birds come back.",
+      "pauseMs": 3400
+    },
+    {
+      "id": "wander-the-blossom-grove",
+      "title": "Wander the blossom grove",
+      "targetType": "blossom",
+      "minCount": 1,
+      "startLine": "The cherry trees are shedding petals like slow snow.",
+      "doneLine": "You walk home with petals in your hair and tea on your mind.",
+      "pauseMs": 3000
+    },
+    {
+      "id": "explore-the-sunken-ruins",
+      "title": "Explore the sunken ruins",
+      "targetType": "ruins",
+      "minCount": 1,
+      "startLine": "The old stones are warm and mossy under your hand.",
+      "doneLine": "You trace a carved leaf and wonder who left it.",
+      "pauseMs": 3200
+    },
+    {
+      "id": "visit-the-witchwood-hamlet",
+      "title": "Visit the witchwood hamlet",
+      "targetType": "witchwood",
+      "minCount": 1,
+      "startLine": "The path into the witchwood is soft with moss.",
+      "doneLine": "The hamlet's windows glow green and violet.",
+      "pauseMs": 3000
+    },
+    {
+      "id": "knock-at-the-haunted-house",
+      "title": "Knock at the haunted house",
+      "targetType": "haunted",
+      "minCount": 1,
+      "startLine": "The haunted house leans against the trees, and the door is ajar.",
+      "doneLine": "Something inside laughs, gently, and the door creaks shut.",
+      "pauseMs": 2600
+    },
+    {
+      "id": "climb-to-the-old-castle",
+      "title": "Climb to the old castle",
+      "targetType": "castle",
+      "minCount": 1,
+      "startLine": "The castle steps are worn smooth by old feet.",
+      "doneLine": "From the battlements, the witchwood is a sea of dark leaves.",
+      "pauseMs": 3400
+    },
+    {
+      "id": "greet-the-dragon",
+      "title": "Greet the dragon",
+      "targetType": "dragonDen",
+      "minCount": 1,
+      "startLine": "A warm draft breathes from the den.",
+      "doneLine": "The dragon blinks once, and lets you stay.",
+      "pauseMs": 3600
+    },
+    {
+      "id": "stir-the-potion-pots",
+      "title": "Stir the potion pots",
+      "targetType": "witchwood",
+      "minCount": 1,
+      "startLine": "The pots are bubbling over a low green fire.",
+      "doneLine": "The potion turns the color of a good dream.",
+      "pauseMs": 3800
+    }
+  ]
+}
