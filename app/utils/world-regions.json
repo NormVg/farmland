@@ -1,6 +1,6 @@
 {
   "width": 256,
-  "height": 200,
+  "height": 300,
   "spawn": {
     "x": 144,
     "y": 72
@@ -175,14 +175,130 @@
     },
     {
       "id": "sea",
-      "label": "The South Sea",
+      "label": "The South Strait",
       "x0": 0,
       "y0": 192,
       "x1": 255,
       "y1": 199,
-      "biome": "open sea",
-      "focal": "river mouth and lagoon",
+      "biome": "open strait crossed by three stone arches",
+      "focal": "the three arch bridges",
       "landmarks": []
+    },
+    {
+      "id": "windward-cliffs",
+      "label": "The Windward Cliffs",
+      "x0": 0,
+      "y0": 200,
+      "x1": 95,
+      "y1": 249,
+      "biome": "storm coast, sea stacks, terraced sheep pastures",
+      "focal": "the lighthouse",
+      "landmarks": [
+        "lighthouse",
+        "griffinAerie",
+        "seaCaves"
+      ]
+    },
+    {
+      "id": "sunspire-reach",
+      "label": "The Sunspire Reach",
+      "x0": 96,
+      "y0": 200,
+      "x1": 175,
+      "y1": 249,
+      "biome": "crystal hills under a wizard's care",
+      "focal": "the wizard tower",
+      "landmarks": [
+        "wizardTower",
+        "crystalSpire",
+        "moonwell"
+      ]
+    },
+    {
+      "id": "ember-reaches",
+      "label": "The Ember Reaches",
+      "x0": 176,
+      "y0": 200,
+      "x1": 243,
+      "y1": 249,
+      "biome": "young volcanic range, obsidian glass",
+      "focal": "the phoenix roost",
+      "landmarks": [
+        "phoenixRoost",
+        "emberShrine",
+        "glassFlats"
+      ]
+    },
+    {
+      "id": "serpent-deep",
+      "label": "The Serpent Deep",
+      "x0": 244,
+      "y0": 200,
+      "x1": 255,
+      "y1": 291,
+      "biome": "open channel, sea stacks, serpents",
+      "focal": "the wreck-bell islet",
+      "landmarks": [
+        "wreckBell"
+      ]
+    },
+    {
+      "id": "elderwood",
+      "label": "The Elderwood",
+      "x0": 0,
+      "y0": 250,
+      "x1": 95,
+      "y1": 291,
+      "biome": "ancient fae forest, glowing moss",
+      "focal": "the Heartwood treant",
+      "landmarks": [
+        "heartwood",
+        "unicornGlade",
+        "wispMire"
+      ]
+    },
+    {
+      "id": "golem-wastes",
+      "label": "The Golem Wastes",
+      "x0": 96,
+      "y0": 250,
+      "x1": 175,
+      "y1": 291,
+      "biome": "ancient stone plain, obelisk rows, giant ruins",
+      "focal": "the Great Obelisk",
+      "landmarks": [
+        "obelisk",
+        "golemCircle",
+        "giantStair"
+      ]
+    },
+    {
+      "id": "coral-coast",
+      "label": "The Coral Coast",
+      "x0": 176,
+      "y0": 250,
+      "x1": 243,
+      "y1": 291,
+      "biome": "tropical lagoon coast",
+      "focal": "the coral lagoon",
+      "landmarks": [
+        "coralLagoon",
+        "serpentLair",
+        "smugglersCove"
+      ]
+    },
+    {
+      "id": "rim-ocean",
+      "label": "The Rim Ocean",
+      "x0": 0,
+      "y0": 292,
+      "x1": 255,
+      "y1": 299,
+      "biome": "open ocean swell",
+      "focal": "the endless south",
+      "landmarks": [
+        "capeLight"
+      ]
     }
   ]
 }

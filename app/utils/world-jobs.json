@@ -34,6 +34,13 @@
       "intro": "The witchwood glows faintly, and the day feels borrowed from a story.",
       "outro": "The potion settles, the woods hum, and the day folds itself away.",
       "jobIds": ["visit-the-witchwood-hamlet", "knock-at-the-haunted-house", "climb-to-the-old-castle", "greet-the-dragon", "stir-the-potion-pots"]
+    },
+    {
+      "id": "chapter-6",
+      "title": "Beyond the Strait",
+      "intro": "Beyond the strait, the south country keeps its older stories.",
+      "outro": "The lamp burns, the tower hums, and the old forest knows your step.",
+      "jobIds": ["light-the-strait", "call-on-the-wizard", "pay-the-toll", "find-the-heartwood"]
     }
   ],
   "jobs": [
@@ -243,6 +250,42 @@
       "startLine": "The pots are bubbling over a low green fire.",
       "doneLine": "The potion turns the color of a good dream.",
       "pauseMs": 3800
+    },
+    {
+      "id": "light-the-strait",
+      "title": "The Lamp on the Cape",
+      "targetType": "lighthouse",
+      "minCount": 1,
+      "startLine": "The vale lantern-keeper asks about the great southern lamp.",
+      "doneLine": "The lighthouse turns its beam over the strait.",
+      "pauseMs": 3000
+    },
+    {
+      "id": "call-on-the-wizard",
+      "title": "The Spire's Master",
+      "targetType": "wizardTower",
+      "minCount": 1,
+      "startLine": "A tower rises south of the water, and someone lives there.",
+      "doneLine": "The wizard acknowledges you with the smallest nod.",
+      "pauseMs": 3000
+    },
+    {
+      "id": "pay-the-toll",
+      "title": "Three Coppers",
+      "targetType": "bridgeTroll",
+      "minCount": 1,
+      "startLine": "A troll guards the blackstone arch. It wants its toll.",
+      "doneLine": "The troll pockets the coin and lumbers off the lane.",
+      "pauseMs": 3000
+    },
+    {
+      "id": "find-the-heartwood",
+      "title": "The Eldest Tree",
+      "targetType": "heartwood",
+      "minCount": 1,
+      "startLine": "South of the strait the forest is older than the map.",
+      "doneLine": "The Heartwood's slow creak is the nearest thing to hello.",
+      "pauseMs": 3000
     }
   ]
 }

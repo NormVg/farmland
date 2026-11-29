@@ -634,14 +634,16 @@ const interactions = useWorldInteractions({
   onSit: () => {
     // The render state reads interactions.sitting directly.
   },
-  onKnockback: (fromX: number, fromY: number, tiles: number, durationMs: number) => {
+  onKnockback: (fromX: number, fromY: number, tiles: number, durationMs: number, mode: 'away' | 'toward' = 'away') => {
     const dx = player.x - fromX
     const dy = player.y - fromY
     const len = Math.hypot(dx, dy) || 1
+    // A lure pulls the player toward its target; everything else shoves away.
+    const dir = mode === 'toward' ? -1 : 1
     // Walk the shove out pixel by pixel so it stops flush at the first obstacle.
     const maxTravel = tiles * tileSize
-    const stepX = (dx / len) * 4
-    const stepY = (dy / len) * 4
+    const stepX = (dx / len) * 4 * dir
+    const stepY = (dy / len) * 4 * dir
     let endX = player.x
     let endY = player.y
     for (let travelled = 0; travelled < maxTravel; travelled += 4) {
@@ -1157,7 +1159,7 @@ defineExpose({
   top: 3%;
   right: 2%;
   width: 32%;
-  aspect-ratio: 256 / 200;
+  aspect-ratio: 256 / 300;
   image-rendering: crisp-edges;
   image-rendering: pixelated;
   border: 2px solid rgba(18, 22, 30, 0.75);

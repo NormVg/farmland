@@ -91,14 +91,31 @@ export type InteractionConsequence =
   | 'read'
   | 'flutter'
   | 'crate-shift'
+  // Southern expansion: eight displacing consequences and five structure
+  // accents, all drawn in the renderer's consequence pass.
+  | 'golem-shove'
+  | 'phoenix-scorch'
+  | 'unicorn-bolt'
+  | 'troll-toll'
+  | 'serpent-surge'
+  | 'wisp-lure'
+  | 'griffin-gust'
+  | 'treant-sweep'
+  | 'tower-spark'
+  | 'isle-drift'
+  | 'rune-flare'
+  | 'pixie-swirl'
+  | 'beam-sweep'
 
-/** A collision-safe shove the player takes when an interaction goes wrong. */
-export interface InteractionKnockback {
+/**
+ * A collision-safe shove the player takes when an interaction goes wrong.
+ * The shove runs away from the target's footprint - or, when a wisp is
+ * doing the luring, toward it. Exactly one direction is set per spec.
+ */
+export type InteractionKnockback = {
   /** How many tiles to shove the player, stopping at the first obstacle. */
   tiles: number
-  /** Shove away from the target's footprint. */
-  awayFrom: 'target'
-}
+} & ({ awayFrom: 'target' } | { toward: 'target' })
 
 /** Which existing sound cue the interaction should ask for. */
 export type InteractionSound = 'interact' | 'rustle' | 'cat'

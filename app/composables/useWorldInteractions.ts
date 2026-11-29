@@ -69,8 +69,17 @@ export interface UseWorldInteractionsOptions {
   onPetCat?: (now: number) => void
   onHarvest?: (key: string, harvested: boolean) => void
   onSit?: (sitting: boolean) => void
-  /** A collision-safe shove away from a target, applied by the movement loop. */
-  onKnockback?: (fromX: number, fromY: number, tiles: number, durationMs: number) => void
+  /**
+   * A collision-safe shove away from - or, for a lure, toward - a target,
+   * applied by the movement loop. `mode` defaults to 'away'.
+   */
+  onKnockback?: (
+    fromX: number,
+    fromY: number,
+    tiles: number,
+    durationMs: number,
+    mode?: 'away' | 'toward'
+  ) => void
 }
 
 /** The interaction layer's public surface. */
@@ -249,7 +258,13 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
     }
 
     if (spec.knockback) {
-      options.onKnockback?.(target.worldX, target.worldY, spec.knockback.tiles, 600)
+      options.onKnockback?.(
+        target.worldX,
+        target.worldY,
+        spec.knockback.tiles,
+        600,
+        spec.knockback.toward === 'target' ? 'toward' : 'away'
+      )
     }
 
     if (typeof window !== 'undefined') {

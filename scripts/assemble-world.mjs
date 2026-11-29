@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Assembles the 256x200 continent from twelve region fragments in /tmp.
+// Assembles the 256x300 world from twenty region fragments in /tmp.
 // Each fragment is { region, ground: string[], objects: [], landmarks: [] }
 // authored in absolute map coordinates. The assembler validates the whole
 // world before writing app/utils/world-map.json:
@@ -24,11 +24,11 @@ const WIDTH = regions.width
 const HEIGHT = regions.height
 const SPAWN = regions.spawn
 
-const WALKABLE = new Set(['.', '-', 's', 'f', 't', 'n', 'C', 'B', 'D', 'A', 'a', 'j', 'm', 'g', 'i', 'p', 'r'])
+const WALKABLE = new Set(['.', '-', 's', 'f', 't', 'n', 'C', 'B', 'D', 'A', 'a', 'j', 'm', 'g', 'i', 'p', 'r', 'k', 'e', 'h'])
 const BLOCKED = new Set(['~', 'v', 'X'])
 const FLUID = new Set(['~', 'B', 'D', 'A'])
 const FORBIDDEN_FOOTPRINT = new Set(['~', 'X', 'v', 'B', 'D', 'A', '-'])
-const WATER_DWELLERS = new Set(['koi', 'bass', 'minnow', 'lily', 'crocodile'])
+const WATER_DWELLERS = new Set(['koi', 'bass', 'minnow', 'lily', 'crocodile', 'seaSerpent', 'glowCoral', 'buoy'])
 const SHORE_DWELLERS = new Set(['gull'])
 const WATER_STRUCTURES = new Set(['waterWheelHouse'])
 
@@ -47,7 +47,13 @@ const SOLID_TYPES = new Set([
   'hauntedTree', 'hauntedBush', 'hangingVines', 'skullPile', 'basaltColumn', 'lavaPool',
   'emberVent', 'burntTree', 'ashMound', 'volcanicRock', 'lavaFall', 'steamVent', 'chapel',
   'stable', 'banner', 'brazier', 'hoard', 'scorchMark', 'bonePile', 'frozenFalls',
-  'waterfall', 'ropeBridge', 'volcanoMassif', 'knight', 'cannon', 'weaponRack'
+  'waterfall', 'ropeBridge', 'volcanoMassif', 'knight', 'cannon', 'weaponRack',
+  // Southern expansion: fantasy creatures and structures (deliberately never
+  // solid: willOWisp, faeRing, floatingIsland, moonPetal, glowCoral, buoy).
+  'griffin', 'golem', 'phoenix', 'seaSerpent', 'treant', 'unicorn',
+  'wizardTower', 'crystalSpire', 'dragonRoost', 'obelisk', 'lighthouse',
+  'bridgeTroll', 'runeStone', 'seaStack', 'wreckBow', 'mythrilVein',
+  'starShard', 'emberGlass', 'spellBook'
 ])
 
 function fail(message) {

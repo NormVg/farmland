@@ -124,7 +124,34 @@ const coreTypes = [
   'mineEntrance',
   'gemVein',
   'mountainShrine',
-  'cairn'
+  'cairn',
+  // Southern expansion: every new interactable carries a spec.
+  'golem',
+  'phoenix',
+  'seaSerpent',
+  'treant',
+  'willOWisp',
+  'unicorn',
+  'griffin',
+  'bridgeTroll',
+  'wizardTower',
+  'crystalSpire',
+  'crystalSpireMinor',
+  'floatingIsland',
+  'faeRing',
+  'obelisk',
+  'lighthouse',
+  'dragonRoost',
+  'mythrilVein',
+  'spellBook',
+  'starShard',
+  'runeStone',
+  'emberGlass',
+  'moonPetal',
+  'glowCoral',
+  'buoy',
+  'seaStack',
+  'wreckBow'
 ]
 
 // The mountain band is not stamped into the map yet. These four types carry
@@ -162,7 +189,10 @@ const validConsequences = new Set([
   'den-smoke', 'croc-snap', 'bat-flutter', 'fire-vent', 'obsidian-reflect', 'ash-drift', 'snow-glint',
   'grave-read', 'mushroom-spore', 'crystal-glow', 'dead-tree-rattle', 'tree-sway', 'animal-squash',
   'water-ripple', 'flare', 'lantern-flip', 'building-nudge', 'stone-dust', 'sit', 'read', 'flutter',
-  'crate-shift'
+  'crate-shift',
+  // Southern expansion consequences.
+  'golem-shove', 'phoenix-scorch', 'unicorn-bolt', 'troll-toll', 'serpent-surge', 'wisp-lure',
+  'griffin-gust', 'treant-sweep', 'tower-spark', 'isle-drift', 'rune-flare', 'pixie-swirl', 'beam-sweep'
 ])
 
 const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0
@@ -170,8 +200,8 @@ const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0
 const specs = Object.entries(registry)
 const objectsOf = (type) => world.objects.filter((object) => object.type === type)
 
-test('the interaction registry carries at least 40 specs', () => {
-  assert.equal(specs.length >= 40, true, `the registry needs at least 40 specs, found ${specs.length}`)
+test('the interaction registry carries at least 100 specs', () => {
+  assert.equal(specs.length >= 100, true, `the registry needs at least 100 specs, found ${specs.length}`)
 })
 
 test('every interaction spec is well formed', () => {
@@ -245,4 +275,10 @@ test('the headline consequences are wired to their targets', () => {
   assert.equal(registry.cow.consequence, 'milk-pail', 'milking the cow brings a pail')
   assert.equal(registry.hauntedHouse.consequence, 'ghost-appear', 'the haunted house must answer with a ghost')
   assert.equal(registry.volcanoMassif.consequence, 'eruption', 'the volcano must flare')
+  assert.equal(registry.golem.consequence, 'golem-shove', 'waking the golem must shove the player')
+  assert.equal((registry.golem.knockback?.tiles ?? 0) >= 4, true, 'the golem shoves at least four tiles')
+  assert.equal(registry.willOWisp.consequence, 'wisp-lure', 'following the wisp must pull the player')
+  assert.equal(registry.willOWisp.knockback?.toward, 'target', 'the wisp pulls toward its target')
+  assert.equal(registry.bridgeTroll.consequence, 'troll-toll', 'paying the troll must pay off')
+  assert.equal(registry.bridgeTroll.knockback, undefined, 'the troll never shoves; it only takes its toll')
 })

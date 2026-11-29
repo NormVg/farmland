@@ -30,13 +30,14 @@ const expectedTitles = [
   'Farm and Paddock',
   'The Old World',
   'The New Frontier',
-  'The Magic Day'
+  'The Magic Day',
+  'Beyond the Strait'
 ]
 
-test('the story carries exactly five chapters and between 20 and 24 jobs', () => {
-  assert.equal(chapters.length, 5, `the story needs exactly 5 chapters, found ${chapters.length}`)
-  assert.equal(jobs.length >= 20, true, `the story needs at least 20 jobs, found ${jobs.length}`)
-  assert.equal(jobs.length <= 24, true, `the story needs at most 24 jobs, found ${jobs.length}`)
+test('the story carries exactly six chapters and between 24 and 28 jobs', () => {
+  assert.equal(chapters.length, 6, `the story needs exactly 6 chapters, found ${chapters.length}`)
+  assert.equal(jobs.length >= 24, true, `the story needs at least 24 jobs, found ${jobs.length}`)
+  assert.equal(jobs.length <= 28, true, `the story needs at most 28 jobs, found ${jobs.length}`)
 })
 
 test('chapter job references resolve and every job is scheduled', () => {

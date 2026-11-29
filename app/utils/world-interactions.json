@@ -95,6 +95,7 @@
     "effect": "read",
     "cooldownMs": 500,
     "sound": "interact",
+    "response": "The letters are worn, but the way they point is clear.",
     "consequence": "read"
   },
   "store": {
@@ -112,6 +113,7 @@
     "effect": "open",
     "cooldownMs": 900,
     "sound": "interact",
+    "response": "No one hurries. The kettle inside keeps its own slow time.",
     "consequence": "building-nudge"
   },
   "house": {
@@ -171,6 +173,7 @@
     "cooldownMs": 1000,
     "sound": "interact",
     "particle": "sparkle",
+    "response": "The skep hums. The bees keep working, unbothered by you.",
     "consequence": "bee-swarm"
   },
   "scarecrow": {
@@ -1207,5 +1210,303 @@
     "sound": "interact",
     "particle": "sparkle",
     "response": "Spears counted, sword oiled, shield mended. The garrison keeps its tools ready."
+  },
+  "golem": {
+    "verb": "Wake",
+    "label": "Wake the golem",
+    "effect": "watch",
+    "consequence": "golem-shove",
+    "knockback": {
+      "tiles": 4,
+      "awayFrom": "target"
+    },
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Basalt joints grind. An eye kindles. A fist like a barrel sends you rolling."
+  },
+  "phoenix": {
+    "verb": "Approach",
+    "label": "Approach the phoenix",
+    "effect": "watch",
+    "consequence": "phoenix-scorch",
+    "knockback": {
+      "tiles": 3,
+      "awayFrom": "target"
+    },
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Wings of fire open wide. The ground where you stood is charred black."
+  },
+  "unicorn": {
+    "verb": "Touch",
+    "label": "Touch the unicorn",
+    "effect": "pet",
+    "consequence": "unicorn-bolt",
+    "knockback": {
+      "tiles": 2,
+      "awayFrom": "target"
+    },
+    "cooldownMs": 2000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "It will not be touched. One white blur, and the glade is empty."
+  },
+  "bridgeTroll": {
+    "verb": "Pay",
+    "label": "Pay the toll",
+    "effect": "open",
+    "consequence": "troll-toll",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Three coppers. The troll bites one, bows, and heaves itself off the lane."
+  },
+  "seaSerpent": {
+    "verb": "Taunt",
+    "label": "Taunt the serpent",
+    "effect": "watch",
+    "consequence": "serpent-surge",
+    "knockback": {
+      "tiles": 3,
+      "awayFrom": "target"
+    },
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The water swells. Best not to taunt what owns the strait."
+  },
+  "willOWisp": {
+    "verb": "Follow",
+    "label": "Follow the wisp",
+    "effect": "watch",
+    "consequence": "wisp-lure",
+    "knockback": {
+      "tiles": 3,
+      "toward": "target"
+    },
+    "cooldownMs": 1400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You drift a few steps you do not remember choosing."
+  },
+  "griffin": {
+    "verb": "Startle",
+    "label": "Startle the griffin",
+    "effect": "watch",
+    "consequence": "griffin-gust",
+    "knockback": {
+      "tiles": 2,
+      "awayFrom": "target"
+    },
+    "cooldownMs": 1500,
+    "sound": "rustle",
+    "particle": "sparkle",
+    "response": "Downbeat! A gust like a slammed door, and the ledge is bare."
+  },
+  "treant": {
+    "verb": "Knock",
+    "label": "Knock on the bark",
+    "effect": "shake",
+    "consequence": "treant-sweep",
+    "knockback": {
+      "tiles": 3,
+      "awayFrom": "target"
+    },
+    "cooldownMs": 1800,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "The bark ripples like muscle. A branch the size of a rowboat sweeps you off the moss."
+  },
+  "wizardTower": {
+    "verb": "Knock",
+    "label": "Knock at the wizard tower",
+    "effect": "open",
+    "consequence": "tower-spark",
+    "cooldownMs": 2000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The door stays shut. Sparks spiral the spire and go out one by one."
+  },
+  "floatingIsland": {
+    "verb": "Watch",
+    "label": "Watch the floating island",
+    "effect": "watch",
+    "consequence": "isle-drift",
+    "cooldownMs": 2000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The island settles a little lower on a slow breath, then holds."
+  },
+  "obelisk": {
+    "verb": "Trace",
+    "label": "Trace the obelisk runes",
+    "effect": "watch",
+    "consequence": "rune-flare",
+    "cooldownMs": 2000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The runes wake from the base upward, one cold line at a time."
+  },
+  "faeRing": {
+    "verb": "Step",
+    "label": "Step into the faerie ring",
+    "effect": "open",
+    "consequence": "pixie-swirl",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You step inside the ring. Motes orbit you, unhurried, and the grass hums."
+  },
+  "lighthouse": {
+    "verb": "Signal",
+    "label": "Signal the lighthouse",
+    "effect": "watch",
+    "consequence": "beam-sweep",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The lamp turns its beam over the strait. Gulls scatter white against the dark."
+  },
+  "crystalSpire": {
+    "verb": "Touch",
+    "label": "Touch the crystal spire",
+    "effect": "watch",
+    "consequence": "crystal-glow",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The facets hum under your palm, and a pale light climbs the spire."
+  },
+  "crystalSpireMinor": {
+    "verb": "Touch",
+    "label": "Touch the small crystal spire",
+    "effect": "watch",
+    "consequence": "crystal-glow",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The facets hum, small and bright under your hand."
+  },
+  "dragonRoost": {
+    "verb": "Peek",
+    "label": "Peek into the dragon roost",
+    "effect": "watch",
+    "consequence": "den-smoke",
+    "cooldownMs": 2000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A warm smell of old fire drifts from the roost ledge."
+  },
+  "mythrilVein": {
+    "verb": "Chip",
+    "label": "Chip the mythril vein",
+    "effect": "forage",
+    "consequence": "gem-glint",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Pale metal glints in the rock face, bright as a held breath."
+  },
+  "spellBook": {
+    "verb": "Read",
+    "label": "Read the spell book",
+    "effect": "read",
+    "consequence": "read",
+    "cooldownMs": 2000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The pages turn themselves to the one you needed."
+  },
+  "starShard": {
+    "verb": "Lift",
+    "label": "Lift the star shard",
+    "effect": "harvest",
+    "consequence": "gem-glint",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The shard is still warm from falling."
+  },
+  "runeStone": {
+    "verb": "Read",
+    "label": "Read the rune stone",
+    "effect": "read",
+    "consequence": "stone-dust",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "One rune glows back at you, then dims."
+  },
+  "emberGlass": {
+    "verb": "Polish",
+    "label": "Polish the ember glass",
+    "effect": "watch",
+    "consequence": "ash-drift",
+    "cooldownMs": 1400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The ember inside the glass answers, brightening under your sleeve."
+  },
+  "glowCoral": {
+    "verb": "Wade",
+    "label": "Wade to the glow coral",
+    "effect": "watch",
+    "consequence": "water-ripple",
+    "cooldownMs": 1400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The shallows glow around your boots, green and slow."
+  },
+  "moonPetal": {
+    "verb": "Gather",
+    "label": "Gather the moon petals",
+    "effect": "forage",
+    "consequence": "petal-fall",
+    "cooldownMs": 1400,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "The petals let go at a touch, pale as the moon that grew them."
+  },
+  "buoy": {
+    "verb": "Ring",
+    "label": "Ring the buoy bell",
+    "effect": "shake",
+    "consequence": "water-ripple",
+    "cooldownMs": 1400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The bell clangs once over open water, and the sound keeps going."
+  },
+  "seaStack": {
+    "verb": "Lean",
+    "label": "Lean on the sea stack",
+    "effect": "watch",
+    "consequence": "stone-dust",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The stack shrugs off grit and keeps its footing in the surf."
+  },
+  "wreckBow": {
+    "verb": "Search",
+    "label": "Search the wreck",
+    "effect": "watch",
+    "consequence": "ghost-explorer",
+    "cooldownMs": 2000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The wreck's bell swings once, untouchable, and the dark keeps the rest."
+  },
+  "moonwell": {
+    "verb": "Peer",
+    "label": "Peer into the moonwell",
+    "effect": "watch",
+    "consequence": "water-ripple",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The moon rests in the well all day, unbothered by the sun."
   }
 }

@@ -41,6 +41,9 @@ export type WorldAnimationId =
   | 'playerWalk'
   | 'windmill'
   | 'waterWheel'
+  | 'bob'
+  | 'isleDrift'
+  | 'beamSweep'
 
 /**
  * Water shimmer: sixteen frames at 900ms — a slow glassy drift whose full
@@ -122,6 +125,30 @@ export const waterWheelAnimation: AnimationFrameSchedule = {
   pingPong: false,
 }
 
+/** Sea-dweller bob: three frames at 1200ms, humps rising and settling. */
+export const bobAnimation: AnimationFrameSchedule = {
+  id: 'bob',
+  frameCount: 3,
+  frameMs: 1200,
+  pingPong: true,
+}
+
+/** Floating island drift: three frames at 4200ms, a slow considered hover. */
+export const isleDriftAnimation: AnimationFrameSchedule = {
+  id: 'isleDrift',
+  frameCount: 3,
+  frameMs: 4200,
+  pingPong: true,
+}
+
+/** Lighthouse beam sweep: three frames at 6000ms, one slow revolution. */
+export const beamSweepAnimation: AnimationFrameSchedule = {
+  id: 'beamSweep',
+  frameCount: 3,
+  frameMs: 6000,
+  pingPong: false,
+}
+
 /** Every world schedule, keyed by id; each entry's `id` equals its key. */
 export const WORLD_ANIMATION_SCHEDULES: Record<WorldAnimationId, AnimationFrameSchedule> = {
   water: waterAnimation,
@@ -134,6 +161,9 @@ export const WORLD_ANIMATION_SCHEDULES: Record<WorldAnimationId, AnimationFrameS
   playerWalk: playerWalkAnimation,
   windmill: windmillAnimation,
   waterWheel: waterWheelAnimation,
+  bob: bobAnimation,
+  isleDrift: isleDriftAnimation,
+  beamSweep: beamSweepAnimation,
 }
 
 /** A schedule with every field validated; the helpers only ever read this shape. */

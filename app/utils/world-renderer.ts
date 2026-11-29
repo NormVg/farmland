@@ -6,7 +6,7 @@ import { catSprites } from '~/utils/pixel-sprite-cat'
 import { castleWallByMask, castleWallMask } from '~/utils/pixel-sprite-castle'
 import { getObjectFootprint, worldMap } from '~/utils/world-map'
 import { WORLD_ANIMATION_SCHEDULES, frameAt } from '~/utils/world-animation'
-import type { AnimationFrameSchedule } from '~/utils/world-animation'
+import type { AnimationFrameSchedule, WorldAnimationId } from '~/utils/world-animation'
 
 /**
  * Canvas renderer for the 2.5D pixel world.
@@ -267,6 +267,9 @@ type GroundKind =
   | 'ice'
   | 'paving'
   | 'redRock'
+  | 'crystal'
+  | 'fae'
+  | 'moor'
   | 'flat'
 
 /** Ground treatment for one map character: which sprite(s) and how they animate. */
@@ -314,6 +317,15 @@ const DAM_CHAR = 'D'
 /** Stone arch bridge tile: water wearing a rising deck. */
 const ARCH_CHAR = 'A'
 
+/** One whole crossing: a maximal `A`/`B` run along a single axis. */
+interface BridgeSpan {
+  char: string
+  dir: 'h' | 'v'
+  x: number
+  y: number
+  len: number
+}
+
 /** Map character -> ground treatment. Unknown characters fall back to `flat`. */
 const CHAR_KINDS: Readonly<Record<string, GroundKind>> = {
   '.': 'grass',
@@ -343,6 +355,9 @@ const CHAR_KINDS: Readonly<Record<string, GroundKind>> = {
   i: 'ice',
   p: 'paving',
   r: 'redRock',
+  k: 'crystal',
+  e: 'fae',
+  h: 'moor',
   X: 'cliff',
 }
 
@@ -366,11 +381,14 @@ const KIND_BANK_KEYS: Readonly<Record<GroundKind, readonly string[]>> = {
   ice: ['iceA', 'iceB'],
   paving: ['pavingA', 'pavingB'],
   redRock: ['redRockA', 'redRockB'],
+  crystal: ['crystalA', 'crystalB'],
+  fae: ['faeA', 'faeB'],
+  moor: ['moorA', 'moorB'],
   flat: [],
 }
 
 /** Props whose frames follow the shared world schedules. */
-const PROP_SCHEDULES: Readonly<Record<string, WorldAnimationIdKey>> = {
+const PROP_SCHEDULES: Readonly<Record<string, WorldAnimationId>> = {
   pine: 'pineSway',
   campfire: 'campfire',
   lamp: 'lampGlow',
@@ -402,6 +420,16 @@ const PROP_SCHEDULES: Readonly<Record<string, WorldAnimationIdKey>> = {
   witchHouse: 'campfire',
   frozenFalls: 'campfire',
   waterfall: 'campfire',
+  // Southern expansion: glowing, bobbing, drifting, sweeping.
+  willOWisp: 'lampGlow',
+  moonwell: 'lampGlow',
+  phoenix: 'campfire',
+  emberGlass: 'campfire',
+  faeRing: 'campfire',
+  buoy: 'bob',
+  seaSerpent: 'bob',
+  floatingIsland: 'isleDrift',
+  lighthouse: 'beamSweep',
 }
 
 /**
@@ -1211,197 +1239,6 @@ function buildWaterOuterCorner(size: number, corner: CornerId): RasterSprite {
   return spriteOf([rowsToFrame(rows, palette)])
 }
 
-/**
- * The river crossing: a wooden footbridge seen from above, carrying the
- * east-west path over the north-south river. The deck is authored as two
- * half-frames that compose into one bridge: frame 0 is the west half with
- * its stone abutment on the west edge, frame 1 the east half with its
- * abutment on the east edge. Vertical planks run north-south, a worn path
- * band crosses the middle, and chunky post-and-rope rails run along the
- * north and south edges. The seam between the halves carries no outline,
- * so the pair reads as one continuous deck; the outer silhouette is
- * wrapped in the world's near-black outline. Two static frames at the
- * native tile size.
- */
-function buildBridgeDeckFrames(size: number, single = false): RasterSprite {
-  return single
-    ? spriteOf([buildBridgeHalf(size, 0, true)])
-    : spriteOf([buildBridgeHalf(size, 0), buildBridgeHalf(size, 1)])
-}
-
-/** One half of the footbridge; `half` 0 is west, 1 is east. */
-function buildBridgeHalf(size: number, half: 0 | 1, single = false): RasterFrame {
-  const rows = emptyRows(size, size)
-  const palette = {
-    o: OUTLINE_COLOR,
-    L: '#e0b47a', // rail top face catching the light
-    l: '#d9a86a', // lit plank edge
-    p: '#b8875a', // plank body
-    d: '#8f6238', // shaded seam between boards
-    k: '#5a3a24', // dark gap between boards / knot
-    r: '#a97a4e', // rail body
-    R: '#7c5233', // rail shaded face
-    s: '#c9b79a', // stone lit face
-    S: '#a89478', // stone body
-    t: '#7d6b55', // stone shade / mortar
-    w: '#e8c48f', // worn path lit edge
-    W: '#cfa06a', // worn path body
-    v: '#a97a4e', // worn path shade
-    e: '#efe3c4', // pale rope
-    m: '#5f9e5a', // bank moss
-    M: '#3f7a44', // bank moss shade
-    h: 'rgba(20, 30, 40, 0.18)', // water shadow, near row
-    H: 'rgba(20, 30, 40, 0.10)'  // water shadow, far row
-  }
-
-  // Both frames describe one 2*size-wide bridge; global x is clipped into
-  // this half so posts and rope can straddle the seam.
-  const plot = (gx: number, y: number, tone: string): void => {
-    const x = gx - half * size
-    if (x < 0 || x >= size || y < 0 || y >= size) return
-    rows[y][x] = tone
-  }
-
-  // Water breathing room top and bottom, so the deck floats over the river.
-  const pad = Math.max(1, Math.round(size / 16))
-  const top = pad
-  const bottom = size - 1 - pad
-  const railH = Math.max(2, Math.min(4, Math.round(size / 8)))
-  const northRailTop = top + 1
-  const southRailBottom = bottom - 1
-  const southRailTop = southRailBottom - railH + 1
-  const plankTop = northRailTop + railH
-  const plankBottom = southRailTop - 1
-  const stoneW = Math.max(2, Math.round(size * 0.09))
-  const plankW = Math.max(3, Math.round(size / 8))
-  const plankStart = stoneW + 1
-  const plankEnd = size * 2 - 2 - stoneW
-
-  // Silhouette: one pixel of near-black around the outer deck edge. The
-  // seam edge stays open so the two halves join without a dark spine.
-  for (let gx = 0; gx < size * 2; gx++) {
-    plot(gx, top, 'o')
-    plot(gx, bottom, 'o')
-  }
-  for (let y = top; y <= bottom; y++) {
-    plot(0, y, 'o')
-    plot(size * 2 - 1, y, 'o')
-  }
-
-  // Rails: a lit top face, a body, then a shaded face toward the planks.
-  for (let gx = 1; gx < size * 2 - 1; gx++) {
-    for (let i = 0; i < railH; i++) {
-      const tone = i === 0 ? 'L' : i === railH - 1 ? 'R' : 'r'
-      plot(gx, northRailTop + i, tone)
-      plot(gx, southRailTop + i, tone)
-    }
-  }
-
-  // Planks: vertical boards across the deck, each with a lit west edge, a
-  // shaded seam and a thin dark gap. The worn band through the middle
-  // swaps in lighter tones where feet polish the boards.
-  const bandH = Math.max(3, Math.round(size * 0.19))
-  const bandTop = Math.round((plankTop + plankBottom - bandH + 1) / 2)
-  const bandBottom = bandTop + bandH - 1
-  const wornTone = (tone: string): string =>
-    tone === 'l' ? 'w' : tone === 'p' ? 'W' : tone === 'd' || tone === 'k' ? 'v' : tone
-  for (let y = plankTop; y <= plankBottom; y++) {
-    for (let gx = plankStart; gx <= plankEnd; gx++) {
-      const edge = (gx - plankStart) % plankW
-      const tone = edge === 0 ? 'l' : edge === plankW - 1 ? 'k' : edge === plankW - 2 && plankW >= 4 ? 'd' : 'p'
-      const inBand = y >= bandTop && y <= bandBottom
-      const dither = y === bandTop || y === bandBottom
-      const worn = inBand && (!dither || (gx + y) % 2 === 0)
-      plot(gx, y, worn ? wornTone(tone) : tone)
-    }
-  }
-
-  // A knot or two per half, set into the board bodies.
-  const knots: ReadonlyArray<readonly [number, number]> =
-    half === 0
-      ? [[Math.round(size * 0.28), Math.round(size * 0.28)], [Math.round(size * 0.66), Math.round(size * 0.69)]]
-      : [[Math.round(size * 0.16), Math.round(size * 0.31)], [Math.round(size * 0.53), Math.round(size * 0.66)]]
-  for (const [x, y] of knots) {
-    if (x > 0 && x < size - 1 && y > top && y < bottom) rows[y][x] = 'k'
-  }
-
-  // Stone abutments where the deck meets the bank. A paired bridge gets one
-  // on its outer edge; a single-tile bridge gets one on both edges, so its
-  // open seam never exposes the water-edge band as a white strip.
-  const westAbut = half === 0 ? 1 : size * 2 - 1 - stoneW
-  const eastAbut = single ? size - 1 - stoneW : -1
-  for (let y = top + 1; y <= bottom - 1; y++) {
-    const mortar = (y - top) % 6 === 0
-    for (let i = 0; i < stoneW; i++) {
-      const tone = mortar ? 't' : i === 0 ? 's' : i === stoneW - 1 ? 't' : 'S'
-      plot(westAbut + i, y, tone)
-      if (eastAbut >= 0) plot(eastAbut + i, y, tone)
-    }
-  }
-  // Moss tufts at the abutment tops and a soft shadow at their feet blend
-  // the stone into the grass bank on both sides.
-  for (let i = 0; i < Math.min(2, stoneW); i++) {
-    plot(westAbut + i, top + 1, i === 0 ? 'm' : 'M')
-    plot(westAbut + i, top + 2, 'M')
-    if (eastAbut >= 0) {
-      plot(eastAbut + stoneW - 1 - i, top + 1, i === 0 ? 'm' : 'M')
-      plot(eastAbut + stoneW - 1 - i, top + 2, 'M')
-    }
-  }
-  for (let i = 0; i < stoneW; i++) {
-    plot(westAbut + i, bottom - 1, 'H')
-    if (eastAbut >= 0) plot(eastAbut + i, bottom - 1, 'H')
-  }
-
-  // Posts every ~8px, three pixels wide, with a lit top face. They are
-  // placed in global coordinates so the pair straddling the seam is drawn
-  // by both halves and reads as one post.
-  const postW = Math.max(3, Math.round(size / 10))
-  const spacing = Math.max(6, Math.round(size / 4))
-  const postXs: number[] = []
-  for (let gx = Math.round(size * 0.19); gx + postW <= size * 2 - Math.round(size * 0.06); gx += spacing) {
-    postXs.push(gx)
-  }
-
-  // Rope: a pale line sagging 2px between posts, lying on the rail top.
-  for (let i = 0; i < postXs.length - 1; i++) {
-    const gapStart = postXs[i] + postW
-    const gapEnd = postXs[i + 1] - 1
-    const span = gapEnd - gapStart
-    if (span < 1) continue
-    for (let gx = gapStart; gx <= gapEnd; gx++) {
-      const t = (gx - gapStart) / span
-      const sag = Math.round(Math.sin(Math.PI * t) * 2)
-      plot(gx, northRailTop + sag, 'e')
-      plot(gx, southRailTop + sag, 'e')
-    }
-  }
-
-  // Posts sit on top of the rope ends: a lit cap, a body, a shaded face
-  // and a dark foot one row into the planks.
-  const postH = railH + 1
-  for (const gx of postXs) {
-    for (let dx = 0; dx < postW; dx++) {
-      for (let i = 0; i < postH; i++) {
-        const tone = i === 0 ? 'L' : i === postH - 1 ? 'k' : i === postH - 2 ? 'R' : 'r'
-        plot(gx + dx, northRailTop + i, tone)
-        plot(gx + dx, southRailTop - 1 + i, tone)
-      }
-    }
-  }
-
-  // The deck casts a soft two-row shadow onto the river below it; light
-  // comes from the top left, so the far row leans a pixel to the right.
-  if (bottom + 1 < size) {
-    for (let gx = 1; gx < size * 2 - 1; gx++) plot(gx, bottom + 1, 'h')
-  }
-  if (bottom + 2 < size) {
-    for (let gx = 2; gx < size * 2 - 1; gx++) plot(gx, bottom + 2, 'H')
-  }
-
-  return rowsToFrame(rows, palette)
-}
-
 /** Native-pixel layout of the dam's raised silhouette. */
 interface DamLayout {
   /** How far the frame rises above its tile top. */
@@ -1677,130 +1514,6 @@ function buildDamSpillFrames(size: number, half: 0 | 1): RasterSprite {
     frames.push(rowsToFrame(rows, palette))
   }
   return spriteOf(frames)
-}
-
-/**
- * The stone arch bridge: one complete span across a whole run of arch
- * tiles. The deck rises to a single apex at the center of the crossing
- * and falls to stone abutments on both banks, whatever the run's width;
- * no tile seam ever breaks the arc. Water and a soft shadow show
- * beneath the deck. Frame i is the i-th tile's slice of the span, so
- * the run composes left to right into one whole bridge.
- */
-function buildArchSpanFrames(size: number, width: number): RasterSprite {
-  const tiles: RasterFrame[] = []
-  for (let index = 0; index < width; index++) {
-    tiles.push(buildArchSpanTile(size, width, index))
-  }
-  return spriteOf(tiles)
-}
-
-/** Native-pixel deck top for a span `width` tiles wide, at span-local x. */
-function archSpanDeckTop(size: number, width: number, gx: number): number {
-  const apexY = Math.max(6, Math.round(size * 0.28))
-  const rise = Math.max(6, Math.round(size * 0.4))
-  const span = width * size
-  const mid = (span - 1) / 2
-  const t = Math.min(1, Math.abs(gx - mid) / Math.max(1, mid))
-  return apexY + Math.round(rise * t * t)
-}
-
-/** One tile's slice of the span; `index` 0 is the west bank tile. */
-function buildArchSpanTile(size: number, width: number, index: number): RasterFrame {
-  const rows = emptyRows(size, size)
-  const palette = {
-    o: OUTLINE_COLOR,
-    s: '#c9b79a', // stone lit
-    S: '#a89478', // stone body
-    t: '#7d6b55', // stone shade
-    k: '#5a4a3a', // joint
-    w: '#e0bc84', // worn path lit
-    W: '#cfa06a', // worn path body
-    d: '#8a6238', // worn path shade
-    L: '#e0b47a', // post lit top
-    r: '#a97a4e', // post body
-    R: '#7c5233', // post shade
-    e: '#efe3c4', // pale rope
-    h: 'rgba(20, 30, 40, 0.22)', // under-deck shadow
-    H: 'rgba(20, 30, 40, 0.12)'
-  }
-  const plot = (gx: number, y: number, tone: string): void => {
-    const x = gx - index * size
-    if (x < 0 || x >= size || y < 0 || y >= size) return
-    rows[y][x] = tone
-  }
-  const deckTop = (gx: number): number => archSpanDeckTop(size, width, gx)
-  const spanW = width * size
-
-  // Deck band: a lit stone top, body, worn path, shade, then a soft
-  // shadow, continuous across the whole span.
-  for (let gx = 0; gx < spanW; gx++) {
-    const top = deckTop(gx)
-    plot(gx, top - 1, 'o')
-    plot(gx, top, 's')
-    plot(gx, top + 1, 'S')
-    plot(gx, top + 2, 'W')
-    plot(gx, top + 3, 'W')
-    plot(gx, top + 4, 'S')
-    plot(gx, top + 5, 't')
-    plot(gx, top + 6, 'h')
-    plot(gx, top + 7, 'H')
-  }
-
-  // Stone abutments on both banks only, from the deck down to the water.
-  const abutW = Math.max(4, Math.round(size * 0.16))
-  for (const start of [0, spanW - abutW]) {
-    for (let dx = 0; dx < abutW; dx++) {
-      const gx = start + dx
-      const top = deckTop(gx)
-      for (let y = top; y < size; y++) {
-        const tone = y === top ? 's' : (y - top) % 5 === 0 ? 't' : dx === 0 ? 's' : dx === abutW - 1 ? 't' : 'S'
-        plot(gx, y, tone)
-      }
-    }
-  }
-  // Abutment outline: the outer edge of each bank and the bottom of the
-  // end tiles; nothing between, so the span reads unbroken.
-  for (const outerX of [0, spanW - 1]) {
-    for (let y = deckTop(outerX); y < size; y++) plot(outerX, y, 'o')
-  }
-  for (let gx = 0; gx < abutW; gx++) plot(gx, size - 1, 'o')
-  for (let gx = spanW - abutW; gx < spanW; gx++) plot(gx, size - 1, 'o')
-
-  // Posts and rope along the north and south deck edges, following the arc.
-  const postW = Math.max(2, Math.round(size / 12))
-  const spacing = Math.max(6, Math.round(size / 4))
-  const postXs: number[] = []
-  for (let gx = Math.round(size * 0.19); gx + postW <= spanW - Math.round(size * 0.06); gx += spacing) {
-    postXs.push(gx)
-  }
-  for (let i = 0; i < postXs.length - 1; i++) {
-    const gapStart = postXs[i] + postW
-    const gapEnd = postXs[i + 1] - 1
-    const span = gapEnd - gapStart
-    if (span < 1) continue
-    for (let gx = gapStart; gx <= gapEnd; gx++) {
-      const t = (gx - gapStart) / span
-      const sag = Math.round(Math.sin(Math.PI * t) * 1)
-      plot(gx, deckTop(gx) - 1 + sag, 'e')
-      plot(gx, deckTop(gx) + 5 + sag, 'e')
-    }
-  }
-  for (const gx of postXs) {
-    for (let dx = 0; dx < postW; dx++) {
-      const top = deckTop(gx + dx)
-      plot(gx + dx, top - 3, 'o')
-      plot(gx + dx, top - 2, 'L')
-      plot(gx + dx, top - 1, 'r')
-      plot(gx + dx, top, 'R')
-      plot(gx + dx, top + 4, 'L')
-      plot(gx + dx, top + 5, 'r')
-      plot(gx + dx, top + 6, 'R')
-      plot(gx + dx, top + 7, 'o')
-    }
-  }
-
-  return rowsToFrame(rows, palette)
 }
 
 type ShoreSide = 'n' | 'e' | 's' | 'w'
@@ -2236,6 +1949,12 @@ export class WorldRenderer {
   private readonly spriteScale: number
   private readonly cullMargin: number
   private readonly staticScene: readonly SceneEntry[]
+  /**
+   * The same entries bucketed by base tile row, built once on first use.
+   * The scene passes walk only the camera's row span plus a margin, so the
+   * south's thousands of entries never all iterate every frame.
+   */
+  private sceneRowBuckets: (readonly SceneEntry[])[] | null = null
   /** Object keys the gameplay layer has hidden (harvested props, opened gates). */
   private hiddenKeys = new Set<string>()
   private readonly fishMotions: readonly FishMotion[]
@@ -2465,6 +2184,7 @@ export class WorldRenderer {
     ctx.setTransform(1, 0, SHEAR_PX_PER_TILE / this.tileSize, ROW_COMPRESS, 0, 0)
 
     this.drawGround(ctx, camX, camY, time)
+    this.drawBridgeSpans(ctx, camX, camY)
 
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     this.drawLandmarkGlow(ctx, state.activeLandmarkId, camX, camY, time)
@@ -2612,21 +2332,11 @@ export class WorldRenderer {
         if (style.kind === 'grass') this.drawGrassLife(ctx, sx, sy, hash)
         else if (style.kind === 'water' && inMap) {
           this.drawWaterEdges(ctx, tx, ty, camX, camY)
-          // A bridge, dam or arch tile is river water wearing a structure:
-          // the base and shoreline overlays land first, then the stone or
-          // timber rides on top.
-          if (char === BRIDGE_CHAR) {
-            const westBridge = this.groundChar(tx - 1, ty) === BRIDGE_CHAR
-            const eastBridge = this.groundChar(tx + 1, ty) === BRIDGE_CHAR
-            const single = !westBridge && !eastBridge
-            const key = single ? 'bridgeDeckSingle' : 'bridgeDeck'
-            const deck = this.overlaySprite(key, () => buildBridgeDeckFrames(this.nativeTile(), single))
-            // A paired deck composes left to right: a deck with another deck
-            // to its west is the east half, everything else the west half.
-            const half = westBridge ? 1 : 0
-            const deckCanvas = this.frameCanvas('overlay', key, deck, single ? 0 : half)
-            if (deckCanvas) ctx.drawImage(deckCanvas, sx, sy)
-          } else if (char === DAM_CHAR) {
+          // A dam tile is river water wearing a structure: the base and
+          // shoreline overlays land first, then the stone rides on top.
+          // Bridge tiles (A/B runs) stay bare here - the span pass draws
+          // each whole crossing once, after this loop.
+          if (char === DAM_CHAR) {
             const layout = damLayout(this.nativeTile())
             const dam = this.overlaySprite('dam', () => buildDamFrames(this.nativeTile()))
             const half = this.groundChar(tx - 1, ty) === DAM_CHAR ? 1 : 0
@@ -2645,20 +2355,7 @@ export class WorldRenderer {
             if (spillCanvas) {
               ctx.drawImage(spillCanvas, sx, sy - rise + layout.crestEdge * this.spriteScale)
             }
-          } else if (char === ARCH_CHAR) {
-            // One complete span per run: measure the whole crossing this
-            // tile belongs to, then draw this tile's slice of a single
-            // arch with abutments on both banks.
-            let runStart = tx
-            while (runStart > 0 && this.groundChar(runStart - 1, ty) === ARCH_CHAR) runStart--
-            let runEnd = tx
-            while (runEnd + 1 < this.worldWidth && this.groundChar(runEnd + 1, ty) === ARCH_CHAR) runEnd++
-            const width = runEnd - runStart + 1
-            const key = `archSpan:${width}`
-            const arch = this.overlaySprite(key, () => buildArchSpanFrames(this.nativeTile(), width))
-            const archCanvas = this.frameCanvas('overlay', key, arch, tx - runStart)
-            if (archCanvas) ctx.drawImage(archCanvas, sx, sy)
-          } else {
+          } else if (char !== BRIDGE_CHAR && char !== ARCH_CHAR) {
             // The open sea gets its own lazy swell: wide arcs and sparse
             // foam, animated only in this overlay. The water base stays
             // static, so the ground plane never moves.
@@ -2702,6 +2399,171 @@ export class WorldRenderer {
         }
       }
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Whole-span bridges                                                  */
+  /* ------------------------------------------------------------------ */
+
+  /** One crossing per maximal `A`/`B` run, computed once and cached. */
+  private bridgeSpans: BridgeSpan[] | null = null
+
+  /**
+   * Scan the ground for maximal `A`/`B` runs. A block longer than it is tall
+   * joins the horizontal scan; one taller than it is wide joins the vertical
+   * scan, and the losing axis is dropped so every crossing is drawn exactly
+   * once, along its long axis.
+   */
+  private ensureBridgeSpans(): BridgeSpan[] {
+    if (this.bridgeSpans) return this.bridgeSpans
+    const horizontal: BridgeSpan[] = []
+    const vertical: BridgeSpan[] = []
+    const rows = worldMap.ground
+    for (let y = 0; y < this.worldHeight; y++) {
+      const row = rows[y]
+      let x = 0
+      while (x < this.worldWidth) {
+        const ch = row[x]
+        if (ch !== ARCH_CHAR && ch !== BRIDGE_CHAR) { x++; continue }
+        let end = x
+        while (end + 1 < this.worldWidth && row[end + 1] === ch) end++
+        horizontal.push({ char: ch, dir: 'h', x, y, len: end - x + 1 })
+        x = end + 1
+      }
+    }
+    for (let x = 0; x < this.worldWidth; x++) {
+      let y = 0
+      while (y < this.worldHeight) {
+        const ch = rows[y][x]
+        if (ch !== ARCH_CHAR && ch !== BRIDGE_CHAR) { y++; continue }
+        let end = y
+        while (end + 1 < this.worldHeight && rows[end + 1][x] === ch) end++
+        vertical.push({ char: ch, dir: 'v', x, y, len: end - y + 1 })
+        y = end + 1
+      }
+    }
+    const keep: BridgeSpan[] = []
+    const drop = new Set<BridgeSpan>()
+    for (const v of vertical) {
+      const overlapped = horizontal.filter(
+        (h) => h.char === v.char && h.y >= v.y && h.y < v.y + v.len && h.x <= v.x && h.x + h.len > v.x
+      )
+      const strongest = overlapped.reduce((max, h) => Math.max(max, h.len), 0)
+      if (v.len > strongest) {
+        keep.push(v)
+        for (const h of overlapped) drop.add(h)
+      }
+    }
+    this.bridgeSpans = [...horizontal.filter((h) => !drop.has(h)), ...keep]
+    return this.bridgeSpans
+  }
+
+  /** Draw every crossing in view as one whole span. */
+  private drawBridgeSpans(ctx: CanvasRenderingContext2D, camX: number, camY: number): void {
+    const spans = this.ensureBridgeSpans()
+    const ts = this.tileSize
+    for (const span of spans) {
+      const sx = span.x * ts - camX
+      const sy = span.y * ts - camY
+      const wideTiles = span.dir === 'h' ? span.len : 2
+      const tallTiles = span.dir === 'h' ? 1 : span.len
+      // Abutments overhang a tile past each end and segment art reaches a
+      // row below the deck, so cull with two spare tiles on every side.
+      if (sx + (wideTiles + 2) * ts < 0 || sx - 2 * ts > this.viewWidth) continue
+      if (sy + (tallTiles + 2) * ts < 0 || sy - 2 * ts > this.viewHeight) continue
+      this.drawOneSpan(ctx, span, sx, sy)
+    }
+  }
+
+  /** Compose one crossing: deck pieces first, anchored abutments last. */
+  private drawOneSpan(ctx: CanvasRenderingContext2D, span: BridgeSpan, sx: number, sy: number): void {
+    const ts = this.tileSize
+    const arch = span.char === ARCH_CHAR
+    const palette = arch && span.dir === 'v' && span.x === 128
+      ? 'Pale'
+      : arch && span.dir === 'v' && span.x === 204 ? 'Blackstone' : ''
+    const segKey = arch
+      ? (span.dir === 'h' ? 'bridgeArchSegH' : 'bridgeArchSegV') + palette
+      : span.dir === 'h' ? 'bridgePlankSegH' : 'bridgePlankSegV'
+    const abutKey = (arch ? 'bridgeArchAbut' : 'bridgePlankAbut') + palette
+    const fillKey = (arch ? 'bridgeAbutFill' : 'bridgePlankAbut') + palette
+    const pieceCanvas = (key: string): HTMLCanvasElement | null => {
+      const sprite = this.propSprite(key)
+      if (!sprite || sprite.frames.length === 0) return null
+      return this.frameCanvas('overlay', key, sprite, 0)
+    }
+    const seg = pieceCanvas(segKey)
+    const abut = pieceCanvas(abutKey)
+    const fill = pieceCanvas(fillKey)
+    if (!seg && !abut) return
+    const inner = Math.max(0, span.len - 2)
+    const segs = Math.floor(inner / 2)
+    // The deck: whole segments end to end, one solid pad when the run is
+    // odd, a single slab when the crossing is one tile wide. No arch is
+    // ever cut in half at any span width.
+    if (span.len === 1) {
+      const slab = arch ? fill : pieceCanvas('bridgePlankSlab')
+      if (slab) ctx.drawImage(slab, sx, sy)
+    } else if (span.dir === 'h') {
+      for (let i = 0; i < segs; i++) if (seg) ctx.drawImage(seg, sx + (1 + i * 2) * ts, sy)
+      if (inner % 2 === 1 && fill) ctx.drawImage(fill, sx + (1 + segs * 2) * ts, sy)
+    } else {
+      for (let i = 0; i < segs; i++) if (seg) ctx.drawImage(seg, sx, sy + (1 + i * 2) * ts)
+      if (inner % 2 === 1 && fill) {
+        ctx.drawImage(fill, sx, sy + (1 + segs * 2) * ts)
+        ctx.drawImage(fill, sx + ts, sy + (1 + segs * 2) * ts)
+      }
+    }
+    // The abutments anchor both banks: their landing band is the middle
+    // third of the block, so the run's end tiles seat on the stone.
+    if (!abut) return
+    if (span.dir === 'h') {
+      this.drawSpanAbutment(ctx, abut, sx - abut.height / 3, sy, 'w')
+      this.drawSpanAbutment(ctx, abut, sx + (span.len - 1) * ts - abut.height / 3, sy, 'e')
+    } else {
+      ctx.drawImage(abut, sx, sy - ts)
+      ctx.drawImage(abut, sx + ts, sy - ts)
+      this.drawFlippedSpanAbutment(ctx, abut, sx, sy + (span.len - 1) * ts - abut.height / 3)
+      this.drawFlippedSpanAbutment(ctx, abut, sx + ts, sy + (span.len - 1) * ts - abut.height / 3)
+    }
+  }
+
+  /**
+   * A horizontal run's bridgehead: the abutment block rotated so its
+   * bank-side overhang lands on the bank and its broad base reaches into
+   * the span. `px` is the west edge of the rotated three-tile box.
+   */
+  private drawSpanAbutment(
+    ctx: CanvasRenderingContext2D,
+    canvas: HTMLCanvasElement,
+    px: number,
+    py: number,
+    side: 'w' | 'e'
+  ): void {
+    ctx.save()
+    ctx.translate(px, py)
+    if (side === 'w') {
+      ctx.rotate(-Math.PI / 2)
+      ctx.drawImage(canvas, -canvas.width, 0)
+    } else {
+      ctx.rotate(Math.PI / 2)
+      ctx.drawImage(canvas, 0, -canvas.height)
+    }
+    ctx.restore()
+  }
+
+  /** A vertical run's south bridgehead: the block flipped to face its bank. */
+  private drawFlippedSpanAbutment(
+    ctx: CanvasRenderingContext2D,
+    canvas: HTMLCanvasElement,
+    px: number,
+    py: number
+  ): void {
+    ctx.save()
+    ctx.translate(px, py)
+    ctx.scale(1, -1)
+    ctx.drawImage(canvas, 0, -canvas.height)
+    ctx.restore()
   }
 
   /** Hash-chosen speckle dabs, per tile: static detail, no motion. */
@@ -3476,17 +3338,56 @@ export class WorldRenderer {
   /* Frame passes                                                      */
   /* ---------------------------------------------------------------- */
 
-  private drawShadows(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number): void {
+  /* ---------------------------------------------------------------- */
+  /* Frame passes                                                      */
+  /* ---------------------------------------------------------------- */
+
+  /** Bucket every scene entry by its base tile row, once. */
+  private ensureSceneRows(): void {
+    if (this.sceneRowBuckets) return
+    const buckets: (readonly SceneEntry[])[] = []
     for (const entry of this.staticScene) {
-      if (this.hiddenKeys.has(entry.key)) continue
-      if (!entry.castsShadow) continue
-      const worldCx = entry.x + entry.width / 2
-      const cx = this.projectX(worldCx, entry.baseY, camX, camY)
-      const cy = this.projectY(entry.baseY, camY)
-      if (cx < -this.cullMargin || cx > this.viewWidth + this.cullMargin) continue
-      if (cy < -this.cullMargin || cy > this.viewHeight + this.cullMargin) continue
-      // One shadow language for every standing thing.
-      this.drawStructureShadow(ctx, cx, cy, entry.width, entry.type)
+      const row = Math.floor(entry.depth / this.tileSize)
+      const bucket = buckets[row] ?? (buckets[row] = [])
+      bucket.push(entry)
+    }
+    this.sceneRowBuckets = buckets
+  }
+
+  /** The entries whose base rows can touch this frame's camera span. */
+  private sceneRowsForFrame(camY: number): (readonly SceneEntry[])[] {
+    this.ensureSceneRows()
+    const buckets = this.sceneRowBuckets
+    if (!buckets) return []
+    const ts = this.tileSize
+    // The projected span in world rows, plus enough margin that fringe
+    // props still reach the per-entry cull exactly as before.
+    const first = Math.max(0, Math.floor(camY / ts) - 4)
+    const last = Math.min(
+      buckets.length - 1,
+      Math.ceil((camY + this.viewHeight / ROW_COMPRESS) / ts) + 4
+    )
+    const rows: (readonly SceneEntry[])[] = []
+    for (let row = first; row <= last; row++) {
+      const bucket = buckets[row]
+      if (bucket) rows.push(bucket)
+    }
+    return rows
+  }
+
+  private drawShadows(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number): void {
+    for (const row of this.sceneRowsForFrame(camY)) {
+      for (const entry of row) {
+        if (this.hiddenKeys.has(entry.key)) continue
+        if (!entry.castsShadow) continue
+        const worldCx = entry.x + entry.width / 2
+        const cx = this.projectX(worldCx, entry.baseY, camX, camY)
+        const cy = this.projectY(entry.baseY, camY)
+        if (cx < -this.cullMargin || cx > this.viewWidth + this.cullMargin) continue
+        if (cy < -this.cullMargin || cy > this.viewHeight + this.cullMargin) continue
+        // One shadow language for every standing thing.
+        this.drawStructureShadow(ctx, cx, cy, entry.width, entry.type)
+      }
     }
     const px = this.projectX(state.player.x, state.player.y, camX, camY)
     const py =
@@ -3520,12 +3421,14 @@ export class WorldRenderer {
     ].sort((a, b) => a.depth - b.depth)
 
     let next = 0
-    for (const entry of this.staticScene) {
-      while (next < dynamic.length && dynamic[next].depth <= entry.depth) {
-        dynamic[next].draw()
-        next++
+    for (const row of this.sceneRowsForFrame(camY)) {
+      for (const entry of row) {
+        while (next < dynamic.length && dynamic[next].depth <= entry.depth) {
+          dynamic[next].draw()
+          next++
+        }
+        this.drawEntry(ctx, entry, camX, camY, time, state.action ?? null, state.effects ?? [])
       }
-      this.drawEntry(ctx, entry, camX, camY, time, state.action ?? null, state.effects ?? [])
     }
     while (next < dynamic.length) {
       dynamic[next].draw()
@@ -3834,15 +3737,10 @@ export class WorldRenderer {
       return crestWorld - worldY
     }
     if (char !== ARCH_CHAR) return 0
-    const native = this.nativeTile()
-    const localX = clampNumber(worldX - tx * ts, 0, ts - 1)
-    const nx = Math.round((localX / ts) * (native - 1))
-    let runStart = tx
-    while (runStart > 0 && this.groundChar(runStart - 1, ty) === ARCH_CHAR) runStart--
-    let runEnd = tx
-    while (runEnd + 1 < this.worldWidth && this.groundChar(runEnd + 1, ty) === ARCH_CHAR) runEnd++
-    const gx = (tx - runStart) * native + nx
-    const deckTopWorld = archSpanDeckTop(native, runEnd - runStart + 1, gx) * this.spriteScale
+    // The span deck is flat from bank to bank: its walkable top sits ten
+    // native pixels into the run row - the same row the sprite art lands
+    // its deck band on - so the keeper stands ON the stone everywhere.
+    const deckTopWorld = 10 * this.spriteScale
     return deckTopWorld - (worldY - ty * ts)
   }
 
@@ -4395,6 +4293,152 @@ export class WorldRenderer {
         ctx.fillStyle = '#d8e4ee'
         const slide = Math.round(progress * 8 * unit)
         ctx.fillRect(cx - 2 * unit + slide, cy - unit, 4 * unit, unit)
+        break
+      }
+      case 'golem-shove': {
+        // Basalt joints grind: eyes kindle, a barrel fist swings, and the
+        // dust of the shove path rolls out ahead of it.
+        ctx.fillStyle = '#ffb23d'
+        const eyeY = targetTop + Math.round(targetHeight * 0.22)
+        ctx.fillRect(cx - 4 * unit, eyeY, 2 * unit, unit)
+        ctx.fillRect(cx + 2 * unit, eyeY, 2 * unit, unit)
+        ctx.fillStyle = '#8f8272'
+        const swing = Math.round(punch * 7 * unit)
+        ctx.fillRect(cx - swing - 2 * unit, cy - 2 * unit, 4 * unit, 2 * unit)
+        specks('#b8b09c', 8, 9, 4)
+        break
+      }
+      case 'phoenix-scorch': {
+        // Wings open in a flare and the ground beneath blackens in an
+        // ember ring that chars outward.
+        rings('#ff8b3d', 6 + 9 * punch, 3)
+        ctx.fillStyle = '#ffd36f'
+        const flareUp = Math.round(punch * 3 * unit)
+        ctx.fillRect(cx - 3 * unit, targetTop - flareUp, 2 * unit, unit)
+        ctx.fillRect(cx + unit, targetTop - flareUp, 2 * unit, unit)
+        specks('#c2542f', 7, 10, 2)
+        break
+      }
+      case 'unicorn-bolt': {
+        // One white blur the length of the glade, sparkle trail behind.
+        ctx.fillStyle = '#f6f2ff'
+        const dash = Math.round(progress * 18 * unit)
+        ctx.fillRect(cx - dash, cy - 2 * unit, 3 * unit, unit)
+        ctx.fillRect(cx - dash + 4 * unit, cy - 3 * unit, 2 * unit, unit)
+        specks('#fff1af', 6, 8, -2)
+        break
+      }
+      case 'troll-toll': {
+        // Three coppers arc into the open palm; the arch lantern answers.
+        ctx.fillStyle = '#d9b45a'
+        const coinArc = Math.sin(progress * Math.PI) * 8 * unit
+        ctx.fillRect(cx - 8 * unit + Math.round(progress * 8 * unit), cy - 4 * unit - Math.round(coinArc), 2 * unit, unit)
+        ctx.fillRect(cx - unit, cy - 3 * unit - Math.round(coinArc * 0.5), 2 * unit, unit)
+        ctx.fillStyle = '#ffe9a8'
+        ctx.fillRect(cx - 3 * unit, targetTop - unit, 6 * unit, unit)
+        break
+      }
+      case 'serpent-surge': {
+        // Three humps rise in sequence and the splash wall leans at you.
+        ctx.fillStyle = '#3f7fae'
+        for (let i = 0; i < 3; i++) {
+          const hump = Math.max(unit, Math.round(punch * (4 - i) * unit))
+          ctx.fillRect(cx - 8 * unit + i * 4 * unit, cy - hump - 2 * unit, 3 * unit, hump)
+        }
+        specks('#c9f3ff', 8, 10, -5)
+        break
+      }
+      case 'wisp-lure': {
+        // The wisp brightens and the mist leans with you, the wrong way.
+        rings('#bfe8ff', 4 + 6 * punch, 2)
+        ctx.fillStyle = '#e9f6ff'
+        ctx.fillRect(cx - unit, targetTop - 2 * unit - Math.round(punch * 2 * unit), unit, unit)
+        specks('#bfe8ff', 6, 6, 1)
+        break
+      }
+      case 'griffin-gust': {
+        // A downbeat slams gust lines down the stack and feathers fall.
+        ctx.fillStyle = '#e8e2d4'
+        for (let i = 0; i < 3; i++) {
+          const gustY = targetTop + Math.round(targetHeight * (0.3 + i * 0.2)) + Math.round(progress * 4 * unit)
+          ctx.fillRect(cx - 6 * unit + i * 2 * unit, gustY, 8 * unit, unit)
+        }
+        specks('#d9c489', 6, 7, 3)
+        break
+      }
+      case 'treant-sweep': {
+        // The bark ripples and a rowboat-sized branch sweeps through.
+        ctx.strokeStyle = '#7d6b55'
+        ctx.lineWidth = 2 * unit
+        ctx.beginPath()
+        ctx.arc(cx, cy, (4 + 6 * punch) * unit, Math.PI * 0.7, Math.PI * 1.3)
+        ctx.stroke()
+        ctx.fillStyle = '#7fbf6a'
+        for (let i = 0; i < 6; i++) {
+          const leafX = cx + Math.round((i - 2.5) * 3 * unit)
+          const leafY = targetTop + Math.round(progress * (8 + (i % 3) * 4) * unit)
+          ctx.fillRect(leafX, leafY, unit, unit)
+        }
+        break
+      }
+      case 'tower-spark': {
+        // Sparks climb the spire in a slow spiral.
+        ctx.fillStyle = '#bfe8ff'
+        for (let i = 0; i < 5; i++) {
+          const sparkT = (progress + i / 5) % 1
+          const angle = sparkT * Math.PI * 6
+          const sparkY = targetTop + Math.round((1 - sparkT) * targetHeight)
+          ctx.fillRect(cx + Math.round(Math.cos(angle) * 5 * unit), sparkY, unit, unit)
+        }
+        break
+      }
+      case 'isle-drift': {
+        // The island settles a touch lower; the waterfall flickers.
+        ctx.fillStyle = '#c9f3ff'
+        const flicker = Math.max(unit, Math.round(punch * 2 * unit))
+        ctx.fillRect(cx - unit, targetTop + Math.round(targetHeight * 0.8), 2 * unit, flicker)
+        rings('#c9f3ff', 4 + 4 * punch, 1)
+        break
+      }
+      case 'rune-flare': {
+        // The runes wake from the base upward.
+        ctx.fillStyle = '#bfe8ff'
+        for (let i = 0; i < 4; i++) {
+          const runeY = targetBaseY - Math.min(Math.round(punch * targetHeight), Math.round(targetHeight * ((i + 1) / 4)))
+          ctx.fillRect(cx - 2 * unit, runeY, unit, unit)
+          ctx.fillRect(cx + unit, runeY - 2 * unit, unit, unit)
+        }
+        break
+      }
+      case 'pixie-swirl': {
+        // Motes orbit the ring's rim.
+        ctx.fillStyle = '#e9f6ff'
+        for (let i = 0; i < 6; i++) {
+          const angle = progress * Math.PI * 3 + i * Math.PI / 3
+          const orbit = Math.round(targetHeight * 0.4)
+          ctx.fillRect(cx + Math.round(Math.cos(angle) * orbit), cy - Math.round(Math.sin(angle) * orbit * 0.5), unit, unit)
+        }
+        break
+      }
+      case 'beam-sweep': {
+        // The lamp turns once, and gulls scatter through the light.
+        ctx.save()
+        ctx.globalAlpha = (1 - progress) * 0.7
+        ctx.fillStyle = '#ffe9a8'
+        const lampY = targetTop + 2 * unit
+        const beamAngle = -Math.PI / 2 + progress * Math.PI * 1.5
+        ctx.beginPath()
+        ctx.moveTo(cx, lampY)
+        ctx.lineTo(cx + Math.cos(beamAngle - 0.25) * 20 * unit, lampY + Math.sin(beamAngle - 0.25) * 20 * unit)
+        ctx.lineTo(cx + Math.cos(beamAngle + 0.25) * 20 * unit, lampY + Math.sin(beamAngle + 0.25) * 20 * unit)
+        ctx.closePath()
+        ctx.fill()
+        ctx.restore()
+        ctx.fillStyle = '#d8e4ee'
+        for (let i = 0; i < 3; i++) {
+          const scatter = Math.round(progress * (6 + i * 4) * unit)
+          ctx.fillRect(cx + scatter - 4 * unit, targetTop - scatter, unit, unit)
+        }
         break
       }
       case 'cactus-spine': {

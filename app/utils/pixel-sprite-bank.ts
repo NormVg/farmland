@@ -44,6 +44,9 @@ import { dragonSprites } from '~/utils/pixel-sprite-dragon'
 import { wildsSprites } from '~/utils/pixel-sprite-wilds'
 import { regionSprites } from '~/utils/pixel-sprite-regions'
 import { garrisonSprites } from '~/utils/pixel-sprite-garrison'
+import { bridgeSprites } from '~/utils/pixel-sprite-bridges'
+import { fantasySprites } from '~/utils/pixel-sprite-fantasy'
+import { southSprites } from '~/utils/pixel-sprite-south'
 
 export const terrainSprites = {
   ...baseTerrainSprites,
@@ -92,6 +95,12 @@ export const terrainSprites = {
   pavingB: regionSprites.ground.pavingB,
   redRockA: regionSprites.ground.redRockA,
   redRockB: regionSprites.ground.redRockB,
+  crystalA: regionSprites.ground.crystalA,
+  crystalB: regionSprites.ground.crystalB,
+  faeA: regionSprites.ground.faeA,
+  faeB: regionSprites.ground.faeB,
+  moorA: regionSprites.ground.moorA,
+  moorB: regionSprites.ground.moorB,
 
   // Farm ground.
   soil: farmSprites.soil,
@@ -325,7 +334,54 @@ export const propSprites = {
   // Castle Hill garrison.
   knight: garrisonSprites.knight,
   cannon: garrisonSprites.cannon,
-  weaponRack: garrisonSprites.weaponRack
+  weaponRack: garrisonSprites.weaponRack,
+
+  // Whole-span bridge pieces, composed per crossing by the span pass.
+  bridgeArchSegH: bridgeSprites.bridgeArchSegH,
+  bridgeArchSegV: bridgeSprites.bridgeArchSegV,
+  bridgeArchSegHPale: bridgeSprites.bridgeArchSegHPale,
+  bridgeArchSegVPale: bridgeSprites.bridgeArchSegVPale,
+  bridgeArchSegHBlackstone: bridgeSprites.bridgeArchSegHBlackstone,
+  bridgeArchSegVBlackstone: bridgeSprites.bridgeArchSegVBlackstone,
+  bridgeArchAbut: bridgeSprites.bridgeArchAbut,
+  bridgeArchAbutPale: bridgeSprites.bridgeArchAbutPale,
+  bridgeArchAbutBlackstone: bridgeSprites.bridgeArchAbutBlackstone,
+  bridgeAbutFill: bridgeSprites.bridgeAbutFill,
+  bridgeAbutFillPale: bridgeSprites.bridgeAbutFillPale,
+  bridgeAbutFillBlackstone: bridgeSprites.bridgeAbutFillBlackstone,
+  bridgePlankSegH: bridgeSprites.bridgePlankSegH,
+  bridgePlankSegV: bridgeSprites.bridgePlankSegV,
+  bridgePlankAbut: bridgeSprites.bridgePlankAbut,
+  bridgePlankSlab: bridgeSprites.bridgePlankSlab,
+
+  // Southern fantasy creatures.
+  griffin: fantasySprites.griffin,
+  golem: fantasySprites.golem,
+  phoenix: fantasySprites.phoenix,
+  seaSerpent: fantasySprites.seaSerpent,
+  treant: fantasySprites.treant,
+  willOWisp: fantasySprites.willOWisp,
+  unicorn: fantasySprites.unicorn,
+
+  // Southern structures and props.
+  wizardTower: southSprites.wizardTower,
+  crystalSpire: southSprites.crystalSpire,
+  crystalSpireMinor: southSprites.crystalSpireMinor,
+  floatingIsland: southSprites.floatingIsland,
+  faeRing: southSprites.faeRing,
+  obelisk: southSprites.obelisk,
+  lighthouse: southSprites.lighthouse,
+  bridgeTroll: southSprites.bridgeTroll,
+  mythrilVein: southSprites.mythrilVein,
+  spellBook: southSprites.spellBook,
+  starShard: southSprites.starShard,
+  runeStone: southSprites.runeStone,
+  emberGlass: southSprites.emberGlass,
+  glowCoral: southSprites.glowCoral,
+  moonPetal: southSprites.moonPetal,
+  buoy: southSprites.buoy,
+  seaStack: southSprites.seaStack,
+  wreckBow: southSprites.wreckBow
 } as const
 
 export { playerSpriteSet as playerSprites }
