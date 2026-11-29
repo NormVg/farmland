@@ -3,9 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAutopilot, type AutopilotStatus } from '~/composables/useAutopilot'
 import { usePlayerControls } from '~/composables/usePlayerControls'
 import { useWorldInteractions } from '~/composables/useWorldInteractions'
+import { useWorldRoamers, type Roamer } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
 import { createCollisionGrid, getLandmarkAt, worldMap, type WorldObject } from '~/utils/world-map'
-import { WorldRenderer, type PlayerDirection, type RenderCompanionState, type RenderState } from '~/utils/world-renderer'
+import { WorldRenderer, type PlayerDirection, type RenderCompanionState, type RenderRoamer, type RenderState } from '~/utils/world-renderer'
 
 /**
  * Gameplay is defined in tiles, not pixels, so it follows the map's own tile
@@ -777,11 +778,36 @@ const companionState: RenderCompanionState = {
   frame: 0,
   direction: 'left'
 }
+
+/* ------------------------------------------------------------------ */
+/* Roaming NPCs                                                        */
+/* ------------------------------------------------------------------ */
+
+/** A roamer spawns from a placed map object and walks its home area. */
+const ROAMER_TYPES = new Set(['knight', 'witch'])
+const roamerSpawns = worldMap.objects
+  .filter((object) => ROAMER_TYPES.has(object.type))
+  .map((object) => ({
+    type: object.type,
+    x: object.x * tileSize + tileSize / 2,
+    y: (object.y + (object.height ?? 1)) * tileSize - 1
+  }))
+const { roamers, update: updateRoamers } = useWorldRoamers(roamerSpawns, boxBlocked, tileSize)
+
+// Hide the static entries for every roaming object: the roamer's animated
+// position draws in the scene pass, so the anchor sprite must go.
+for (const object of worldMap.objects) {
+  if (ROAMER_TYPES.has(object.type)) {
+    renderer.setObjectHidden(`${object.type}:${object.x}:${object.y}`, true)
+  }
+}
+
 const renderState: RenderState = {
   player: { x: 0, y: 0, direction: 'down', frame: 0, moving: false },
   camera: { x: 0, y: 0 },
   activeLandmarkId: null,
-  companion: companionState
+  companion: companionState,
+  roamers: []
 }
 
 /** Tile distance from (tileX, tileY) to the object's whole footprint, so a
@@ -888,6 +914,7 @@ function tick(now: number): void {
 
   dispatchPlayerMoveCue(now)
   updateCat(now, dt)
+  updateRoamers(now, dt)
 
   const target = cameraTarget()
   const follow = 1 - Math.exp(-CAMERA_LERP * dt)
@@ -917,6 +944,13 @@ function tick(now: number): void {
     companionState.staring = cat.staring
     companionState.frame = cat.frame
     companionState.direction = cat.direction
+    renderState.roamers = roamers.value.map((roamer) => ({
+      type: roamer.type,
+      x: roamer.x,
+      y: roamer.y,
+      frame: roamer.frame,
+      moving: roamer.moving
+    }))
     renderer.render(ctx2d, renderState, now)
   }
   drawMinimap(now)

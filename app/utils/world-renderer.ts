@@ -143,6 +143,20 @@ export interface RenderState {
   effects?: readonly RenderEffect[]
   /** The single interaction currently resolving on screen. */
   action?: RenderAction | null
+  /** Optional roaming NPCs (knights, the witch); each walks its home area. */
+  roamers?: readonly RenderRoamer[] | null
+}
+
+/** One roaming NPC's state for a frame. Positions are in world pixels; x/y mark the feet. */
+export interface RenderRoamer {
+  /** The prop sprite key this roamer draws with. */
+  type: string
+  x: number
+  y: number
+  /** Walk-cycle frame, advanced by the game layer only while moving. */
+  frame: number
+  /** True while the roamer walks; holds its last frame while idle. */
+  moving: boolean
 }
 
 export interface WorldRendererOptions {
@@ -3417,6 +3431,10 @@ export class WorldRenderer {
       ...(state.companion
         ? [{ depth: state.companion.y, draw: () => this.drawCompanion(ctx, state, camX, camY, time) }]
         : []),
+      ...(state.roamers ?? []).map((roamer) => ({
+        depth: roamer.y,
+        draw: () => this.drawRoamer(ctx, roamer, camX, camY)
+      })),
       ...this.fishMotions.map((motion) => this.fishItem(ctx, motion, camX, camY, time))
     ].sort((a, b) => a.depth - b.depth)
 
@@ -3798,6 +3816,22 @@ export class WorldRenderer {
    * the art's transparent bottom padding drawn away so her paws land on
    * the base line.
    */
+  /** One roaming NPC drawn at its animated position, base-anchored like every standing thing. */
+  private drawRoamer(ctx: CanvasRenderingContext2D, roamer: RenderRoamer, camX: number, camY: number): void {
+    const cx = Math.round(this.projectX(roamer.x, roamer.y, camX, camY))
+    const cy = Math.round(this.projectY(roamer.y, camY))
+    const sprite = this.propSprite(roamer.type)
+    if (!sprite || sprite.frames.length === 0) return
+    const frameIndex = roamer.frame % sprite.frames.length
+    const canvas = this.frameCanvas('prop', roamer.type, sprite, frameIndex)
+    if (!canvas) return
+    const w = canvas.width
+    const h = canvas.height
+    if (cx + w < -this.cullMargin || cx - w > this.viewWidth + this.cullMargin) return
+    if (cy + h < -this.cullMargin || cy - h > this.viewHeight + this.cullMargin) return
+    ctx.drawImage(canvas, Math.round(cx - w / 2), Math.round(cy - h))
+  }
+
   private drawCompanion(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
     const companion = state.companion
     if (!companion) return
