@@ -2,9 +2,11 @@
  * High-resolution player sprite bank for the 2.5D world of Willow Hollow.
  *
  * Conventions (for the renderer):
- * - Every frame is a 32x40 grid: 40 rows of 32 characters. The renderer
- *   anchors the sprite at its base row and centers it horizontally.
- * - Each character maps to a color in `PLAYER_PALETTE`; `.` is transparent.
+ * - Named grid `PLAYER_32X40`: every frame is 40 rows of 32 characters. The
+ *   renderer anchors the sprite at its base row and centers it horizontally.
+ * - `PLAYER_PALETTE` has 22 shared walk colors; `PLAYER_ACTION_PALETTE`
+ *   aliases five shades so each action pose uses at most 16 actual colors.
+ *   Each character maps to a palette color; `.` is transparent.
  * - The silhouette carries a hard 2px near-black plum outline. Internal
  *   contours (arm seams, leg splits, tunic hem) are 1px so the limbs stay
  *   readable at native size. Light falls from the top left; shade piles
@@ -851,6 +853,157 @@ const PLAYER_SIDE_PASS_B: PixelFrame = [
   '.............oBBBBBBBo..........',
   '.............ooooooooo..........',
 ]
+
+/* ------------------------------------------------------------------ */
+/* Held action poses: bend toward the target and reach with both arms. */
+/* ------------------------------------------------------------------ */
+
+const PLAYER_DOWN_ACTION: PixelFrame = [
+  '................................',
+  '................................',
+  '................................',
+  '.............ohho...............',
+  '...........oooooooooo...........',
+  '.........oohhhhhhhhhhoo.........',
+  '........oohhhhhhhhhhhhoo........',
+  '.......oohhhhhhhhhhhhhhoo.......',
+  '.......ohhHHhhhhhhhhHHhho.......',
+  '.......ohhiiHHHHHHHHiihho.......',
+  '.......ohhHHHHHHHHHHHHhho.......',
+  '.......ojjhhhhhhhhhhhhjjo.......',
+  '.......ojjssssssssssssjjo.......',
+  '.......ojjsswessssewssjjo.......',
+  '.......ojjsseesssseessjjo.......',
+  '.......ojjssnnssSSssnnssjjo.....',
+  '.......ojjssssseesssssjjo.......',
+  '.........oossssSSssssoo.........',
+  '..........ommmmmmmmmmo..........',
+  '........ollmmmmmmmmmmmmo........',
+  '........ommmomMMMMmmmmo.........',
+  '........ommmommmmmmo............',
+  '........oMMMooMMMMo.............',
+  '....ooutTommmotTttttTooutToo....',
+  '....ooutTommmooTttttTooutToo....',
+  '...ooMMTo.omMmoTttttTo.outToo...',
+  '...oossSo.oooooTttttTo.outToo...',
+  '...oossSo.outttTttttTo.outToo...',
+  '...oooooo.outttTTttttTooutToo...',
+  '..........ottttTTtttttoossSoo...',
+  '.........otttttTTtttttoossSoo...',
+  '........oooooooooooooooossSoo...',
+  '.......oppppPo....oppppoooooo...',
+  '.......oppppPo....oppppPo.......',
+  '.......oppppPo....oppppPo.......',
+  '.......ooooooo....ooooo.........',
+  '......obbbbbbo....obbbbo........',
+  '......ocbbbbbBo...ocbbbBo.......',
+  '......oBBBBBBo...oBBBBBBo.......',
+  '.....ooooooooo...oooooooo.......',
+]
+
+const PLAYER_UP_ACTION: PixelFrame = [
+  '.............ohho...............',
+  '...........oooooooooo...........',
+  '.........oohhhhhhhhhhoo.........',
+  '........oohhhhhhhhhhhhoo........',
+  '.......oohhhhhhhhhhhhhhoo.......',
+  '.......ohhHHhhhhhhhhHHhho.......',
+  '.......ohhiiHHHHHHHHiihho.......',
+  '.......ohhHHHHHHHHHHHHhho.......',
+  '.......ojjhhhhhhhhhhhhjjo.......',
+  '.......ojjhhhhhhhhhhhhjjo.......',
+  '.......ojjhhhhhhhhhhhhjjo.......',
+  '.......ojjhhhhhhhhhhhhjjo.......',
+  '.......ojjhhhhhhhhhhhhjjo.......',
+  '........ojjhhhhhhhhhhjjo........',
+  '.........oohhhhhhhhhhoo.........',
+  '..........ommmmmmmmmmo..........',
+  '........ollmmmmmmmmmmmmo........',
+  '........ommmomMMMMmmmmo.........',
+  '....ooutTommmomMMMMoTttttToo....',
+  '...ooutTo.ommmomMMMo.TttttToo...',
+  '...oossSo.ommmomMMMo.TttttToo...',
+  '...oossSo.ommmomMMMo.TttttToo...',
+  '...oooooo.ommmomMMMo.TttttToo...',
+  '..........ommmomMMMo.TttttTo....',
+  '..........ommmomMMMo.TttttTo....',
+  '..........ommmomMMMo.TttttTo....',
+  '..........ommmomMMMo.TttttTo....',
+  '..........ommmomMMMo.TttttTo....',
+  '..........ommmomMMMo.TttttTo....',
+  '..........ommmomMMMo.TttttTo....',
+  '..........ommmomMMMo.TttttTo....',
+  '.........otttttTTttttto.........',
+  '........ooooooooooooooo.........',
+  '.......oppppPo....oppppPo.......',
+  '.......oppppPo....oppppPo.......',
+  '.......oppppPo....oppppPo.......',
+  '.......ooooooo....ooooooo.......',
+  '......obbbbbbo....obbbbo........',
+  '......ocbbbbbBo...ocbbbBo.......',
+  '......oBBBBBBo...oBBBBBBo.......',
+  '.....ooooooooo...oooooooo.......',
+]
+
+const PLAYER_SIDE_ACTION: PixelFrame = [
+  '................................',
+  '................................',
+  '..........ohho..................',
+  '........oooooooooo..............',
+  '......oohhhhhhhhhhhhoo..........',
+  '.....oohhhhhhhhhhhhhhoo.........',
+  '....oohhhhhhhhhhhhhhhhoo........',
+  '....ohhhhiiHHHHhhhhhhhho........',
+  '...ohhhhiiHHHHHHjhhhhhho........',
+  '...ohhhhHHHHHHHHjhhhhjjo........',
+  '...ohhjjhhhhhhhhjhhhhjjo........',
+  '...ohhsssssssshhjhhhhjjo........',
+  '..ohossswessssshjhhhhhho........',
+  '..ohossseesssSShjhhhhhho........',
+  '..ohhhseessssshhjhhhhhho........',
+  '..ohhhsssssssshhjhhhhhho........',
+  '...ohhhsssssshhhhhhhhhho........',
+  '.......ommmmmmmmmmo.............',
+  '......ollmmmmmmmmmmmmo..........',
+  '.....oommmmMMMMmommMo...........',
+  '....oossooTTToTTtommMo..........',
+  '...oossSoooutToTTtommMo.........',
+  '..oossSo..ooutToTTtommMo........',
+  '..ooooo...oooutTotTTtommMo......',
+  '..........oooutTotTTtooooo......',
+  '..........oooMMTotTTttttTo......',
+  '..........ooossSoddddddo........',
+  '..........ooossSoddddddo........',
+  '.........otoooooottttttttto.....',
+  '........oooooooooooooooooooo....',
+  '.........oooppppPppppoo.........',
+  '.........oPopppppPPpppo.........',
+  '.........oPooppppppPppo.........',
+  '.........oPPooppppppPpo.........',
+  '.........oooooooooooooo.........',
+  '.........oBBBBBoobbbbbbo........',
+  '........oBBBBBBBoBBbbbbco.......',
+  '........oBBBBBBBoBBBBBBBo.......',
+  '........ooooooooooooooooo.......',
+  '........ooooooooooooooooo.......',
+]
+
+/** Aliased action shades keep the held poses within their 16-color budget. */
+const PLAYER_ACTION_PALETTE: PixelPalette = {
+  ...PLAYER_PALETTE,
+  j: '#5e3620',
+  n: '#d9a273',
+  l: '#c8922f',
+  u: '#d85846',
+  c: '#7a4e2e',
+}
+
+/** One held bend-and-reach pose per direction; walk frames are not modified. */
+export const playerActionSprites: { down: PixelSprite; up: PixelSprite; side: PixelSprite } = {
+  down: { palette: PLAYER_ACTION_PALETTE, frames: [PLAYER_DOWN_ACTION], frameMs: PLAYER_FRAME_MS },
+  up: { palette: PLAYER_ACTION_PALETTE, frames: [PLAYER_UP_ACTION], frameMs: PLAYER_FRAME_MS },
+  side: { palette: PLAYER_ACTION_PALETTE, frames: [PLAYER_SIDE_ACTION], frameMs: PLAYER_FRAME_MS },
+}
 
 export const playerSpriteSet: { down: PixelSprite; up: PixelSprite; side: PixelSprite } = {
   down: {

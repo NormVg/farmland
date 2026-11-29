@@ -80,7 +80,12 @@ const coreTypes = [
   'potionPot',
   'hauntedHouse',
   'castle',
+  'castleWall',
+  'tower',
+  'gatehouse',
+  'keep',
   'dragonDen',
+  'dragonDenBig',
   'deadTree',
   'gravestone',
   'crystalCluster',
@@ -90,11 +95,14 @@ const coreTypes = [
   'bat',
   'crocodile',
   'iceCave',
+  'glacier',
   'snowman',
   'snowPine',
   'penguin',
   'iceShard',
   'volcanoCone',
+  'volcanoBig',
+  'lavaFlow',
   'fireVent',
   'obsidian',
   'charredTree',
@@ -124,6 +132,17 @@ const coreTypes = [
 const mountainTypes = ['mineEntrance', 'gemVein', 'mountainShrine', 'cairn']
 
 const retiredTypes = ['fence', 'gate', 'waterWheel', 'crop']
+
+// These specs remain valid for stories and saves, but their old map placements
+// have been replaced by the castle grounds and region-scale monuments.
+const mapPresenceExemptTypes = new Set([
+  'cat',
+  ...mountainTypes,
+  'castle',
+  'dragonDen',
+  'iceCave',
+  'volcanoCone'
+])
 
 const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0
 
@@ -157,10 +176,9 @@ test('every core object type has an interaction spec', () => {
   }
 })
 
-test('every core object type except the cat and the not-yet-mapped mountain types appears in the map objects', () => {
+test('every core object type without a map-presence exemption appears in the map objects', () => {
   for (const type of coreTypes) {
-    if (type === 'cat') continue
-    if (mountainTypes.includes(type)) continue
+    if (mapPresenceExemptTypes.has(type)) continue
     assert.equal(objectsOf(type).length > 0, true, `the map needs at least one ${type}`)
   }
 })

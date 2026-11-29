@@ -1,6 +1,9 @@
 import { playerSprites, propSprites, terrainSprites } from '~/utils/pixel-sprite-bank'
+import { playerActionSprites } from '~/utils/pixel-sprite-player'
+import type { InteractionEffect } from '~/utils/world-interactions'
 import { catSprites } from '~/utils/pixel-sprite-cat'
-import { worldMap } from '~/utils/world-map'
+import { castleWallByMask, castleWallMask } from '~/utils/pixel-sprite-castle'
+import { getObjectFootprint, worldMap } from '~/utils/world-map'
 import { WORLD_ANIMATION_SCHEDULES, frameAt } from '~/utils/world-animation'
 import type { AnimationFrameSchedule } from '~/utils/world-animation'
 
@@ -36,6 +39,8 @@ export interface RenderPlayerState {
   moving: boolean
   /** True while the player is seated; the renderer holds frame 0 and drops the sprite a touch. */
   sitting?: boolean
+  /** True during the gameplay-owned acting window; selects the held reach pose. */
+  actionPose?: boolean
 }
 
 /** A short-lived pixel burst the world emits in response to a moment. */
@@ -44,9 +49,30 @@ export interface RenderEffect {
   x: number
   y: number
   kind: 'heart' | 'sparkle' | 'leaf' | 'berry'
+  /** Original interaction effect, retained for effect-specific motion. */
+  effect?: InteractionEffect
+  targetKey?: string
+  burst?: 'normal' | 'large'
+  /** Draw-only target reaction; collision and footprints never move. */
+  wobble?: { key: string; bornAt: number; durationMs: number } | null
   /** Timestamp the effect was born, on the same clock as `render`'s time. */
   bornAt: number
   durationMs: number
+}
+
+/** A gameplay-owned action pulse that the renderer turns into physical feedback. */
+export interface RenderAction {
+  kind: InteractionEffect
+  targetKey: string
+  targetType: string
+  x: number
+  y: number
+  bornAt: number
+  durationMs: number
+}
+
+function isWorkAction(kind: InteractionEffect): boolean {
+  return kind === 'harvest' || kind === 'warm' || kind === 'feed' || kind === 'forage' || kind === 'shake'
 }
 
 /** The cat companion's state for one frame. Positions are in world pixels; x/y mark her feet. */
@@ -77,6 +103,8 @@ export interface RenderState {
   companion?: RenderCompanionState | null
   /** Optional short-lived pixel bursts drawn above the scene. */
   effects?: readonly RenderEffect[]
+  /** The single interaction currently resolving on screen. */
+  action?: RenderAction | null
 }
 
 export interface WorldRendererOptions {
@@ -254,7 +282,9 @@ const CHAR_KINDS: Readonly<Record<string, GroundKind>> = {
   A: 'water',
   f: 'flower',
   t: 'tallGrass',
-  C: 'cliff',
+  // Old map data calls this `C`; it now renders as dense ridge cover, never
+  // as a grey blocking wall.
+  C: 'tallGrass',
   d: 'soil',
   x: 'soil',
   '=': 'soil',
@@ -347,7 +377,8 @@ const FLYER_DRAW_SCALE: Readonly<Record<string, { w: number; h: number }>> = {
   dragonfly: { w: 18 / 32, h: 14 / 32 },
   beetle: { w: 10 / 32, h: 8 / 28 },
   firefly: { w: 8 / 32, h: 8 / 28 },
-  dragon: { w: 1.0, h: 1.0 },
+  // The dragon is a regional threat, not another insect-sized flyer.
+  dragon: { w: 2.25, h: 2.25 },
   witch: { w: 0.7, h: 0.7 },
   bat: { w: 0.6, h: 0.6 },
   owl: { w: 0.8, h: 0.8 },
@@ -2130,7 +2161,7 @@ export class WorldRenderer {
   private readonly grassVariants: readonly RasterSprite[]
   private readonly edgeCache = new Map<string, RasterSprite | null>()
   private readonly propCache = new Map<string, RasterSprite>()
-  private readonly playerCache = new Map<PlayerDirection, RasterSprite>()
+  private readonly playerCache = new Map<string, RasterSprite>()
   private readonly catCache = new Map<string, RasterSprite>()
   private readonly overlayCache = new Map<string, RasterSprite>()
   /** Swim rings per fish anchor tile, so each fish loops the water it was placed in. */
@@ -2193,6 +2224,18 @@ export class WorldRenderer {
     const stoneWallKeys = new Set(
       worldMap.objects.filter((item) => item.type === 'stoneWall').map((item) => `${item.x},${item.y}`)
     )
+    // Curtain walls join to one another and to the full footprints of the
+    // structures that punctuate their runs, including the open gatehouse.
+    const castleWallAnchorKeys = new Set<string>()
+    for (const item of worldMap.objects) {
+      if (item.type === 'castleWall') {
+        castleWallAnchorKeys.add(`${item.x},${item.y}`)
+      } else if (item.type === 'tower' || item.type === 'gatehouse' || item.type === 'keep') {
+        for (const tile of getObjectFootprint(item)) {
+          castleWallAnchorKeys.add(`${tile.x},${tile.y}`)
+        }
+      }
+    }
 
     for (const object of worldMap.objects) {
       const hash = hashCoordinates(object.x, object.y, object.type.length * 31)
@@ -2220,7 +2263,14 @@ export class WorldRenderer {
           !stoneWallKeys.has(`${object.x + 1},${object.y}`) &&
           (stoneWallKeys.has(`${object.x},${object.y - 1}`) ||
             stoneWallKeys.has(`${object.x},${object.y + 1}`)))
-      const sprite = this.propSprite(isVerticalRun ? `${object.type}Vertical` : object.type)
+      const sprite = object.type === 'castleWall'
+        ? normalizeSprite(castleWallByMask[castleWallMask({
+            n: castleWallAnchorKeys.has(`${object.x},${object.y - 1}`),
+            e: castleWallAnchorKeys.has(`${object.x + 1},${object.y}`),
+            s: castleWallAnchorKeys.has(`${object.x},${object.y + 1}`),
+            w: castleWallAnchorKeys.has(`${object.x - 1},${object.y}`)
+          })]) ?? this.propSprite('castleWallPillar')
+        : this.propSprite(isVerticalRun ? `${object.type}Vertical` : object.type)
       const base = sprite.frames[0]
       const width = (base?.width ?? this.tileSize) * this.spriteScale
       const height = (base?.height ?? this.tileSize) * this.spriteScale
@@ -2229,7 +2279,10 @@ export class WorldRenderer {
       // (a whole-number factor, drawn nearest-neighbour) so its walls fill
       // most of the footprint the player actually collides with.
       const buildingScale =
-        object.type === 'cottage' || object.type === 'barn'
+        object.type === 'iceCave'
+          ? 2
+          : object.type === 'cottage' || object.type === 'barn' ||
+            object.type === 'volcanoCone' || object.type === 'dragonDen'
           ? clampNumber(Math.round((footW * this.tileSize) / Math.max(1, width)), 1, 3)
           : 1
       const drawWidth = width * buildingScale
@@ -2324,6 +2377,7 @@ export class WorldRenderer {
     this.drawLandmarkGlow(ctx, state.activeLandmarkId, camX, camY, time)
     this.drawShadows(ctx, state, camX, camY)
     this.drawScene(ctx, state, camX, camY, time)
+    this.drawAction(ctx, state.action ?? null, camX, camY, time)
     this.drawButterflies(ctx, camX, camY, time)
     this.drawEffects(ctx, state.effects ?? [], camX, camY, time)
     if (this.ambient) this.drawVignette(ctx)
@@ -3215,10 +3269,11 @@ export class WorldRenderer {
     return sprite
   }
 
-  private playerSprite(direction: PlayerDirection): RasterSprite {
-    const cached = this.playerCache.get(direction)
+  private playerSprite(direction: PlayerDirection, actionPose = false): RasterSprite {
+    const cacheKey = actionPose ? `action:${direction}` : direction
+    const cached = this.playerCache.get(cacheKey)
     if (cached) return cached
-    const bank = playerSprites as unknown as Record<string, unknown>
+    const bank = (actionPose ? playerActionSprites : playerSprites) as unknown as Record<string, unknown>
     // The shared `side` sprite faces left; the right direction mirrors it.
     const side = bank.side
     const raw =
@@ -3231,7 +3286,7 @@ export class WorldRenderer {
             : (bank.right ?? side ?? firstValue(bank))
     let sprite = normalizeSprite(raw) ?? makePlaceholderSprite(this.nativeTile(), '#7a5a3e', '#e8c9a0')
     if (direction === 'right' && raw === side) sprite = mirrorSprite(sprite)
-    this.playerCache.set(direction, sprite)
+    this.playerCache.set(cacheKey, sprite)
     return sprite
   }
 
@@ -3372,7 +3427,7 @@ export class WorldRenderer {
   /** Standing props, the player and the fish share one y-sorted pass. */
   private drawScene(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
     const dynamic: DynamicItem[] = [
-      { depth: state.player.y, draw: () => this.drawPlayer(ctx, state, camX, camY) },
+      { depth: state.player.y, draw: () => this.drawPlayer(ctx, state, camX, camY, time) },
       ...(state.companion
         ? [{ depth: state.companion.y, draw: () => this.drawCompanion(ctx, state, camX, camY) }]
         : []),
@@ -3385,7 +3440,7 @@ export class WorldRenderer {
         dynamic[next].draw()
         next++
       }
-      this.drawEntry(ctx, entry, camX, camY, time)
+      this.drawEntry(ctx, entry, camX, camY, time, state.action ?? null, state.effects ?? [])
     }
     while (next < dynamic.length) {
       dynamic[next].draw()
@@ -3456,7 +3511,15 @@ export class WorldRenderer {
     }
   }
 
-  private drawEntry(ctx: CanvasRenderingContext2D, entry: SceneEntry, camX: number, camY: number, time: number): void {
+  private drawEntry(
+    ctx: CanvasRenderingContext2D,
+    entry: SceneEntry,
+    camX: number,
+    camY: number,
+    time: number,
+    action: RenderAction | null,
+    effects: readonly RenderEffect[] = []
+  ): void {
     if (this.hiddenKeys.has(entry.key)) return
     // Hens amble a couple of pixels over many seconds, never pecking in a
     // nervous jitter. This is a draw-time offset only: the footprint, depth
@@ -3465,10 +3528,26 @@ export class WorldRenderer {
       entry.type === 'chicken' ? Math.sin(time * 0.00035 + entry.phase * 0.013 + 1.7) * 2 : 0
     const shuffleY =
       entry.type === 'chicken' ? Math.sin(time * 0.00028 + entry.phase * 0.019 + 4.2) * 1.5 : 0
+    const wobbleEvent = effects.find((event) => {
+      const wobble = event.wobble
+      return wobble?.key === entry.key && time >= wobble.bornAt && time < wobble.bornAt + wobble.durationMs
+    })
+    const wobble = wobbleEvent?.wobble
+    const wobbleProgress = wobble
+      ? clampNumber((time - wobble.bornAt) / Math.max(1, wobble.durationMs), 0, 1)
+      : 0
+    const wobbleDecay = (1 - wobbleProgress) * (1 - wobbleProgress)
+    const wobbleX = wobble
+      ? Math.sin(wobbleProgress * Math.PI * 6) * wobbleDecay * 6 * this.spriteScale
+      : 0
     // Feet projected onto the tilted ground; the sprite itself stays upright.
-    const feetX = Math.round(this.projectX(entry.x + entry.width / 2, entry.baseY, camX, camY) + shuffleX)
+    const feetX = Math.round(this.projectX(entry.x + entry.width / 2, entry.baseY, camX, camY) + shuffleX + wobbleX)
     const feetY = Math.round(this.projectY(entry.baseY, camY) + shuffleY)
-    const sx = Math.round(feetX - entry.width / 2)
+    const actionProgress = action && action.targetKey === entry.key
+      ? clampNumber((time - action.bornAt) / Math.max(1, action.durationMs), 0, 1)
+      : 0
+    const actionKick = actionProgress > 0 ? Math.sin(actionProgress * Math.PI) : 0
+    const sx = Math.round(feetX - entry.width / 2 + (action && isWorkAction(action.kind) ? actionKick * 2 : 0))
     // The art's lowest opaque pixel lands on the base line; any transparent
     // padding under the sprite's feet is drawn away below it.
     // The water wheel sits in the river: its paddle arc and foam dip below
@@ -3480,7 +3559,7 @@ export class WorldRenderer {
         : entry.type === 'waterWheelHouse'
           ? WATER_WHEEL_HOUSE_SINK_PX * this.spriteScale
           : 0
-    const sy = Math.round(feetY - entry.height + entry.basePad + sink)
+    const sy = Math.round(feetY - entry.height + entry.basePad + sink - actionKick * (action?.kind === 'pet' ? 2 : 5))
     if (sx + entry.width < -this.cullMargin || sx > this.viewWidth + this.cullMargin) return
     if (sy + entry.height < -this.cullMargin || sy > this.viewHeight + this.cullMargin) return
     const schedule = this.propSchedule(entry)
@@ -3488,7 +3567,48 @@ export class WorldRenderer {
     const canvas = this.frameCanvas('prop', entry.type, entry.sprite, frame)
     // Explicit dimensions: buildings draw at a whole-number upscale of the
     // cached canvas (smoothing is off, so the pixels stay crisp).
+    this.drawLandmarkDressing(ctx, entry, sx, sy, actionKick)
     if (canvas) ctx.drawImage(canvas, sx, sy, entry.width, entry.height)
+  }
+
+  /**
+   * Regional anchors need a surrounding silhouette, not a lone object.
+   * These parts are deliberately deterministic and tied to the landmark
+   * footprint: changing camera position never makes the composition shuffle.
+   */
+  private drawLandmarkDressing(ctx: CanvasRenderingContext2D, entry: SceneEntry, sx: number, sy: number, kick: number): void {
+    if (entry.type !== 'dragonDen' && entry.type !== 'volcanoCone' && entry.type !== 'iceCave') return
+    const unit = Math.max(1, Math.round(this.spriteScale))
+    ctx.save()
+    if (entry.type === 'dragonDen') {
+      ctx.fillStyle = '#1d1722'
+      ctx.fillRect(sx - 18 * unit, sy + entry.height - 16 * unit, 16 * unit, 10 * unit)
+      ctx.fillRect(sx + entry.width + 2 * unit, sy + entry.height - 20 * unit, 18 * unit, 14 * unit)
+      ctx.fillStyle = '#55415f'
+      ctx.fillRect(sx - 14 * unit, sy + entry.height - 23 * unit, 8 * unit, 8 * unit)
+      ctx.fillRect(sx + entry.width + 6 * unit, sy + entry.height - 28 * unit, 10 * unit, 8 * unit)
+      ctx.fillStyle = '#ed713c'
+      const ember = Math.round(kick * 3) * unit
+      ctx.fillRect(sx + entry.width * 0.74, sy + entry.height * 0.73 - ember, 3 * unit, 3 * unit)
+      ctx.fillRect(sx + entry.width * 0.82, sy + entry.height * 0.68 - ember, 2 * unit, 2 * unit)
+    } else if (entry.type === 'volcanoCone') {
+      ctx.fillStyle = '#3a2630'
+      ctx.fillRect(sx - 24 * unit, sy + entry.height - 14 * unit, 22 * unit, 9 * unit)
+      ctx.fillRect(sx + entry.width + 2 * unit, sy + entry.height - 18 * unit, 26 * unit, 13 * unit)
+      ctx.fillStyle = '#271c24'
+      ctx.fillRect(sx - 16 * unit, sy + entry.height - 22 * unit, 9 * unit, 8 * unit)
+      ctx.fillRect(sx + entry.width + 11 * unit, sy + entry.height - 27 * unit, 10 * unit, 9 * unit)
+      ctx.fillStyle = '#ffb34e'
+      ctx.fillRect(sx + entry.width * 0.44, sy + 6 * unit - Math.round(kick * 5) * unit, 4 * unit, 8 * unit)
+    } else {
+      ctx.fillStyle = '#a9e8f4'
+      ctx.fillRect(sx - 14 * unit, sy + entry.height - 28 * unit, 10 * unit, 24 * unit)
+      ctx.fillRect(sx + entry.width + 4 * unit, sy + entry.height - 34 * unit, 11 * unit, 30 * unit)
+      ctx.fillStyle = '#efffff'
+      ctx.fillRect(sx - 11 * unit, sy + entry.height - 35 * unit, 3 * unit, 18 * unit)
+      ctx.fillRect(sx + entry.width + 8 * unit, sy + entry.height - 42 * unit, 3 * unit, 22 * unit)
+    }
+    ctx.restore()
   }
 
   private propSchedule(entry: SceneEntry): AnimationFrameSchedule {
@@ -3531,8 +3651,13 @@ export class WorldRenderer {
     return deckTopWorld - (worldY - ty * ts)
   }
 
-  private drawPlayer(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number): void {
-    const sprite = this.playerSprite(state.player.direction)
+  private drawPlayer(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
+    const action = state.action
+    const progress = action
+      ? clampNumber((time - action.bornAt) / Math.max(1, action.durationMs), 0, 1)
+      : 0
+    const actionPose = state.player.actionPose === true && action !== null && action !== undefined && progress < 1 && !state.player.sitting
+    const sprite = this.playerSprite(state.player.direction, actionPose)
     const count = sprite.frames.length
     if (count === 0) return
     // A seated player holds the rest pose; the sprite drops a touch so the
@@ -3541,7 +3666,7 @@ export class WorldRenderer {
     const rawFrame = sitting ? 0 : Math.trunc(state.player.frame)
     const frame = ((rawFrame % count) + count) % count
     const base = sprite.frames[frame]
-    const canvas = this.frameCanvas('player', state.player.direction, sprite, frame)
+    const canvas = this.frameCanvas(actionPose ? 'player-action' : 'player', state.player.direction, sprite, frame)
     if (!canvas || !base) return
     const width = base.width * this.spriteScale
     const height = base.height * this.spriteScale
@@ -3552,8 +3677,11 @@ export class WorldRenderer {
     const feetY = Math.round(
       this.projectY(state.player.y, camY) + this.structureLiftAt(state.player.x, state.player.y) * ROW_COMPRESS
     )
+    const punch = progress > 0 && progress < 1 ? Math.sin(progress * Math.PI) : 0
     const sitDrop = sitting ? 6 * this.spriteScale : 0
-    ctx.drawImage(canvas, Math.round(feetX - width / 2), Math.round(feetY - height + basePad + sitDrop))
+    const lunge = action && isWorkAction(action.kind) ? punch * 5 : 0
+    const bob = action?.kind === 'pet' ? punch * 3 : 0
+    ctx.drawImage(canvas, Math.round(feetX - width / 2 + lunge), Math.round(feetY - height + basePad + sitDrop + bob))
   }
 
   /**
@@ -3656,47 +3784,97 @@ export class WorldRenderer {
     for (const effect of effects) {
       const duration = Math.max(1, effect.durationMs)
       const progress = (time - effect.bornAt) / duration
-      if (progress < 0 || progress > 1) continue
+      if (progress < 0 || progress >= 1) continue
       const cx = Math.round(this.projectX(effect.x, effect.y, camX, camY))
       const cy = Math.round(this.projectY(effect.y, camY))
       if (cx < -this.cullMargin || cx > this.viewWidth + this.cullMargin) continue
       if (cy < -this.cullMargin || cy > this.viewHeight + this.cullMargin) continue
+      const eased = 1 - (1 - progress) * (1 - progress) * (1 - progress)
       const fade = 1 - progress
+      ctx.globalAlpha = fade
       if (effect.kind === 'heart') {
-        // Two lobes over a point, drifting up as it fades.
-        const y = cy - Math.round(18 * progress)
-        ctx.globalAlpha = fade
+        // Paired hearts rise at separate heights and flutter apart as they fade.
+        const heartCount = effect.burst === 'large' ? 4 : 2
         ctx.fillStyle = '#ff8fa8'
-        ctx.fillRect(cx - 3 * unit, y, 2 * unit, 2 * unit)
-        ctx.fillRect(cx + unit, y, 2 * unit, 2 * unit)
-        ctx.fillRect(cx - 2 * unit, y + 2 * unit, 4 * unit, 2 * unit)
-        ctx.fillRect(cx - unit, y + 4 * unit, 2 * unit, unit)
+        for (let i = 0; i < heartCount; i++) {
+          const side = i % 2 === 0 ? -1 : 1
+          const pair = Math.floor(i / 2)
+          const flutter = Math.round(Math.sin(progress * Math.PI * 4 + i * 1.7) * 3 * (1 - progress))
+          const x = cx + (side * (4 + pair * 3) + flutter) * unit
+          const y = cy - pair * 5 * unit - Math.round((24 + pair * 7) * eased) * unit
+          ctx.fillRect(x - 3 * unit, y, 2 * unit, 2 * unit)
+          ctx.fillRect(x + unit, y, 2 * unit, 2 * unit)
+          ctx.fillRect(x - 2 * unit, y + 2 * unit, 4 * unit, 2 * unit)
+          ctx.fillRect(x - unit, y + 4 * unit, 2 * unit, unit)
+        }
       } else if (effect.kind === 'sparkle') {
-        // A four-point star that opens up as it fades.
-        const arm = Math.max(1, Math.round(unit * (1 + progress)))
-        ctx.globalAlpha = fade
-        ctx.fillStyle = '#fff2c8'
-        ctx.fillRect(cx - arm, cy, arm * 2 + unit, unit)
-        ctx.fillRect(cx, cy - arm, unit, arm * 2 + unit)
+        // Four four-point stars burst outward on separate diagonals.
+        const arm = Math.max(unit, Math.round((3 - progress * 2) * unit))
+        for (let i = 0; i < 4; i++) {
+          const angle = Math.PI * 0.25 + i * Math.PI * 0.5
+          const distance = Math.round((7 + i * 2) * eased) * unit
+          const x = cx + Math.round(Math.cos(angle) * distance)
+          const y = cy + Math.round(Math.sin(angle) * distance)
+          ctx.fillStyle = i % 2 === 0 ? '#fff2c8' : '#ffd58a'
+          ctx.fillRect(x - arm, y, arm * 2 + unit, unit)
+          ctx.fillRect(x, y - arm, unit, arm * 2 + unit)
+          ctx.fillRect(x - unit, y - unit, 3 * unit, 3 * unit)
+        }
       } else if (effect.kind === 'leaf') {
-        // A green diamond tumbling down with a gentle sway.
-        const sway = Math.round(Math.sin(progress * Math.PI * 2) * 3)
-        const x = cx + sway
-        const y = cy + Math.round(14 * progress)
-        ctx.globalAlpha = fade
-        ctx.fillStyle = '#7fbf6a'
-        ctx.fillRect(x, y, unit, unit)
-        ctx.fillRect(x - unit, y + unit, 3 * unit, unit)
-        ctx.fillRect(x, y + 2 * unit, unit, unit)
+        // A small burst of leaves falls at staggered heights with a dying sway.
+        for (let i = 0; i < 5; i++) {
+          const sway = Math.round(Math.sin(progress * Math.PI * (2 + i * 0.25) + i) * 4 * (1 - progress))
+          const x = cx + ((i - 2) * 3 + sway) * unit
+          const y = cy - (i % 3) * 4 * unit + Math.round((18 + i * 3) * eased) * unit
+          ctx.fillStyle = i % 2 === 0 ? '#7fbf6a' : '#a8d47a'
+          ctx.fillRect(x, y, unit, unit)
+          ctx.fillRect(x - unit, y + unit, 3 * unit, unit)
+          ctx.fillRect(x, y + 2 * unit, unit, unit)
+          ctx.fillStyle = '#d4e89a'
+          ctx.fillRect(x, y + unit, unit, unit)
+        }
       } else {
-        // A berry dot: small, dark, and gone quickly.
-        const y = cy + Math.round(10 * progress)
-        ctx.globalAlpha = fade
+        // Berries drop with the same eased travel as the other bursts.
+        const y = cy + Math.round(12 * eased) * unit
         ctx.fillStyle = '#a83e6e'
         ctx.fillRect(cx - unit, y, 2 * unit, 2 * unit)
         ctx.fillStyle = '#d06a96'
         ctx.fillRect(cx - unit, y, unit, unit)
       }
+    }
+    ctx.restore()
+  }
+
+  /** Hand-drawn action read: a tool arc, hand reach, or observation ring at the target. */
+  private drawAction(ctx: CanvasRenderingContext2D, action: RenderAction | null, camX: number, camY: number, time: number): void {
+    if (!action) return
+    const progress = clampNumber((time - action.bornAt) / Math.max(1, action.durationMs), 0, 1)
+    if (progress >= 1) return
+    const punch = Math.sin(progress * Math.PI)
+    const cx = Math.round(this.projectX(action.x, action.y, camX, camY))
+    const cy = Math.round(this.projectY(action.y, camY))
+    const unit = Math.max(1, Math.round(this.spriteScale))
+    ctx.save()
+    ctx.globalAlpha = 1 - progress * 0.55
+    if (isWorkAction(action.kind)) {
+      ctx.fillStyle = action.kind === 'harvest' ? '#8ecf63' : '#f0c26f'
+      const radius = Math.round((5 + 12 * punch) * unit)
+      ctx.fillRect(cx - radius, cy - unit, radius * 2, unit * 2)
+      ctx.fillRect(cx - unit, cy - radius, unit * 2, radius * 2)
+      ctx.fillStyle = '#fff0bd'
+      ctx.fillRect(cx - unit, cy - unit, unit * 2, unit * 2)
+    } else if (action.kind === 'pet') {
+      ctx.fillStyle = '#ff9bb0'
+      ctx.fillRect(cx - 3 * unit, cy - 6 * unit, 2 * unit, 2 * unit)
+      ctx.fillRect(cx + unit, cy - 6 * unit, 2 * unit, 2 * unit)
+      ctx.fillRect(cx - 2 * unit, cy - 4 * unit, 4 * unit, 2 * unit)
+      ctx.fillRect(cx - unit, cy - 2 * unit, 2 * unit, unit)
+    } else if (action.kind === 'read' || action.kind === 'open' || action.kind === 'watch') {
+      ctx.strokeStyle = '#fff1af'
+      ctx.lineWidth = unit
+      ctx.beginPath()
+      ctx.arc(cx, cy, (7 + 10 * punch) * unit, 0, Math.PI * 2)
+      ctx.stroke()
     }
     ctx.restore()
   }

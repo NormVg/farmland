@@ -35,6 +35,8 @@ import { desertSprites } from '~/utils/pixel-sprite-desert'
 import { blossomSprites } from '~/utils/pixel-sprite-blossom'
 import { ruinsSprites } from '~/utils/pixel-sprite-ruins'
 import { mountainSprites } from '~/utils/pixel-sprite-mountains'
+import { castleSprites } from '~/utils/pixel-sprite-castle'
+import { monumentsSprites } from '~/utils/pixel-sprite-monuments'
 
 export const terrainSprites = {
   ...baseTerrainSprites,
@@ -122,6 +124,34 @@ export const propSprites = {
   stoneWall: cozySprites.stoneWall,
   stoneWallVertical: cozySprites.stoneWallVertical,
   stonePost: cozySprites.stonePost,
+
+  // Castle grounds: connectable curtain walls and their landmark structures.
+  castleWallPillar: castleSprites.wallPillar,
+  castleWallH: castleSprites.wallH,
+  castleWallV: castleSprites.wallV,
+  castleWallCornerNW: castleSprites.wallCornerWN,
+  castleWallCornerNE: castleSprites.wallCornerNE,
+  castleWallCornerSE: castleSprites.wallCornerES,
+  castleWallCornerSW: castleSprites.wallCornerSW,
+  castleWallTNES: castleSprites.wallT_NES,
+  castleWallTESW: castleSprites.wallT_ESW,
+  castleWallTSWN: castleSprites.wallT_SWN,
+  castleWallTWNE: castleSprites.wallT_WNE,
+  castleWallCross: castleSprites.wallCross,
+  castleWallEnd: castleSprites.wallEnd,
+  castleWallEndN: castleSprites.wallEndN,
+  castleWallEndE: castleSprites.wallEndE,
+  castleWallEndS: castleSprites.wallEndS,
+  castleWallEndW: castleSprites.wallEndW,
+  gatehouse: castleSprites.gatehouse,
+  tower: castleSprites.tower,
+  keep: castleSprites.keep,
+
+  // Region-scale monuments.
+  dragonDenBig: monumentsSprites.dragonDenBig,
+  volcanoBig: monumentsSprites.volcanoBig,
+  lavaFlow: monumentsSprites.lavaFlow,
+  glacier: monumentsSprites.glacier,
 
   // Street props redrawn at native 32px; these override the legacy lamp/sign.
   lamp: villageSprites.lamp,

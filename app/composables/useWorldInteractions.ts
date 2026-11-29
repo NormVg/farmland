@@ -27,11 +27,35 @@ export interface InteractionTarget {
 /** The response line shown after an interaction. */
 export interface InteractionToast { text: string; at: number }
 
+/** A draw-only target reaction attached to a particle event. */
+export interface InteractionWobble {
+  key: string
+  bornAt: number
+  durationMs: number
+}
+
 /** One short-lived particle burst left behind by an interaction. */
 export interface InteractionEffectEvent {
   x: number
   y: number
   kind: InteractionParticle
+  effect: InteractionSpec['effect']
+  targetKey: string
+  burst: 'normal' | 'large'
+  wobble: InteractionWobble | null
+  bornAt: number
+  durationMs: number
+}
+
+/** A visible, short-lived action rather than a text-only interaction. */
+export type WorldActionKind = InteractionSpec['effect']
+
+export interface WorldAction {
+  kind: WorldActionKind
+  targetKey: string
+  targetType: string
+  x: number
+  y: number
   bornAt: number
   durationMs: number
 }
@@ -50,6 +74,7 @@ export interface WorldInteractions {
   prompt: Readonly<Ref<InteractionTarget | null>>
   toast: Readonly<Ref<InteractionToast | null>>
   effects: Readonly<Ref<readonly InteractionEffectEvent[]>>
+  action: Readonly<Ref<WorldAction | null>>
   sitting: Readonly<Ref<boolean>>
   update: (now: number, playerX: number, playerY: number, catX: number, catY: number) => void
   interact: (now: number) => boolean
@@ -60,6 +85,8 @@ export interface WorldInteractions {
 const SPROUT_REGROW_MS = 25_000
 const EFFECT_DURATION_MS = 1400
 const TOAST_DURATION_MS = 4000
+const ACTION_DURATION_MS = 700
+const WOBBLE_DURATION_MS = 600
 const FALLBACK_RESPONSE = 'You spend a quiet moment there.'
 /** Animals beat scenery on a tie, but never beat the cat. */
 const ANIMAL_TYPES: ReadonlySet<string> = new Set(['cow', 'bull', 'horse', 'goat', 'pig', 'chicken'])
@@ -97,6 +124,7 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
   const prompt = ref<InteractionTarget | null>(null)
   const toast = ref<InteractionToast | null>(null)
   const effects = ref<readonly InteractionEffectEvent[]>([])
+  const action = ref<WorldAction | null>(null)
   const sitting = ref(false)
   const cooldowns = new Map<string, number>()
   const harvestedSprouts = new Map<string, number>()
@@ -157,6 +185,7 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
     const alive = effects.value.filter((event) => now - event.bornAt < event.durationMs)
     if (alive.length !== effects.value.length) effects.value = alive
     if (toast.value && now - toast.value.at >= TOAST_DURATION_MS) toast.value = null
+    if (action.value && now - action.value.bornAt >= action.value.durationMs) action.value = null
   }
 
   function interact(now: number): boolean {
@@ -189,9 +218,27 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
 
     toast.value = { text, at: now }
     effects.value = [...effects.value, {
-      x: target.worldX, y: target.worldY, kind: spec.particle ?? 'sparkle',
-      bornAt: now, durationMs: EFFECT_DURATION_MS
+      x: target.worldX,
+      y: target.worldY,
+      kind: spec.particle ?? 'sparkle',
+      effect: spec.effect,
+      targetKey: target.key,
+      burst: spec.effect === 'pet' ? 'large' : 'normal',
+      wobble: spec.effect === 'shake'
+        ? { key: target.key, bornAt: now, durationMs: WOBBLE_DURATION_MS }
+        : null,
+      bornAt: now,
+      durationMs: EFFECT_DURATION_MS
     }]
+    action.value = {
+      kind: spec.effect,
+      targetKey: target.key,
+      targetType: target.type,
+      x: target.worldX,
+      y: target.worldY,
+      bornAt: now,
+      durationMs: ACTION_DURATION_MS
+    }
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('pw:interact', {
@@ -213,6 +260,7 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
     cooldowns.clear()
     harvestedSprouts.clear()
     effects.value = []
+    action.value = null
     toast.value = null
     prompt.value = null
     sitting.value = false
@@ -222,6 +270,7 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
     prompt: readonly(prompt),
     toast: readonly(toast),
     effects: readonly(effects),
+    action: readonly(action),
     sitting: readonly(sitting),
     update,
     interact,

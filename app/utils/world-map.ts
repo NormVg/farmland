@@ -83,17 +83,24 @@ export const solidObjectTypes: Set<string> = new Set([
   'witchWell',
   'hauntedHouse',
   'castle',
+  'castleWall',
+  'tower',
+  'keep',
   'dragonDen',
+  'dragonDenBig',
   'deadTree',
   'gravestone',
   'crystalCluster',
   'magicMushroom',
   'potionPot',
   'iceCave',
+  'glacier',
   'snowman',
   'snowPine',
   'iceShard',
   'volcanoCone',
+  'volcanoBig',
+  'lavaFlow',
   'fireVent',
   'obsidian',
   'charredTree',
@@ -115,8 +122,8 @@ export const solidObjectTypes: Set<string> = new Set([
   'gemVein'
 ])
 
-/** Walkable ground: grass, path, sand, flowers, tall grass, tilled soil, crops, and the deck structures over the water — bridges ('B'), dams ('D'), and the arch bridge ('A'). */
-const walkableGroundChars = new Set(['.', '-', 's', 'f', 't', 'd', 'c', 'w', 'n', 'B', 'D', 'A'])
+/** Walkable ground: former cliff cells ('C') are now dense, traversable ridge cover rather than arbitrary invisible walls. */
+const walkableGroundChars = new Set(['.', '-', 's', 'f', 't', 'd', 'c', 'w', 'n', 'C', 'B', 'D', 'A'])
 
 /** True when the ground character can be walked on. Water and cliffs are not walkable. */
 export function isWalkableTile(tile: string): boolean {

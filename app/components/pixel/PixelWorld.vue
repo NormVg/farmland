@@ -843,7 +843,9 @@ function tick(now: number): void {
     renderState.player.frame = player.frame
     renderState.player.moving = player.moving
     renderState.player.sitting = interactions.sitting.value
+    renderState.player.actionPose = interactions.action.value !== null
     renderState.effects = interactions.effects.value
+    renderState.action = interactions.action.value
     renderState.camera.x = camera.x
     renderState.camera.y = camera.y
     renderState.activeLandmarkId = activeLandmarkId

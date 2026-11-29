@@ -154,12 +154,13 @@ test('the six new regions carry their signature ground and props', () => {
   assert.equal(walkableGround.has('v'), false, 'lava is never walkable ground')
 
   const footprints = [
-    ['castle', 85, 15, 5, 4],
+    ['keep', 86, 16, 3, 4],
+    ['gatehouse', 87, 22, 2, 3],
     ['witchHouse', 66, 17, 3, 3],
     ['hauntedHouse', 79, 20, 3, 3],
-    ['dragonDen', 74, 15, 2, 2],
-    ['iceCave', 73, 2, 2, 2],
-    ['volcanoCone', 90, 1, 3, 3],
+    ['dragonDenBig', 92, 26, 4, 3],
+    ['glacier', 74, 1, 4, 3],
+    ['volcanoBig', 90, 1, 6, 5],
     ['teaHouse', 44, 47, 3, 3],
     ['brokenTemple', 78, 46, 4, 4]
   ]
@@ -171,6 +172,11 @@ test('the six new regions carry their signature ground and props', () => {
     assert.equal(prop?.width, width, `${type} should be ${width} tiles wide`)
     assert.equal(prop?.height, height, `${type} should be ${height} tiles tall`)
   }
+
+  // The castle grounds are a wall ring with corner towers, not one sprite.
+  assert.equal(objectsOf('castleWall').length >= 28, true, 'the castle grounds keep a full wall ring')
+  assert.equal(objectsOf('tower').length, 4, 'the castle grounds keep four corner towers')
+  assert.equal(objectsOf('lavaFlow').length >= 2, true, 'the volcano runs its flows downhill')
 
   const crocodiles = objectsOf('crocodile')
   assert.equal(crocodiles.length >= 3, true, 'the swamp river keeps at least three crocodiles')

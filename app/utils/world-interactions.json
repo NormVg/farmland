@@ -429,6 +429,41 @@
     "particle": "sparkle",
     "response": "The old banner still snaps in the wind."
   },
+  "castleWall": {
+    "verb": "Lean",
+    "label": "Walk the castle walls",
+    "effect": "lean",
+    "cooldownMs": 700,
+    "sound": "interact",
+    "response": "You walk the walls with one hand on the warm stone, the courtyard spread out below."
+  },
+  "tower": {
+    "verb": "Watch",
+    "label": "Watch from the tower",
+    "effect": "watch",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The tower keeps a quiet watch over the courtyard and the road beyond."
+  },
+  "gatehouse": {
+    "verb": "Open",
+    "label": "Open the gatehouse",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The gatehouse arch stands open, inviting you into the courtyard."
+  },
+  "keep": {
+    "verb": "Open",
+    "label": "Explore the keep",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You explore the keep, where cool stone halls lead up toward the banners."
+  },
   "dragonDen": {
     "verb": "Peer",
     "label": "Peer into the dragon den",
@@ -507,6 +542,15 @@
     "particle": "sparkle",
     "response": "You keep a respectful distance."
   },
+  "dragonDenBig": {
+    "verb": "Watch",
+    "label": "Watch the dragon den",
+    "effect": "watch",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You keep a very respectful distance as something shifts in the dark."
+  },
   "iceCave": {
     "verb": "Explore",
     "label": "Explore the ice cave",
@@ -515,6 +559,15 @@
     "sound": "interact",
     "particle": "sparkle",
     "response": "Your breath fogs inside."
+  },
+  "glacier": {
+    "verb": "Open",
+    "label": "Step into the ice",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You step into the ice, where the frozen falls ring softly in the blue dark."
   },
   "snowman": {
     "verb": "Pat",
@@ -560,6 +613,24 @@
     "sound": "interact",
     "particle": "sparkle",
     "response": "The crater glows like a hearth."
+  },
+  "volcanoBig": {
+    "verb": "Watch",
+    "label": "Watch the volcano",
+    "effect": "watch",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The crater breathes embers, and bright rivulets trace the mountainside."
+  },
+  "lavaFlow": {
+    "verb": "Watch",
+    "label": "Watch the lava flow",
+    "effect": "watch",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A slow ribbon of fire folds over itself, glowing at the edges."
   },
   "fireVent": {
     "verb": "Warm",

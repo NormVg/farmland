@@ -20,8 +20,8 @@
     "..............ft.AA...........ttttt...........CCC...f-ff..ffCC..nnnnnn~nnnnnnnnn................",
     "..............ttt~~~.t........ttttt..........tCC....f-ff..ffCC..nnnnnn~nnnnnnnnn................",
     "..................t~~~..ffff......ffffft.t....CC....-fff..ffCC..CCCCCC~CCCCCCCCCCCCCCCCCCCCCCCCC",
-    "..................ttf~~~ffff......fffff.t.....CC....--....ft....CCCCCC~CCCCCCCCCCCCCCCCCCCCCCCCC",
-    "..................tt...~~~ff......ffffffff...........-..........CCCCCC~CCCCCCCCCCCCCCCCCCCCCCCCC",
+    "..................ttf~~~ffff......fffff.t.....CC....--....ft....CCCCCC~tttttttCCCCCCCCCCCCCCCCCC",
+    "..................tt...~~~ff......ffffffff...........-..........CCCCCC~..............CCCCCCCCCCC",
     "......................ttf~~~...........fff....fff....-.t.t.t.....tttff~.ttffttffttttffffffttt...",
     ".tt.ft..t..tt.f.......tt..~~~f....ff...fff....fff....-f.........------~tttffttt.tttffffff.ttt...",
     ".ft..t..tt.ft..-------------BB----ff..........fftt...-f.........--...-~.........................",
@@ -1997,14 +1997,6 @@
       "y": 32
     },
     {
-      "type": "iceCave",
-      "x": 73,
-      "y": 2,
-      "width": 2,
-      "height": 2,
-      "message": "The ice cave hums softly, keeping a warm secret deep inside."
-    },
-    {
       "type": "snowman",
       "x": 68,
       "y": 8,
@@ -2083,14 +2075,6 @@
       "width": 1,
       "height": 1,
       "message": "The ice shard chimes softly when the wind passes by."
-    },
-    {
-      "type": "volcanoCone",
-      "x": 90,
-      "y": 1,
-      "width": 3,
-      "height": 3,
-      "message": "The little volcano hums a warm lullaby while embers drift up like sleepy fireflies."
     },
     {
       "type": "fireVent",
@@ -2213,22 +2197,6 @@
       "message": "The old house creaks even when the wind is still, and one candle burns in the attic window."
     },
     {
-      "type": "castle",
-      "x": 85,
-      "y": 15,
-      "width": 5,
-      "height": 4,
-      "message": "The castle towers hold the last warm light of the day, and the gate stands open for wanderers."
-    },
-    {
-      "type": "dragonDen",
-      "x": 74,
-      "y": 15,
-      "width": 2,
-      "height": 2,
-      "message": "A warm, leathery smell drifts from the den, and the stones are smooth from years of dragon naps."
-    },
-    {
       "type": "magicMushroom",
       "x": 65,
       "y": 15,
@@ -2342,35 +2310,11 @@
     },
     {
       "type": "gravestone",
-      "x": 82,
-      "y": 20,
-      "width": 1,
-      "height": 1,
-      "message": "This grave is covered in soft moss, and the letters have faded into a gentle hum."
-    },
-    {
-      "type": "gravestone",
-      "x": 82,
-      "y": 22,
-      "width": 1,
-      "height": 1,
-      "message": "A little lantern burns here, though no one remembers who lit it."
-    },
-    {
-      "type": "gravestone",
       "x": 80,
       "y": 23,
       "width": 1,
       "height": 1,
       "message": "The stone leans slightly, as if listening to the river."
-    },
-    {
-      "type": "deadTree",
-      "x": 83,
-      "y": 21,
-      "width": 1,
-      "height": 1,
-      "message": "The tree leans over the water, and its reflection looks almost alive."
     },
     {
       "type": "deadTree",
@@ -2422,14 +2366,6 @@
     },
     {
       "type": "bat",
-      "x": 83,
-      "y": 23,
-      "width": 1,
-      "height": 1,
-      "message": "A bat flits between the eaves, carrying a tiny berry home."
-    },
-    {
-      "type": "bat",
       "x": 81,
       "y": 19,
       "width": 1,
@@ -2438,8 +2374,8 @@
     },
     {
       "type": "dragon",
-      "x": 75,
-      "y": 16,
+      "x": 91,
+      "y": 25,
       "width": 1,
       "height": 1,
       "message": "A young dragon curls by the den, its scales warm as a hearthstone."
@@ -3187,6 +3123,340 @@
       "width": 1,
       "height": 1,
       "message": "A path lamp glows softly at the bend, guiding boots back toward the mouth."
+    },
+    {
+      "type": "castleWall",
+      "x": 83,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 84,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 85,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 86,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 87,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 88,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 89,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 90,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 91,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 92,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 83,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 84,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 85,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 86,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 89,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 90,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 91,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 92,
+      "y": 24,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 82,
+      "y": 17,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 93,
+      "y": 17,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 82,
+      "y": 18,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 93,
+      "y": 18,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 82,
+      "y": 19,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 93,
+      "y": 19,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 82,
+      "y": 20,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 93,
+      "y": 20,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 82,
+      "y": 21,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 93,
+      "y": 21,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 82,
+      "y": 22,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "castleWall",
+      "x": 93,
+      "y": 22,
+      "width": 1,
+      "height": 1,
+      "message": "Grey castle walls, mossy at the base, run on and on until a tower breaks the line."
+    },
+    {
+      "type": "tower",
+      "x": 82,
+      "y": 15,
+      "width": 1,
+      "height": 2,
+      "message": "A round watchtower; from the battlements the whole witchwood lies below."
+    },
+    {
+      "type": "tower",
+      "x": 93,
+      "y": 15,
+      "width": 1,
+      "height": 2,
+      "message": "A round watchtower; from the battlements the whole witchwood lies below."
+    },
+    {
+      "type": "tower",
+      "x": 82,
+      "y": 23,
+      "width": 1,
+      "height": 2,
+      "message": "A round watchtower; from the battlements the whole witchwood lies below."
+    },
+    {
+      "type": "tower",
+      "x": 93,
+      "y": 23,
+      "width": 1,
+      "height": 2,
+      "message": "A round watchtower; from the battlements the whole witchwood lies below."
+    },
+    {
+      "type": "gatehouse",
+      "x": 87,
+      "y": 22,
+      "width": 2,
+      "height": 3,
+      "message": "The gatehouse arch stands open, its portcullis long since raised."
+    },
+    {
+      "type": "keep",
+      "x": 86,
+      "y": 16,
+      "width": 3,
+      "height": 4,
+      "message": "The keep is the tallest thing in the wood, its red flag the only warm color."
+    },
+    {
+      "type": "dragonDenBig",
+      "x": 92,
+      "y": 26,
+      "width": 4,
+      "height": 3,
+      "message": "The great den breathes warm air, and the scorch around the mouth is fresh."
+    },
+    {
+      "type": "volcanoBig",
+      "x": 90,
+      "y": 1,
+      "width": 6,
+      "height": 5,
+      "message": "The mountain rumbles underfoot, its crater glowing like a hearth."
+    },
+    {
+      "type": "lavaFlow",
+      "x": 92,
+      "y": 6,
+      "width": 1,
+      "height": 1,
+      "message": "A rivulet of lava picks its way downhill, unhurried."
+    },
+    {
+      "type": "lavaFlow",
+      "x": 93,
+      "y": 6,
+      "width": 1,
+      "height": 1,
+      "message": "A rivulet of lava picks its way downhill, unhurried."
+    },
+    {
+      "type": "glacier",
+      "x": 74,
+      "y": 1,
+      "width": 4,
+      "height": 3,
+      "message": "The glacier walls are blue-white and older than the village."
+    },
+    {
+      "type": "bat",
+      "x": 76,
+      "y": 25,
+      "message": "A bat tumbles out of the haunted house eaves and folds back into the dusk."
     }
   ],
   "landmarks": [
@@ -3294,14 +3564,14 @@
     },
     {
       "id": "castle",
-      "x": 87,
-      "y": 19,
+      "x": 86,
+      "y": 21,
       "label": "The Old Castle"
     },
     {
       "id": "dragonDen",
-      "x": 75,
-      "y": 17,
+      "x": 91,
+      "y": 26,
       "label": "The Dragon's Den"
     },
     {
