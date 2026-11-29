@@ -3318,10 +3318,7 @@ export class WorldRenderer {
     if (direction === 'right') {
       // Side art faces left. Mirror rightward frames at raster time so the
       // authored frame lists remain shared and unchanged.
-      const mirrored: RasterSprite = {
-        ...sprite,
-        frames: sprite.frames.map(mirrorFrame)
-      }
+      const mirrored: RasterSprite = mirrorSprite(sprite)
       this.playerCache.set(cacheKey, mirrored)
       return mirrored
     }
