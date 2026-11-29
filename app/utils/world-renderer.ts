@@ -1680,26 +1680,33 @@ function buildDamSpillFrames(size: number, half: 0 | 1): RasterSprite {
 }
 
 /**
- * The stone arch bridge: the deck rises to an apex at the seam between the
- * two tiles and falls to stone abutments at the outer ends. Frame 0 is the
- * west half, frame 1 the east half; the seam carries no outline, so the
- * pair reads as one arc. Water and a soft shadow show beneath the deck.
+ * The stone arch bridge: one complete span across a whole run of arch
+ * tiles. The deck rises to a single apex at the center of the crossing
+ * and falls to stone abutments on both banks, whatever the run's width;
+ * no tile seam ever breaks the arc. Water and a soft shadow show
+ * beneath the deck. Frame i is the i-th tile's slice of the span, so
+ * the run composes left to right into one whole bridge.
  */
-function buildArchFrames(size: number): RasterSprite {
-  return spriteOf([buildArchHalf(size, 0), buildArchHalf(size, 1)])
+function buildArchSpanFrames(size: number, width: number): RasterSprite {
+  const tiles: RasterFrame[] = []
+  for (let index = 0; index < width; index++) {
+    tiles.push(buildArchSpanTile(size, width, index))
+  }
+  return spriteOf(tiles)
 }
 
-/** Native-pixel deck top for one arch half at a local x. */
-function archDeckTop(size: number, half: 0 | 1, localX: number): number {
+/** Native-pixel deck top for a span `width` tiles wide, at span-local x. */
+function archSpanDeckTop(size: number, width: number, gx: number): number {
   const apexY = Math.max(6, Math.round(size * 0.28))
   const rise = Math.max(6, Math.round(size * 0.4))
-  const d = half === 0 ? size - 1 - localX : localX
-  const t = d / Math.max(1, size - 1)
+  const span = width * size
+  const mid = (span - 1) / 2
+  const t = Math.min(1, Math.abs(gx - mid) / Math.max(1, mid))
   return apexY + Math.round(rise * t * t)
 }
 
-/** One half of the arch bridge; `half` 0 is west, 1 is east. */
-function buildArchHalf(size: number, half: 0 | 1): RasterFrame {
+/** One tile's slice of the span; `index` 0 is the west bank tile. */
+function buildArchSpanTile(size: number, width: number, index: number): RasterFrame {
   const rows = emptyRows(size, size)
   const palette = {
     o: OUTLINE_COLOR,
@@ -1718,16 +1725,16 @@ function buildArchHalf(size: number, half: 0 | 1): RasterFrame {
     H: 'rgba(20, 30, 40, 0.12)'
   }
   const plot = (gx: number, y: number, tone: string): void => {
-    const x = gx - half * size
+    const x = gx - index * size
     if (x < 0 || x >= size || y < 0 || y >= size) return
     rows[y][x] = tone
   }
-  const deckTop = (gx: number): number => archDeckTop(size, half, gx - half * size)
+  const deckTop = (gx: number): number => archSpanDeckTop(size, width, gx)
+  const spanW = width * size
 
-  // Deck band: a lit stone top, body, worn path, shade, then a soft shadow.
-  for (let gx = 0; gx < size * 2; gx++) {
-    const localX = gx - half * size
-    if (localX < 0 || localX >= size) continue
+  // Deck band: a lit stone top, body, worn path, shade, then a soft
+  // shadow, continuous across the whole span.
+  for (let gx = 0; gx < spanW; gx++) {
     const top = deckTop(gx)
     plot(gx, top - 1, 'o')
     plot(gx, top, 's')
@@ -1740,30 +1747,31 @@ function buildArchHalf(size: number, half: 0 | 1): RasterFrame {
     plot(gx, top + 7, 'H')
   }
 
-  // Stone abutments at the outer ends, from the deck down to the water.
+  // Stone abutments on both banks only, from the deck down to the water.
   const abutW = Math.max(4, Math.round(size * 0.16))
-  for (let dx = 0; dx < abutW; dx++) {
-    const gx = half === 0 ? dx : size * 2 - abutW + dx
-    const top = deckTop(gx)
-    for (let y = top; y < size; y++) {
-      const tone = y === top ? 's' : (y - top) % 5 === 0 ? 't' : dx === 0 ? 's' : dx === abutW - 1 ? 't' : 'S'
-      plot(gx, y, tone)
+  for (const start of [0, spanW - abutW]) {
+    for (let dx = 0; dx < abutW; dx++) {
+      const gx = start + dx
+      const top = deckTop(gx)
+      for (let y = top; y < size; y++) {
+        const tone = y === top ? 's' : (y - top) % 5 === 0 ? 't' : dx === 0 ? 's' : dx === abutW - 1 ? 't' : 'S'
+        plot(gx, y, tone)
+      }
     }
   }
-  // Abutment outline: outer edge and bottom.
-  const outerX = half === 0 ? 0 : size * 2 - 1
-  for (let y = deckTop(outerX); y < size; y++) plot(outerX, y, 'o')
-  for (let gx = 0; gx < size * 2; gx++) {
-    const localX = gx - half * size
-    if (localX < 0 || localX >= size) continue
-    if (half === 0 ? localX < abutW : localX >= size - abutW) plot(gx, size - 1, 'o')
+  // Abutment outline: the outer edge of each bank and the bottom of the
+  // end tiles; nothing between, so the span reads unbroken.
+  for (const outerX of [0, spanW - 1]) {
+    for (let y = deckTop(outerX); y < size; y++) plot(outerX, y, 'o')
   }
+  for (let gx = 0; gx < abutW; gx++) plot(gx, size - 1, 'o')
+  for (let gx = spanW - abutW; gx < spanW; gx++) plot(gx, size - 1, 'o')
 
   // Posts and rope along the north and south deck edges, following the arc.
   const postW = Math.max(2, Math.round(size / 12))
   const spacing = Math.max(6, Math.round(size / 4))
   const postXs: number[] = []
-  for (let gx = Math.round(size * 0.19); gx + postW <= size * 2 - Math.round(size * 0.06); gx += spacing) {
+  for (let gx = Math.round(size * 0.19); gx + postW <= spanW - Math.round(size * 0.06); gx += spacing) {
     postXs.push(gx)
   }
   for (let i = 0; i < postXs.length - 1; i++) {
@@ -2638,9 +2646,17 @@ export class WorldRenderer {
               ctx.drawImage(spillCanvas, sx, sy - rise + layout.crestEdge * this.spriteScale)
             }
           } else if (char === ARCH_CHAR) {
-            const arch = this.overlaySprite('arch', () => buildArchFrames(this.nativeTile()))
-            const half = this.groundChar(tx - 1, ty) === ARCH_CHAR ? 1 : 0
-            const archCanvas = this.frameCanvas('overlay', 'arch', arch, half)
+            // One complete span per run: measure the whole crossing this
+            // tile belongs to, then draw this tile's slice of a single
+            // arch with abutments on both banks.
+            let runStart = tx
+            while (runStart > 0 && this.groundChar(runStart - 1, ty) === ARCH_CHAR) runStart--
+            let runEnd = tx
+            while (runEnd + 1 < this.worldWidth && this.groundChar(runEnd + 1, ty) === ARCH_CHAR) runEnd++
+            const width = runEnd - runStart + 1
+            const key = `archSpan:${width}`
+            const arch = this.overlaySprite(key, () => buildArchSpanFrames(this.nativeTile(), width))
+            const archCanvas = this.frameCanvas('overlay', key, arch, tx - runStart)
             if (archCanvas) ctx.drawImage(archCanvas, sx, sy)
           } else {
             // The open sea gets its own lazy swell: wide arcs and sparse
@@ -3821,8 +3837,12 @@ export class WorldRenderer {
     const native = this.nativeTile()
     const localX = clampNumber(worldX - tx * ts, 0, ts - 1)
     const nx = Math.round((localX / ts) * (native - 1))
-    const half = this.groundChar(tx - 1, ty) === ARCH_CHAR ? 1 : 0
-    const deckTopWorld = archDeckTop(native, half, nx) * this.spriteScale
+    let runStart = tx
+    while (runStart > 0 && this.groundChar(runStart - 1, ty) === ARCH_CHAR) runStart--
+    let runEnd = tx
+    while (runEnd + 1 < this.worldWidth && this.groundChar(runEnd + 1, ty) === ARCH_CHAR) runEnd++
+    const gx = (tx - runStart) * native + nx
+    const deckTopWorld = archSpanDeckTop(native, runEnd - runStart + 1, gx) * this.spriteScale
     return deckTopWorld - (worldY - ty * ts)
   }
 
