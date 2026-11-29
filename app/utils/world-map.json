@@ -63,7 +63,7 @@
     "XXXrrrrrrrrrrrrrrrrrXXXXCrrr~~rrrrrrrrtttttrrrrr.r.....................~~-......-.........................f..........f................................~.~~~~~...~~~~~...~~~~~...~~~~~...~~~~~..~n.nniiiiiiii~iinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
     "XXXrrrrrrrrrrrrrrrrrXXXXCrrrr~rrrrrrrrrrtrrrCXX.........................~-......-.......................ff.........f............tt.....t..............~........................................~n.nniiiiiiii~iinniinnnnnnnnnnnnninnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
     "XXXrrrrrrrrrrrrrrrrrXXXXCrrrr~~rrrrrrrrrrrrrCXXr..............----------B--------.......................f..............t.tt...........................~........................................~~~~~~~~~~~~~~iinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
-    "XXXrXXXXXCrrrrrrrrrrrr.rrrrrrr~rrrrrrrrrrrrrCXX...............-...~~~~~~~~~~~~..................................................................ttt..~~.........---------......................~~nnniiiXiiiXiiinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
+    "XXXrXXXXXCrrrrrrrrrrrr.rrrrrrr~rrrrrrrrrrrrrCXX...............-...~~~~~~~~~~~~..................................................................ttt..BB.........---------......................BBnnniiiXiiiXiiinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
     "XXXrXXXXXCrrrrrrrr.........rrr~rrrrrrrrrrrrrCXXrr.............-..~~~~~~~~~~~~~~......................t.................t.t.....................t.t...~~.........-.............................nn.nnniiiXiiiXiiinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
     "XXXrXXXXXCrrrrrrr...........rr~~rrrrrrrrrrrrCXX.r.....f...f...-s~~~~~~~~~~~~~~~~s...f............................ff...............~~~~~...~~~~~...~~~~~........f-..............................n.nnniiiXiiiXiiinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
     "XXXrXXXXXCrrrrrr.............rr~rrrrrrrrrrrrrr.r.....ffffffff.-s~~~~~~~~~~~~~~~~s.fffff.............tt..........f.................~...~~~~~...~~~~~.....t.t..ff.-..............t.t..............nnnniiiXiiiXiiinnnnnnninnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
@@ -79,7 +79,7 @@
     "XXXrrrrrrr.....rrrrrrrrrrrrrrrrrrr~~rrrrrr........tttt---.---.---f---.---.---.---.---.---f---....................t......~~~~~~~~~~..............-.............................................nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXX",
     "XXCrrrrrr.......rrrrrrCCrrrrrrrrrrr~rrrrr........ttt---t....---fffff---.....---.....---fffff---......f.........t.....sss....~.....-----.....gggg-gggg............................................nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnninnnnnnnnnnnnnnnnXX",
     "XXCrrrrrr.......rrrrrrrrrrrrrrrrrrr~~rrrrr........---tt.........fffff.....fffff.......fffff...--.................t.t........~.........-.....ggggggggg.....................t.f..........f.f....nnnnnnnnninnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnninninnnnnnnnnnnnnnnnXX",
-    "XXCrrrrr.........rCCrrrrrrrrrrrrrrrr~rrrrrt..ggg---.t.............f......fffffff........f......-...........................~~.........-------gggggggg...........ff............f..................nnninninnnnnnnnnnnnnnnnnnnnnnnnnnnnnnninnnnnnnnnnnnnnnnnnnnnnXX",
+    "XXCrrrrr.........rCCrrrrrrrrrrrrrrrr~rrrrrt..ggg---.t.............f......fffffff........f......-...........................BB.........-------gggggggg...........ff............f..................nnninninnnnnnnnnnnnnnnnnnnnnnnnnnnnnnninnnnnnnnnnnnnnnnnnnnnnXX",
     "XXCrrrrrr.......rrrrrrrrrrrrrrrrrrrr~~rrrttgggrr..........................fffff...................................t........~................ggggggggg...........f.......tt...f.................n.nnninnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnninnnnnnnnnnnnnnnnnnnnnnnXX",
     "XXCrrrrrr.......rrrrrrrrrrrrrrrrrrrrr~rrttggtrr.............................f.......................................t......~................gggggggg-----........f......t....f................nnn.nnnninnngnnnnnnnnnnnnnnnnnnngnnnnnninnninnnnnnnnnnnngnnnnnnnXX",
     "XXCrrrrrrr.....rrrrrrrrrrrrrrrrrrrrrr~~rrtgtrr......................................................f..t..t..........f.....~~...............gggg-ggg-----------................................nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnngnnnnnggnnnnnnnnXX",
@@ -97,7 +97,7 @@
     "XXXrrrrrrrrr.ttt.....rrrggrrrrrrrrrrr~rrrrggrrr.r...........fffff..........................................................~~...........tt....-..f.f..........-.............................f..C........pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXXrrrrrrrrrCCt.....rrrrgrrrrrrrrrrr~~rrrrgrrr.r........t..fffffff............t...........f.................................~.................-....f..........---------.......................C..C......pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXXrrrrrrrrrrrrr.rrrrrrrgrrrrrrrrrrr~r.rrrggrrr.r.....ttttt.fffff...........ttttt.......fffff...............................~.....t...........-...........t...........-.................t.t...f..C......pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
-    "XXCrrrrrrrrrrrrrrrrrrrrrgrrrCCrrrrr~~.....rgCCr.rr...ttttttt..f...CC.......ttttttt.....fffffff.............................~~..t.tt...........-...f....ttt............-...................t.f.CC.C......pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
+    "XXCrrrrrrrrrrrrrrrrrrrrrgrrrCCrrrrr~~.....rgCCr.rr...ttttttt..f...CC.......ttttttt.....fffffff.............................BB..t.tt...........-...f....ttt............-...................t.f.CC.C......pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXCrrrrrrrrrrrrrrrrrrrrrgrrrrrrrrr.~......ggrr.rr.....ttttt.................ttttt.......fffff..............................~..........f.......-...........t...........-..........................C......pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXCrrrrrrrrrrrrrrrrrrrrrgrrrrrrrrr~~......grrrr.r.......t.....................t...........f..........ff....................~..................-.t.....................-------------------tt...C..C......pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXCrrrrrrrrrrrrrrrrrrrrrggrrrrrrrr~.......ggrrr.rr.........................................................................~~........f........-...............................-.........-.....CC.C......pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
@@ -123,8 +123,8 @@
     "XXCrrrrrrrrrrrrrrrrrrrrr~ttttrtttttCXXXXrrrrrrr.............................................................................~..................................................................C.C-----.pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXCrrrrrrrrrrrrrrrrttttt~tttttrttttCXXXXrrrrrrr.r..........................................................................t~~~~~..f~~~~~...~~~~~.....f....t.t........f.............ttt.......C.......-.pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXXrrrrrrrrrrrrrrttttttt~tttttttrrtrrrrrrrrrrrrr.r..................................................................t.t.........~~~~~...~~~~~t..~............................t.................C.C....-.pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
-    "XXXrrrrrrrrrrrrrtttttttt~ttttttttrrrrrrrrrrrrrrr....................................................................tt......................t...~............................t................C.CC....-.pppppppppppppppppppppppp-ppppppppppppppppppppppppCCCCXXX",
-    "XXXrrrrrrrrrrrrrrttttttt~tttttttrrrrrrrrrrrrrrrrr..................................................................t............................~...............................................CC....-----...-----...-----...gggggggg...................CCCCXXX",
+    "XXXrrrrrrrrrrrrrtttttttt~ttttttttrrrrrrrrrrrrrrr....................................................................tt......................t...B............................t................C.CC....-.pppppppppppppppppppppppp-ppppppppppppppppppppppppCCCCXXX",
+    "XXXrrrrrrrrrrrrrrttttttt~tttttttrrrrrrrrrrrrrrrrr..................................................................t............................B...............................................CC....-----...-----...-----...gggggggg...................CCCCXXX",
     "XXXrrrrrjrrfrrrjrrjttttt~ttttjrrrrrjrrrrrrrrrrrjrrj...j..j.j.t.t..jj...tjjj..j......jt...jfj...j................t............................t..~............................st...........s....ssC..s.....-----s..-----..s----gsggsggs....s.s.s..........sCsCXXX",
     "XXXrrrrrjjjrfrjrrjjrrjjr~rjjjrjjjrrjjrjrjjrjrrrj.rjjjjj...jj.jj..j.jj...j.j...........jj..f..jjj...............ttt.............................s~............................sss..........s...ssCsssCssCCCssCCsssCsCsCssCCCs.s.ssssss.s.CCCsCCCsCCCssCssCCCsCXXX",
     "XXXXXrrjrrjjfrrrjjjjjrjr~rjrrjrjrrrrrrrrjjrjjjr..fjjj.jjj..jj...j.....j..jjj...j~......jjff..jjj.............t..tt..............-...............~..............................s.........s...ssCsssCCsssCCCsssCCssCCCsCCCssCss.s...sss..CsssCCCsCsssCCsssCsCCsss",
@@ -133,17 +133,17 @@
     "XXXXXttttjjtjfttjjjjjjjjj~jjjjfffjjjjfffjjjfjjjjjffjtjjjjjjjjttjjttjjjjtjjjjjjjj~jjjjtjjjjjjjj..............tttttt..............-..............s~s...........................sss.........sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXjjtttjtttjfjjjjjjjjjjjj~jjjtffffjjfffffjjffjjjtttjjjtjjjjjjjtjtttjjjjjjjjjjmmm~jjjjttjjjjjjj..j...ffff.f..t..t.tt.............-...f....f.....s~s...........................sss.........sssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
     "XXCjttfjjjjjjtjjjjjjjjjjj~jtjtfffjjjjfffjfffffjjjtjtjtjjjjjjjjjtttjjjjjjjjjjmmmm~mjjjtjjjjjjjj..j...f...ff......................-...f.fff.f....s~s...........................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
-    "XCCftftfttjjjjjjjjjjjjjjj~~~~~~~~~~~~~~~~~~~~~jjttjjtjjjjjjjjjjjtjjjjjjjjjmmmjjm~mmjjjjjjjjjjjjj....ff.ffff.....................-...f.ff.ff....s~s...........................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
-    "XXffftftjjjjjjjjjjjjjjjjjjjttjtjjjjjjjjjjjjfj~~~~~~~~~~~~~~~~~~jjjjjjjjjjjmmmmmm~mjjjjjjjjjjjjj.j...ffff..f.....................-...f.ff..f....s~s...........................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
+    "XCCftftfttjjjjjjjjjjjjjjj~~~~~~~~~~~B~~~~~~~~~jjttjjtjjjjjjjjjjjtjjjjjjjjjmmmjjm~mmjjjjjjjjjjjjj....ff.ffff.....................-...f.ff.ff....s~s...........................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
+    "XXffftftjjjjjjjjjjjjjjjjjjjttjtjjjjjjjjjjjjfj~~~~~~~~~B~~~~~~~~jjjjjjjjjjjmmmmmm~mjjjjjjjjjjjjj.j...ffff..f.....................-...f.ff..f....s~s...........................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
     "XXjfjjjjjjjjjjjjjjjjjjjjjjjtjttjjjjjjjjjjjjjjjjjjttjjjjjjjjjtj~~~~~~~~~~~~~~~~~~~mmmjjjjjjjjjjjj....f...ff......................-......fff.....s~s..................gggggggggsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
     "XXjCjjjjjjjjjjjjjjjjjjjjjjjttjjtjjjjjjjjjjjjjjjjjjjjjjjjjttjjjjjjjjjjjjjjjmmmm~~~mmjjjjjjjjjjj..................................-..............s~s..............ssssgggggggggsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
     "XXCtjtjjtjjjjjjjjjjjjjtttjjjjtjjjjjjjjjjjjjjjjjjjjjjjjjjjjtjjjjjjjjjjjjjjjjmmmt~~jmjjjjjjjjjjjjjjj..............................-..............s~s.............ss.ssgggggggggsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
     "XXCjtjjttjjjttjjjjjjjjjtjjjjjjjjjjjjjjjjffjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjmmtj~~tjjjjjjjjjjjjj.jj..............................-..............s~s............ss.sssgggggggggsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
-    "XXjtjjjjtttttttjjjjjjjjjjjjjjjjjjjjjjjffffjjjjjjjjjjjjjjjttttjjjjjjjjjjjjjjjtttt~tttjjjjjjjjjj.j.j..............f..ff...........-..............s~sttt..tt......sssssgggggggggsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
+    "XXjtjjjjtttttttjjjjjjjjjjjjjjjjjjjjjjjffffjjjjjjjjjjjjjjjttttjjjjjjjjjjjjjjjttttBtttjjjjjjjjjj.j.j..............f..ff...........-..............sBsttt..tt......sssssgggggggggsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssrrrrrrrrrsssssssssss",
     "XXjjtjjtjjjjttjjjjjjjjjjjjjjjjjjjjjjjjjjjfjjjjjjjjjjjjjjttttjjjjjjjjjjjjjjjttttt~jtjjjjjjjjjjjj...............fff..f............-..............s~sttt.tt........s.ssgggggggggsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXjjtjtjtjjjtjjjjjjjjjjjjjjjjjjjjjjtjjjjjjjjjjjjjjjjjjjtjttjttjjjjjjjjjjjjjjjjjt~jtjjjjjjjjjjj.jj..............ff.f.............-..............s~s.t.t..t.....ssssssgggggggggsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XCCjjjtjjjjjjjjjjjjjjjjjjjjjjjjjjttjtjjjjjjjjjjjjjjjjjjjtttttjjjjjjjjjjjjjjjjjjj~jjjjjjjjjjjjjj...............f.fffff...........-..............s~sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
-    "XXCCjjjjjjjjjjjjjjjjjjjjjjjjjjjjjtjjjjjjjjjjjjjjjjjjjjjjttttjjjjjjjjjjjjjjjjjjjj~jjjjjjjjjjjjjj....t..ttt.....ffff.f........--------------------~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ssssssssssssssssssssssssssssssssssssssssssssssssss",
+    "XXCCjjjjjjjjjjjjjjjjjjjjjjjjjjjjjtjjjjjjjjjjjjjjjjjjjjjjttttjjjjjjjjjjjjjjjjjjjj~jjjjjjjjjjjjjj....t..ttt.....ffff.f........--------------------~~~~~~~~~~~~~~~~B~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXjjjjtjjjjjjjjjjjjjjjjjjjjjjjjjttjttjjjjjjjjjjjjjjjjjjjjttjjjjjjjjjjjjjjjjjjjjj~jjjjjjjjjjjjjjj....t..tt...................-..................s~sssssssssssssssssssssssssssssssssssssssssssssss~~~~~~~~~~~~~~ssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjtjjtjjjjjjjjjjjjjjjjjjjtjjjjjjjmmjjjjjjjjjjjjj~jjjjjjjjjjjjjj...tt.tt.t...................-..................s~s.tttttt.......s.ssssssssssssssssssssssssssssss~~~~~~~~~~~~~~ssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXjjjjtjtjjjjjjjjjjjtjjjjjjjjjjjjtjtttjjjjjjjjjtjjjjjjjttjttjjjjmmmmmjjjjjjjjjjj~jjjmmjjjjjjjjjj..tt.tttt...................-..................s~s..............ssssssssssssssssssssssssssssssss~~~~~~~~~~~~~~ssssssssssssssssssssssssssssssssssssssssssssssssss",
@@ -159,7 +159,7 @@
     "XXjjjjjjjjjjjtttjjjjffggggggggggggggggggggjjjjjjjjjjjjjjjjjjjjjjjjjttjjjjjjjjjjj~jjjjjjjjtjtjjjjjj......f..ff..........................s~~~~~~~~~~s...f.f.fff............sssssssgggggggggsssssssssssss-sssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXCCjjjjjjtjtjtjtfjjjfggggggggggggggggggggjjjjjjjjjjjjfffjjjjjjjjjjtttjjjjjjjjjj~jjjjjjjtjtjjjj.jj........ff.ff........................s~~~~~~~~~~s..fff.f......-----------------------------------------------------------------------sssssssssssssssssssssssss",
     "XXCjjjjjjjjtjtttfffjjjggggggggggggggggggggjjjjjjjjjtttffffjjjjjjjttjjjjjjjjjjjjj~jjjjjjjjtttjj.jj.......ff..ff.........................s~~~~~~~~~~s......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
-    "XXjjjjjjjjjjjjtjjfffjjggggggggggggggggggggjjjtjjjjjtttftfjjjjjjtjjjtjjjjjjjjmmmj~jjjjjjjtjjjjjjj.j......f.f.f.......ffff.ff............s~~~~~~~~~~s......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+    "XXjjjjjjjjjjjjtjjfffjjggggggggggggggggggggjjjtjjjjjtttftfjjjjjjtjjjtjjjjjjjjmmmj~jjjjjjjtjjjjjjj.j......f.f.f.......ffff.ff............s~~~~~~~~B~s......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XCjjjjjjjjjjjjffjjfjjjggggggggggggggggggggjjttttjjjttjtfttjjjjjtjjtjjjjjjjmmmmmm~jjjjjjjjtjjjjj.j..........ff.......f.ff.f.............s~~~~~~~~~~s......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXjjjjjjjjjjjjfjjfjjjjggggggggggggggggggg----tttjjjjtttttjjjjjttttjttjjjjmttmmmm~jjjjjjjjjjjjj..j.........f.f........f..fff............sssssssss~ss......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXCjjjjjjjjjjjjjjjjjjjggggggggggggggggggggtt----jjjjtttjtjjjjjjtttjtjjjjjmttmmmm~mjjjjjjjjjjjjj.jj...................f..f......................s~s.......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
@@ -172,14 +172,14 @@
     "XCjjtttjjjmmmmmmmjjjjjjjjjjjjjjffjjjjjjjjjjtjjjjjjttt----gggggjjjjjjjjjttjjtjtjj~jjjjjjtjjjjjjj.j.......................................ssssss~~~~~~ssssss......XXXXXXXXaaaaaaaaggggggggaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaarrrrrrrraaaaXXXXXXXX",
     "XXtjjtjjjjjjmmmjjjjjjjjjjjjjjjjftjjjjjjjjjjjtjjjjtttttgg---ggggjjjjjjjjjtjttjjj~~jtjtttttmjjjjjj.......................................sssss~~~~~~~~~~sssss.....XXXXXXXXaaaaaaaaggggggggaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaarrrrrrrraaaaXXXXXXXX",
     "XXtCjjjjjjjjjjjjjjjjjjjjjjjjjjjjtjjjjjjjjjttttjjmfmtttgggggggggjjjjjjjjjtttttjj~~tjjtjttmtmmjjjjj.....................................ssss~~~~~~~~~~~~~~ssss.-..XXXXXXXXaaaaaaaaggggggggaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaarrrrrrrraaaaXXXXXXXX",
-    "XXCjjjjjjjjjjjjjjjjjjjjjjmmmjjjjtjjjjjjjttjjtjtmfffmtmgggggggggjjjjjjjjmtjjtjjj~~jjjjmmtjmmmjjj..j....................................sss~~~~~~~~~~~~~~~~sss.-..XXXXXXXXaaaaaaaaggggggggaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaarrrrrrrraaaaXXXXXXXX",
+    "XXCjjjjjjjjjjjjjjjjjjjjjjmmmjjjjtjjjjjjjttjjtjtmfffmtmgggggggggjjjjjjjjmtjjtjjj~Bjjjjmmtjmmmjjj..j....................................sss~~~~~~~~~~~~~~~~sss.-..XXXXXXXXaaaaaaaaggggggggaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaarrrrrrrraaaaXXXXXXXX",
     "XXCjjjjjjjjjjjjjjjjjjjjmmmtmmmjjjjjjjjjjjttttffjmfmmtjgggggggggjjjjjmmmmmjmjjjjj~jjjjttmtmmmmj..jj...................................sss~~~~~~~~~~~~~~~~~~sss-a.a.aaaaaaaaaaaaaaggggggggaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrraaaaaaaarrrrrrrraaaaXXXXXXXX",
     "XXjjjjjjjjjjjjjjjjjjjjjmmtttmjmjjjjjjjjjjttttjfffmmmjjgggggggggjjjjmmjmmmmmmjjjj~jjjjmtmmjmmjjj.j....................................sss~~~~~~~~~~~~~~~~~~sss-aa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrraaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "XXjjjjjjjjjjjjjjjjjjjjmmjmmmjmmjjjjjjjjjjjjtjjjjjjjjjjgggggggggjjjmmmmmmmmmmmjjj~jjjjmjmjmjmjjjjj....................................ss~~~~~~~~~~~~~~~~~~~~ss-.a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrrggggggggaaaaaaaaaaaaaaaaaaaa",
     "XXjjfjjjjjjjjjjjjjjjjmjmmmmmmmmmjjjjjjjjjjjtjjjjjjjjjjgggggggggjjjmmjmmjmmjmmjjj~jjjjjjjmmjjjjj..j..................................sss~~~~~~~~~~~~~~~~~~~~ss-.a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrrggggggggaaaaaaaaaaaaaaaaaaaa",
     "XXCfffjjjjjjjjjjttjjjjmmmmmmmmmjjjjjjjjjjjjjtjjjjjjtjjjgggggggtjjmmmmmmmmmmmmmjj~jjjjjjjjjjjjj......................................sss~~~~~~~~~~~~~~~~~~~~ss-.a..aaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrrggggggggaaaaaaaaaaaaaaaaaaaa",
     "XCCCfjjjjjjjjjjjjtjjjjmjmmmmmjmjjjjjjjjjjjjtmjjjjjtttjjjjtjtttjtjjjmmmmmjmmmmjjj~jjjjjjjjjtjjjj.....................................ss~~~~~~~~~~~~~~~~~~~~~~s-....aaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrrggggggggaaaaaaaaaaaaaaaaaaaa",
-    "XXjjjjjjjjjjjjjjjjjjjjjmmjmmjjjjjjjjjjjjjmjjmjmmjjjjtjjjjjjtttjjjjmmjjmmmjjmmjjj~jjjjjjjjjjtjjjj....................................ss~~~~~~~~~~~~~~~~~~~~~~s-...aaaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaXXXXXXXXaaaaaa",
+    "XXjjjjjjjjjjjjjjjjjjjjjmmjmmjjjjjjjjjjjjjmjjmjmmjjjjtjjjjjjtttjjjjmmjjmmmjjmmjjj~jjjjjjjjjjtjjjj....................................ss~~~~~~~~~~B~~~~~~~~~~~s-...aaaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaXXXXXXXXaaaaaa",
     "XXjjjjjjjjjjjjjjjjjjjjjjjmmmjjjjjjjjjjjjmjmjmmmjmjjtjjjjjjjtjtjjjjjjjjjmmmjmjjjj~jjjjjjjjjjjjjj.....................................ss~~~~~~~~~~~~~~~~~~~~~~s-a.aaaaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaXXXXXXXXaaaaaa",
     "XXjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjmjmjmtmmmmjjjjjjjjjjjtjjjjjjjmmmmmjjjjjjj~jjjjjjjjjjjjjj.jj..................................ss~~~~~~~~~~~~~~~~~~~~~~s-.aa.aaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaXXXXXXXXaaaaaa",
     "XXCjjjjjjjjjjjjjjjjfjjjjjjjjjjjjjmjjjjjmmmtmtmtmjmjjjjjjjjjjjjjjjjjjjjjmjjjjjjjj~jjjjjjjjjjjjjjjjj..................................sss~~~~~~~~~~~~~~~~~~~~ss-.aaaaaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaXXXXXXXXaaaaaa",
@@ -193,7 +193,7 @@
     "XXjjjjjjjjjjjjjjjjjjjjjjjjjjtjttjjjjjjjjtjttttjjjjjjjjjjmmmmmmmmmjjjjjfjjfffjjjj~jjtjtjtjfjjjjj.jj......................................sss~~~~~~~~~~~~sss...-..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaavvvvaaaaaaaaaaaavaaaaaaaaaaaaaaaaaaaaaaa",
     "XXjjjfjjjjjjjjjjjjjjjjjjjjjjjtttjjjjjjjjjttttjjjjjjjjjjjjmfmfmjmjjjjjfjffffjjjjj~jjjtjtjjjjjjj...j..........-------------------------------~~~~~~~~~~~~sss...-..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaaaaaaavvvvaaaaaaaaaaaavvvvaaaaaaaaaaaaaaaaaaaa",
     "XXCCffjjjjjfffjjjjffjjjjjjjttttftjjjjjjjjtttjtjjjjfjjjjjjjjmmmjjjjjjjjfjjfjjjjjj~jjjjtjjjjjjjjj..........................................sss~~~~~~~~~~sss....-a.a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaaaaaaavvvvaaaaaaaaaaaavvvvaaaaaaaaaaaaaaaaaaaa",
-    "XXCjjjjjjjfffjjjjfjjjfjjjjjjjtfftjjjjjjjjjjtjjjfffjftjjjjjjfjjjjjjjfjjjjjjjjjjjj~jjjjjjjjjjjjjj.jj.......................................sss~~~~~~~~~~sss....-..XXXXXaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaaaaaaavvvvaaaaaaaaaaaavvvvaaaaaaaaaaaaaaaaaaaa",
+    "XXCjjjjjjjfffjjjjfjjjfjjjjjjjtfftjjjjjjjjjjtjjjfffjftjjjjjjfjjjjjjjfjjjjjjjjjjjj~jjjjjjjjjjjjjj.jj.......................................sss~~~~B~~~~~sss....-..XXXXXaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaaaaaaavvvvaaaaaaaaaaaavvvvaaaaaaaaaaaaaaaaaaaa",
     "jjjjjjjjjjjffffjjjfffjjjjjjjttffffjjjjjjjjjjjjttjfttjjtjttfjfjjjjjjjfjjjjjjjjjjj~jjtjjjjjjjjjjj...........................................sss~~~~~~~~sss.....-..XXXXXaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaaaaaaavvvvvvvvvvvvvvvvvvvvaaaaaaaaaaaaaaaaaaaa",
     "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss~~sssssssssssss.ss........................................sss~~~~~~~~sss.....-..XXXXXaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaaaaaaaaaaaaaaavvvvaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss~sssssssssssss............................................ss~~~~~~~~ss......-..XXXXXaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaaaaaaaaaaaaaaavvvvaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -754,6 +754,146 @@
       "message": "The sign warns: Mind the timbers. The mountain remembers."
     },
     {
+      "type": "rock",
+      "x": 31,
+      "y": 0
+    },
+    {
+      "type": "rock",
+      "x": 62,
+      "y": 0
+    },
+    {
+      "type": "rock",
+      "x": 93,
+      "y": 0
+    },
+    {
+      "type": "rock",
+      "x": 124,
+      "y": 0
+    },
+    {
+      "type": "rock",
+      "x": 155,
+      "y": 1
+    },
+    {
+      "type": "rock",
+      "x": 186,
+      "y": 1
+    },
+    {
+      "type": "rock",
+      "x": 25,
+      "y": 1
+    },
+    {
+      "type": "rock",
+      "x": 56,
+      "y": 1
+    },
+    {
+      "type": "rock",
+      "x": 87,
+      "y": 2
+    },
+    {
+      "type": "rock",
+      "x": 118,
+      "y": 2
+    },
+    {
+      "type": "rock",
+      "x": 149,
+      "y": 2
+    },
+    {
+      "type": "rock",
+      "x": 180,
+      "y": 2
+    },
+    {
+      "type": "rock",
+      "x": 19,
+      "y": 3
+    },
+    {
+      "type": "rock",
+      "x": 50,
+      "y": 3
+    },
+    {
+      "type": "rock",
+      "x": 81,
+      "y": 3
+    },
+    {
+      "type": "rock",
+      "x": 112,
+      "y": 3
+    },
+    {
+      "type": "rock",
+      "x": 143,
+      "y": 4
+    },
+    {
+      "type": "rock",
+      "x": 174,
+      "y": 4
+    },
+    {
+      "type": "bush",
+      "x": 37,
+      "y": 0
+    },
+    {
+      "type": "bush",
+      "x": 74,
+      "y": 0
+    },
+    {
+      "type": "bush",
+      "x": 111,
+      "y": 0
+    },
+    {
+      "type": "bush",
+      "x": 148,
+      "y": 1
+    },
+    {
+      "type": "bush",
+      "x": 185,
+      "y": 1
+    },
+    {
+      "type": "bush",
+      "x": 30,
+      "y": 1
+    },
+    {
+      "type": "bush",
+      "x": 104,
+      "y": 2
+    },
+    {
+      "type": "bush",
+      "x": 141,
+      "y": 2
+    },
+    {
+      "type": "bush",
+      "x": 178,
+      "y": 2
+    },
+    {
+      "type": "bush",
+      "x": 23,
+      "y": 3
+    },
+    {
       "type": "glacier",
       "x": 216,
       "y": 16,
@@ -1080,6 +1220,76 @@
       "width": 1,
       "height": 1,
       "message": "The cairn leans toward the eastern cliffs."
+    },
+    {
+      "type": "rock",
+      "x": 222,
+      "y": 0
+    },
+    {
+      "type": "rock",
+      "x": 218,
+      "y": 0
+    },
+    {
+      "type": "rock",
+      "x": 248,
+      "y": 0
+    },
+    {
+      "type": "rock",
+      "x": 214,
+      "y": 1
+    },
+    {
+      "type": "rock",
+      "x": 244,
+      "y": 1
+    },
+    {
+      "type": "rock",
+      "x": 210,
+      "y": 1
+    },
+    {
+      "type": "rock",
+      "x": 240,
+      "y": 1
+    },
+    {
+      "type": "rock",
+      "x": 206,
+      "y": 2
+    },
+    {
+      "type": "snowPine",
+      "x": 250,
+      "y": 2
+    },
+    {
+      "type": "snowPine",
+      "x": 249,
+      "y": 3
+    },
+    {
+      "type": "snowPine",
+      "x": 248,
+      "y": 3
+    },
+    {
+      "type": "snowPine",
+      "x": 247,
+      "y": 4
+    },
+    {
+      "type": "snowPine",
+      "x": 246,
+      "y": 4
+    },
+    {
+      "type": "snowPine",
+      "x": 245,
+      "y": 5
     },
     {
       "type": "dragonDenBig",
@@ -1544,6 +1754,116 @@
       "width": 1,
       "height": 1,
       "message": "Dry berries hang from this wind-bent bush."
+    },
+    {
+      "type": "rock",
+      "x": 18,
+      "y": 40
+    },
+    {
+      "type": "rock",
+      "x": 36,
+      "y": 41
+    },
+    {
+      "type": "rock",
+      "x": 21,
+      "y": 41
+    },
+    {
+      "type": "rock",
+      "x": 6,
+      "y": 41
+    },
+    {
+      "type": "rock",
+      "x": 39,
+      "y": 41
+    },
+    {
+      "type": "rock",
+      "x": 24,
+      "y": 42
+    },
+    {
+      "type": "rock",
+      "x": 9,
+      "y": 42
+    },
+    {
+      "type": "rock",
+      "x": 42,
+      "y": 42
+    },
+    {
+      "type": "rock",
+      "x": 27,
+      "y": 42
+    },
+    {
+      "type": "rock",
+      "x": 45,
+      "y": 43
+    },
+    {
+      "type": "rock",
+      "x": 15,
+      "y": 43
+    },
+    {
+      "type": "rock",
+      "x": 33,
+      "y": 44
+    },
+    {
+      "type": "rock",
+      "x": 18,
+      "y": 44
+    },
+    {
+      "type": "rock",
+      "x": 36,
+      "y": 45
+    },
+    {
+      "type": "deadTree",
+      "x": 19,
+      "y": 40
+    },
+    {
+      "type": "deadTree",
+      "x": 38,
+      "y": 41
+    },
+    {
+      "type": "deadTree",
+      "x": 9,
+      "y": 41
+    },
+    {
+      "type": "deadTree",
+      "x": 28,
+      "y": 42
+    },
+    {
+      "type": "deadTree",
+      "x": 47,
+      "y": 42
+    },
+    {
+      "type": "deadTree",
+      "x": 18,
+      "y": 43
+    },
+    {
+      "type": "deadTree",
+      "x": 37,
+      "y": 43
+    },
+    {
+      "type": "deadTree",
+      "x": 8,
+      "y": 44
     },
     {
       "type": "willow",
@@ -3945,6 +4265,236 @@
       "y": 79
     },
     {
+      "type": "bush",
+      "x": 89,
+      "y": 40
+    },
+    {
+      "type": "bush",
+      "x": 82,
+      "y": 40
+    },
+    {
+      "type": "bush",
+      "x": 75,
+      "y": 40
+    },
+    {
+      "type": "bush",
+      "x": 61,
+      "y": 41
+    },
+    {
+      "type": "bush",
+      "x": 95,
+      "y": 42
+    },
+    {
+      "type": "bush",
+      "x": 88,
+      "y": 42
+    },
+    {
+      "type": "bush",
+      "x": 81,
+      "y": 42
+    },
+    {
+      "type": "bush",
+      "x": 74,
+      "y": 43
+    },
+    {
+      "type": "bush",
+      "x": 67,
+      "y": 43
+    },
+    {
+      "type": "bush",
+      "x": 60,
+      "y": 43
+    },
+    {
+      "type": "bush",
+      "x": 53,
+      "y": 44
+    },
+    {
+      "type": "bush",
+      "x": 94,
+      "y": 44
+    },
+    {
+      "type": "bush",
+      "x": 87,
+      "y": 44
+    },
+    {
+      "type": "bush",
+      "x": 73,
+      "y": 45
+    },
+    {
+      "type": "bush",
+      "x": 59,
+      "y": 46
+    },
+    {
+      "type": "bush",
+      "x": 52,
+      "y": 46
+    },
+    {
+      "type": "bush",
+      "x": 86,
+      "y": 47
+    },
+    {
+      "type": "bush",
+      "x": 79,
+      "y": 47
+    },
+    {
+      "type": "bush",
+      "x": 72,
+      "y": 47
+    },
+    {
+      "type": "bush",
+      "x": 58,
+      "y": 48
+    },
+    {
+      "type": "bush",
+      "x": 51,
+      "y": 48
+    },
+    {
+      "type": "bush",
+      "x": 92,
+      "y": 48
+    },
+    {
+      "type": "bush",
+      "x": 85,
+      "y": 49
+    },
+    {
+      "type": "bush",
+      "x": 78,
+      "y": 49
+    },
+    {
+      "type": "bush",
+      "x": 71,
+      "y": 49
+    },
+    {
+      "type": "bush",
+      "x": 64,
+      "y": 50
+    },
+    {
+      "type": "bush",
+      "x": 57,
+      "y": 50
+    },
+    {
+      "type": "bush",
+      "x": 50,
+      "y": 50
+    },
+    {
+      "type": "bush",
+      "x": 91,
+      "y": 51
+    },
+    {
+      "type": "bush",
+      "x": 84,
+      "y": 51
+    },
+    {
+      "type": "rock",
+      "x": 64,
+      "y": 40
+    },
+    {
+      "type": "rock",
+      "x": 48,
+      "y": 40
+    },
+    {
+      "type": "rock",
+      "x": 80,
+      "y": 41
+    },
+    {
+      "type": "rock",
+      "x": 48,
+      "y": 41
+    },
+    {
+      "type": "rock",
+      "x": 64,
+      "y": 42
+    },
+    {
+      "type": "rock",
+      "x": 48,
+      "y": 42
+    },
+    {
+      "type": "rock",
+      "x": 80,
+      "y": 42
+    },
+    {
+      "type": "rock",
+      "x": 48,
+      "y": 43
+    },
+    {
+      "type": "rock",
+      "x": 80,
+      "y": 43
+    },
+    {
+      "type": "rock",
+      "x": 64,
+      "y": 43
+    },
+    {
+      "type": "rock",
+      "x": 64,
+      "y": 44
+    },
+    {
+      "type": "rock",
+      "x": 48,
+      "y": 44
+    },
+    {
+      "type": "rock",
+      "x": 64,
+      "y": 45
+    },
+    {
+      "type": "rock",
+      "x": 48,
+      "y": 45
+    },
+    {
+      "type": "rock",
+      "x": 48,
+      "y": 46
+    },
+    {
+      "type": "rock",
+      "x": 64,
+      "y": 46
+    },
+    {
       "type": "cottage",
       "x": 144,
       "y": 64,
@@ -5221,6 +5771,136 @@
       "type": "robin",
       "x": 167,
       "y": 57
+    },
+    {
+      "type": "bush",
+      "x": 130,
+      "y": 40
+    },
+    {
+      "type": "bush",
+      "x": 164,
+      "y": 40
+    },
+    {
+      "type": "bush",
+      "x": 102,
+      "y": 40
+    },
+    {
+      "type": "bush",
+      "x": 136,
+      "y": 41
+    },
+    {
+      "type": "bush",
+      "x": 170,
+      "y": 41
+    },
+    {
+      "type": "bush",
+      "x": 108,
+      "y": 41
+    },
+    {
+      "type": "bush",
+      "x": 142,
+      "y": 41
+    },
+    {
+      "type": "bush",
+      "x": 114,
+      "y": 42
+    },
+    {
+      "type": "bush",
+      "x": 148,
+      "y": 42
+    },
+    {
+      "type": "bush",
+      "x": 182,
+      "y": 42
+    },
+    {
+      "type": "bush",
+      "x": 120,
+      "y": 43
+    },
+    {
+      "type": "bush",
+      "x": 154,
+      "y": 43
+    },
+    {
+      "type": "bush",
+      "x": 188,
+      "y": 43
+    },
+    {
+      "type": "bush",
+      "x": 126,
+      "y": 43
+    },
+    {
+      "type": "bush",
+      "x": 160,
+      "y": 44
+    },
+    {
+      "type": "bush",
+      "x": 98,
+      "y": 44
+    },
+    {
+      "type": "rock",
+      "x": 132,
+      "y": 40
+    },
+    {
+      "type": "rock",
+      "x": 168,
+      "y": 40
+    },
+    {
+      "type": "rock",
+      "x": 108,
+      "y": 40
+    },
+    {
+      "type": "rock",
+      "x": 144,
+      "y": 41
+    },
+    {
+      "type": "rock",
+      "x": 180,
+      "y": 41
+    },
+    {
+      "type": "rock",
+      "x": 120,
+      "y": 41
+    },
+    {
+      "type": "rock",
+      "x": 156,
+      "y": 41
+    },
+    {
+      "type": "rock",
+      "x": 132,
+      "y": 42
+    },
+    {
+      "type": "rock",
+      "x": 168,
+      "y": 42
+    },
+    {
+      "type": "rock",
+      "x": 108,
+      "y": 43
     },
     {
       "type": "castleWall",
@@ -6573,6 +7253,56 @@
       "width": 1,
       "height": 1,
       "message": "A brazier burns low, throwing orange light on the paving."
+    },
+    {
+      "type": "rock",
+      "x": 221,
+      "y": 80
+    },
+    {
+      "type": "rock",
+      "x": 250,
+      "y": 80
+    },
+    {
+      "type": "rock",
+      "x": 215,
+      "y": 80
+    },
+    {
+      "type": "rock",
+      "x": 244,
+      "y": 80
+    },
+    {
+      "type": "rock",
+      "x": 209,
+      "y": 81
+    },
+    {
+      "type": "rock",
+      "x": 238,
+      "y": 81
+    },
+    {
+      "type": "rock",
+      "x": 203,
+      "y": 81
+    },
+    {
+      "type": "rock",
+      "x": 232,
+      "y": 81
+    },
+    {
+      "type": "rock",
+      "x": 197,
+      "y": 82
+    },
+    {
+      "type": "rock",
+      "x": 226,
+      "y": 82
     },
     {
       "type": "witchHouse",
@@ -11791,6 +12521,256 @@
       "message": "Its tail breaks the surface, then sinks."
     },
     {
+      "type": "hauntedBush",
+      "x": 62,
+      "y": 121
+    },
+    {
+      "type": "hauntedBush",
+      "x": 45,
+      "y": 121
+    },
+    {
+      "type": "hauntedBush",
+      "x": 28,
+      "y": 122
+    },
+    {
+      "type": "hauntedBush",
+      "x": 11,
+      "y": 123
+    },
+    {
+      "type": "hauntedBush",
+      "x": 90,
+      "y": 123
+    },
+    {
+      "type": "hauntedBush",
+      "x": 73,
+      "y": 124
+    },
+    {
+      "type": "hauntedBush",
+      "x": 56,
+      "y": 124
+    },
+    {
+      "type": "hauntedBush",
+      "x": 22,
+      "y": 126
+    },
+    {
+      "type": "hauntedBush",
+      "x": 5,
+      "y": 126
+    },
+    {
+      "type": "hauntedBush",
+      "x": 84,
+      "y": 127
+    },
+    {
+      "type": "hauntedBush",
+      "x": 33,
+      "y": 129
+    },
+    {
+      "type": "hauntedBush",
+      "x": 16,
+      "y": 129
+    },
+    {
+      "type": "hauntedBush",
+      "x": 95,
+      "y": 130
+    },
+    {
+      "type": "hauntedBush",
+      "x": 61,
+      "y": 131
+    },
+    {
+      "type": "hauntedBush",
+      "x": 44,
+      "y": 132
+    },
+    {
+      "type": "hauntedBush",
+      "x": 27,
+      "y": 132
+    },
+    {
+      "type": "hauntedBush",
+      "x": 10,
+      "y": 133
+    },
+    {
+      "type": "hauntedBush",
+      "x": 89,
+      "y": 134
+    },
+    {
+      "type": "hauntedBush",
+      "x": 72,
+      "y": 134
+    },
+    {
+      "type": "hauntedBush",
+      "x": 55,
+      "y": 135
+    },
+    {
+      "type": "hauntedBush",
+      "x": 21,
+      "y": 136
+    },
+    {
+      "type": "hauntedBush",
+      "x": 4,
+      "y": 137
+    },
+    {
+      "type": "hauntedBush",
+      "x": 83,
+      "y": 137
+    },
+    {
+      "type": "hauntedBush",
+      "x": 66,
+      "y": 138
+    },
+    {
+      "type": "hauntedBush",
+      "x": 49,
+      "y": 139
+    },
+    {
+      "type": "hauntedBush",
+      "x": 32,
+      "y": 139
+    },
+    {
+      "type": "skullPile",
+      "x": 66,
+      "y": 120
+    },
+    {
+      "type": "skullPile",
+      "x": 36,
+      "y": 121
+    },
+    {
+      "type": "skullPile",
+      "x": 6,
+      "y": 121
+    },
+    {
+      "type": "skullPile",
+      "x": 72,
+      "y": 122
+    },
+    {
+      "type": "skullPile",
+      "x": 42,
+      "y": 122
+    },
+    {
+      "type": "skullPile",
+      "x": 12,
+      "y": 123
+    },
+    {
+      "type": "skullPile",
+      "x": 78,
+      "y": 123
+    },
+    {
+      "type": "skullPile",
+      "x": 48,
+      "y": 124
+    },
+    {
+      "type": "skullPile",
+      "x": 18,
+      "y": 124
+    },
+    {
+      "type": "skullPile",
+      "x": 84,
+      "y": 125
+    },
+    {
+      "type": "skullPile",
+      "x": 90,
+      "y": 126
+    },
+    {
+      "type": "skullPile",
+      "x": 36,
+      "y": 129
+    },
+    {
+      "type": "deadTree",
+      "x": 61,
+      "y": 120
+    },
+    {
+      "type": "deadTree",
+      "x": 26,
+      "y": 120
+    },
+    {
+      "type": "deadTree",
+      "x": 87,
+      "y": 121
+    },
+    {
+      "type": "deadTree",
+      "x": 52,
+      "y": 121
+    },
+    {
+      "type": "deadTree",
+      "x": 17,
+      "y": 122
+    },
+    {
+      "type": "deadTree",
+      "x": 78,
+      "y": 122
+    },
+    {
+      "type": "deadTree",
+      "x": 43,
+      "y": 123
+    },
+    {
+      "type": "deadTree",
+      "x": 69,
+      "y": 124
+    },
+    {
+      "type": "deadTree",
+      "x": 34,
+      "y": 124
+    },
+    {
+      "type": "deadTree",
+      "x": 95,
+      "y": 125
+    },
+    {
+      "type": "deadTree",
+      "x": 60,
+      "y": 125
+    },
+    {
+      "type": "deadTree",
+      "x": 86,
+      "y": 126
+    },
+    {
       "type": "teaHouse",
       "x": 120,
       "y": 136,
@@ -12366,6 +13346,81 @@
       "y": 145
     },
     {
+      "type": "cherryTree",
+      "x": 106,
+      "y": 120
+    },
+    {
+      "type": "cherryTree",
+      "x": 116,
+      "y": 121
+    },
+    {
+      "type": "cherryTree",
+      "x": 126,
+      "y": 121
+    },
+    {
+      "type": "cherryTree",
+      "x": 136,
+      "y": 122
+    },
+    {
+      "type": "cherryTree",
+      "x": 146,
+      "y": 122
+    },
+    {
+      "type": "cherryTree",
+      "x": 156,
+      "y": 123
+    },
+    {
+      "type": "cherryTree",
+      "x": 102,
+      "y": 124
+    },
+    {
+      "type": "cherryTree",
+      "x": 122,
+      "y": 125
+    },
+    {
+      "type": "cherryTree",
+      "x": 132,
+      "y": 125
+    },
+    {
+      "type": "cherryTree",
+      "x": 142,
+      "y": 126
+    },
+    {
+      "type": "bunny",
+      "x": 137,
+      "y": 120
+    },
+    {
+      "type": "bunny",
+      "x": 114,
+      "y": 120
+    },
+    {
+      "type": "bunny",
+      "x": 155,
+      "y": 120
+    },
+    {
+      "type": "bunny",
+      "x": 132,
+      "y": 121
+    },
+    {
+      "type": "bunny",
+      "x": 109,
+      "y": 121
+    },
+    {
       "type": "palm",
       "x": 190,
       "y": 134,
@@ -12854,6 +13909,96 @@
       "message": "A waymarker post."
     },
     {
+      "type": "cactus",
+      "x": 210,
+      "y": 120
+    },
+    {
+      "type": "cactus",
+      "x": 164,
+      "y": 120
+    },
+    {
+      "type": "cactus",
+      "x": 214,
+      "y": 121
+    },
+    {
+      "type": "cactus",
+      "x": 168,
+      "y": 121
+    },
+    {
+      "type": "cactus",
+      "x": 218,
+      "y": 121
+    },
+    {
+      "type": "cactus",
+      "x": 172,
+      "y": 122
+    },
+    {
+      "type": "cactus",
+      "x": 222,
+      "y": 122
+    },
+    {
+      "type": "cactus",
+      "x": 176,
+      "y": 123
+    },
+    {
+      "type": "cactus",
+      "x": 226,
+      "y": 123
+    },
+    {
+      "type": "cactus",
+      "x": 180,
+      "y": 123
+    },
+    {
+      "type": "rock",
+      "x": 190,
+      "y": 120
+    },
+    {
+      "type": "rock",
+      "x": 220,
+      "y": 120
+    },
+    {
+      "type": "rock",
+      "x": 250,
+      "y": 120
+    },
+    {
+      "type": "rock",
+      "x": 184,
+      "y": 120
+    },
+    {
+      "type": "rock",
+      "x": 244,
+      "y": 121
+    },
+    {
+      "type": "rock",
+      "x": 178,
+      "y": 121
+    },
+    {
+      "type": "rock",
+      "x": 208,
+      "y": 121
+    },
+    {
+      "type": "rock",
+      "x": 238,
+      "y": 122
+    },
+    {
       "type": "brokenTemple",
       "x": 120,
       "y": 176,
@@ -13324,6 +14469,56 @@
       "width": 1,
       "height": 1,
       "message": "A driftwood fire."
+    },
+    {
+      "type": "pillar",
+      "x": 126,
+      "y": 160
+    },
+    {
+      "type": "pillar",
+      "x": 109,
+      "y": 161
+    },
+    {
+      "type": "pillar",
+      "x": 156,
+      "y": 161
+    },
+    {
+      "type": "pillar",
+      "x": 139,
+      "y": 161
+    },
+    {
+      "type": "pillar",
+      "x": 105,
+      "y": 162
+    },
+    {
+      "type": "pillar",
+      "x": 152,
+      "y": 162
+    },
+    {
+      "type": "mossyStatue",
+      "x": 118,
+      "y": 160
+    },
+    {
+      "type": "mossyStatue",
+      "x": 140,
+      "y": 161
+    },
+    {
+      "type": "mossyStatue",
+      "x": 98,
+      "y": 162
+    },
+    {
+      "type": "mossyStatue",
+      "x": 120,
+      "y": 162
     },
     {
       "type": "volcanoMassif",
@@ -13804,6 +14999,106 @@
       "width": 1,
       "height": 1,
       "message": "A pile of skulls."
+    },
+    {
+      "type": "volcanicRock",
+      "x": 244,
+      "y": 161
+    },
+    {
+      "type": "volcanicRock",
+      "x": 238,
+      "y": 162
+    },
+    {
+      "type": "volcanicRock",
+      "x": 232,
+      "y": 162
+    },
+    {
+      "type": "volcanicRock",
+      "x": 226,
+      "y": 163
+    },
+    {
+      "type": "volcanicRock",
+      "x": 220,
+      "y": 164
+    },
+    {
+      "type": "volcanicRock",
+      "x": 214,
+      "y": 164
+    },
+    {
+      "type": "volcanicRock",
+      "x": 208,
+      "y": 165
+    },
+    {
+      "type": "volcanicRock",
+      "x": 202,
+      "y": 166
+    },
+    {
+      "type": "volcanicRock",
+      "x": 196,
+      "y": 167
+    },
+    {
+      "type": "volcanicRock",
+      "x": 184,
+      "y": 168
+    },
+    {
+      "type": "volcanicRock",
+      "x": 178,
+      "y": 169
+    },
+    {
+      "type": "volcanicRock",
+      "x": 172,
+      "y": 169
+    },
+    {
+      "type": "ashMound",
+      "x": 220,
+      "y": 160
+    },
+    {
+      "type": "ashMound",
+      "x": 184,
+      "y": 160
+    },
+    {
+      "type": "ashMound",
+      "x": 208,
+      "y": 161
+    },
+    {
+      "type": "ashMound",
+      "x": 172,
+      "y": 162
+    },
+    {
+      "type": "ashMound",
+      "x": 196,
+      "y": 163
+    },
+    {
+      "type": "ashMound",
+      "x": 184,
+      "y": 164
+    },
+    {
+      "type": "ashMound",
+      "x": 244,
+      "y": 165
+    },
+    {
+      "type": "ashMound",
+      "x": 232,
+      "y": 166
     }
   ],
   "landmarks": [

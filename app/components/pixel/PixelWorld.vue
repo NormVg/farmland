@@ -916,6 +916,127 @@ function tick(now: number): void {
     companionState.direction = cat.direction
     renderer.render(ctx2d, renderState, now)
   }
+  drawMinimap(now)
+}
+
+/* ------------------------------------------------------------------ */
+/* Minimap                                                             */
+/* ------------------------------------------------------------------ */
+
+const minimapEl = ref<HTMLCanvasElement | null>(null)
+let minimapCtx: CanvasRenderingContext2D | null = null
+let minimapBase: HTMLCanvasElement | null = null
+let minimapNextAt = 0
+/** The M key folds the minimap away and brings it back. */
+const minimapVisible = ref(true)
+
+/** Biome floors, one pixel per tile; the same palette as the preview script. */
+const MINIMAP_GROUND: Readonly<Record<string, string>> = {
+  '.': '#6fae5c', '-': '#b89a6a', s: '#d9c489', '~': '#3f7fae', f: '#d989b0',
+  t: '#4f8a4c', n: '#dfe9ef', v: '#c2542f', C: '#4a4f57',
+  B: '#8a6a44', D: '#8a6a44', A: '#8a6a44',
+  a: '#585149', j: '#3f6a41', m: '#5c6148', g: '#8a8a8a',
+  i: '#b8d4de', p: '#9a948a', r: '#a86a4f', X: '#2f343b'
+}
+
+/** Object families colored by what they mean at one pixel per tile. */
+const MINIMAP_TREES = new Set([
+  'pine', 'oak', 'willow', 'bush', 'cherryTree', 'snowPine', 'palm', 'cactus',
+  'blossomArch', 'vineArch', 'hangingVines', 'tent'
+])
+const MINIMAP_HAUNTED = new Set(['hauntedTree', 'hauntedBush', 'deadTree', 'skullPile', 'magicMushroom', 'mistPatch'])
+const MINIMAP_STONE = new Set([
+  'rock', 'stoneWall', 'stonePost', 'cairn', 'basaltColumn', 'volcanicRock',
+  'ashMound', 'pillar', 'mossyStatue', 'gemVein', 'mountainShrine', 'mineEntrance',
+  'bones', 'gravestone', 'well', 'waterfall', 'ropeBridge', 'frozenFalls'
+])
+const MINIMAP_BUILDINGS = new Set([
+  'cottage', 'house', 'barn', 'store', 'hut', 'mudHut', 'windmill', 'waterWheelHouse',
+  'teaHouse', 'stable', 'chapel', 'gatehouse', 'keep', 'tower', 'castleWall',
+  'witchHouse', 'hauntedHouse', 'brokenTemple', 'waterWheel', 'banner'
+])
+const MINIMAP_VIOLET = new Set(['dragonDenBig', 'princessTower', 'dragon', 'hoard'])
+const MINIMAP_ICE = new Set(['glacier', 'iceCave', 'iceShard', 'snowman'])
+const MINIMAP_FIRE = new Set([
+  'volcanoMassif', 'volcanoBig', 'lavaFlow', 'lavaPool', 'lavaFall',
+  'fireVent', 'emberVent', 'steamVent', 'burntTree', 'charredTree', 'brazier', 'campfire'
+])
+
+function minimapObjectColor(type: string): string | null {
+  if (MINIMAP_TREES.has(type)) return '#2f6a33'
+  if (MINIMAP_HAUNTED.has(type)) return '#4a3a5c'
+  if (MINIMAP_STONE.has(type)) return '#7a7a7a'
+  if (MINIMAP_BUILDINGS.has(type)) return '#c9a76a'
+  if (MINIMAP_VIOLET.has(type)) return '#7a4ab8'
+  if (MINIMAP_ICE.has(type)) return '#cfe8f2'
+  if (MINIMAP_FIRE.has(type)) return '#d95a24'
+  return null
+}
+
+/** Rasterize the whole continent once: biome floors, then object footprints. */
+function buildMinimapBase(): void {
+  const minimap = minimapEl.value
+  if (!minimap) return
+  minimapCtx = minimap.getContext('2d')
+  if (!minimapCtx) return
+  const base = document.createElement('canvas')
+  base.width = worldMap.width
+  base.height = worldMap.height
+  const baseCtx = base.getContext('2d')
+  if (!baseCtx) return
+  for (let y = 0; y < worldMap.height; y += 1) {
+    const row = worldMap.ground[y] ?? ''
+    for (let x = 0; x < worldMap.width; x += 1) {
+      baseCtx.fillStyle = MINIMAP_GROUND[row.charAt(x)] ?? '#6fae5c'
+      baseCtx.fillRect(x, y, 1, 1)
+    }
+  }
+  for (const object of worldMap.objects) {
+    const color = minimapObjectColor(object.type)
+    if (color === null) continue
+    const width = Math.max(1, Math.floor(object.width ?? 1))
+    const height = Math.max(1, Math.floor(object.height ?? 1))
+    baseCtx.fillStyle = color
+    baseCtx.fillRect(object.x, object.y, width, height)
+  }
+  minimapBase = base
+  drawMinimap(performance.now(), true)
+}
+
+/** Live overlay: landmarks, the camera frame, Willow, and the player dot. */
+function drawMinimap(now: number, force = false): void {
+  if (!minimapCtx || !minimapBase) return
+  if (!minimapVisible.value) return
+  if (!force && now < minimapNextAt) return
+  minimapNextAt = now + 90
+  const ctx = minimapCtx
+  ctx.clearRect(0, 0, worldMap.width, worldMap.height)
+  ctx.drawImage(minimapBase, 0, 0)
+  // Landmarks as gold specks, so every named place is findable.
+  ctx.fillStyle = '#ffd700'
+  for (const landmark of worldMap.landmarks) {
+    ctx.fillRect(landmark.x, landmark.y, 1, 1)
+  }
+  // The camera frame: what the main canvas is showing right now.
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
+  ctx.lineWidth = 1
+  ctx.strokeRect(
+    Math.max(0.5, camera.x / tileSize),
+    Math.max(0.5, camera.y / tileSize),
+    Math.min(worldMap.width * tileSize - camera.x, VIEW_W) / tileSize,
+    Math.min(worldMap.height * tileSize - camera.y, VIEW_H) / tileSize
+  )
+  // Willow trails the player in orange.
+  ctx.fillStyle = '#ff9c40'
+  ctx.fillRect(Math.round(cat.x / tileSize), Math.round(cat.y / tileSize), 1, 1)
+  // The player: a pulsing white ring with a red core, readable on any biome.
+  const px = Math.round(player.x / tileSize)
+  const py = Math.round(player.y / tileSize)
+  const pulse = 1 + Math.round(Math.abs(Math.sin(now / 350)))
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(px - pulse, py - pulse, pulse * 2 + 1, pulse * 2 + 1)
+  ctx.fillStyle = '#ff3b30'
+  ctx.fillRect(px, py, 1, 1)
 }
 
 function focus(): void {
@@ -932,6 +1053,13 @@ function ownsEventTarget(event: KeyboardEvent): boolean {
 
 function onInteractionKey(event: KeyboardEvent): void {
   if (event.repeat) return
+  if (event.code === 'KeyM') {
+    if (!ownsEventTarget(event)) return
+    event.preventDefault()
+    minimapVisible.value = !minimapVisible.value
+    if (minimapVisible.value) drawMinimap(performance.now(), true)
+    return
+  }
   if (event.code !== 'KeyE' && event.code !== 'Space') return
   if (!ownsEventTarget(event)) return
   event.preventDefault()
@@ -943,6 +1071,7 @@ onMounted(() => {
   const canvas = canvasEl.value
   if (!canvas) return
   ctx2d = canvas.getContext('2d')
+  buildMinimapBase()
   const target = cameraTarget()
   camera.x = target.x
   camera.y = target.y
@@ -981,6 +1110,14 @@ defineExpose({
       role="img"
       :aria-label="ariaLabel"
     />
+    <canvas
+      v-show="minimapVisible"
+      ref="minimapEl"
+      class="pixel-world__minimap"
+      :width="worldMap.width"
+      :height="worldMap.height"
+      aria-hidden="true"
+    />
   </div>
 </template>
 
@@ -1005,5 +1142,20 @@ defineExpose({
 .pixel-world__canvas:focus-visible {
   outline: 3px solid rgba(242, 201, 138, 0.85);
   outline-offset: -3px;
+}
+
+.pixel-world__minimap {
+  position: absolute;
+  top: 3%;
+  right: 2%;
+  width: 32%;
+  aspect-ratio: 256 / 200;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  border: 2px solid rgba(18, 22, 30, 0.75);
+  border-radius: 6px;
+  background: rgba(10, 14, 20, 0.35);
+  box-shadow: 0 2px 10px rgba(8, 10, 16, 0.45);
+  pointer-events: none;
 }
 </style>
