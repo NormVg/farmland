@@ -1,19 +1,19 @@
 /**
- * Native-resolution witchwood buildings and props for the world expansion.
+ * Region-scale witchwood buildings and props for the world expansion.
  *
  * Shared 20-color witchwood palette: deep purples, bruised greens, glowing
  * violet and witch-green. Each sprite draws 8-16 of those colors.
  *
- * - witchHouse 96x96, 1 frame, 16-color draw
- * - witchWell 32x32, 2 glow frames, 15-color draw
- * - potionPot 32x32, 4 bubbling frames, 10-color draw
- * - hauntedHouse 96x96, 2 frames with a ghost flicker, 16-color draw
- * - castle 160x128, 1 frame, 16-color draw
- * - dragonDen 64x64, 1 frame, 12-color draw
- * - deadTree 32x32, 1 frame, 8-color draw
- * - gravestone 32x32, 1 frame, 9-color draw
- * - crystalCluster 32x32, 2 frames, 11-color draw
- * - magicMushroom 32x32, 2 frames, 11-color draw
+ * - hauntedHouse 160x160 (5x5 tiles), 2 frames with a ghost flicker
+ * - witchHouse 128x128 (4x4 tiles), 2 frames with smoke and lantern drift
+ * - castle 160x128, 1 frame
+ * - dragonDen 64x64, 1 frame
+ * - deadTree 64x96 (2x3 tiles), 1 frame
+ * - witchWell 32x32 (1x1), 1 frame
+ * - potionPot 32x32 (1x1), 2 bubbling frames
+ * - gravestoneA/B 32x32 (1x1), 1 frame each
+ * - crystalCluster 32x32 (1x1), 1 frame
+ * - magicMushroom 32x32 (1x1), 1 frame
  *
  * Buildings compose at native resolution with the shared grid, noise, and
  * outline helpers. Small props are literal grids. Every frame row is exactly
@@ -53,165 +53,276 @@ const MAGIC_PALETTE: PixelPalette = {
 function fillRect(grid: string[][], x0: number, y0: number, x1: number, y1: number, ch: string): void {
   for (let y = y0; y <= y1; y++) buildingRun(grid, x0, x1, y, ch)
 }
-function drawGlowWindow(grid: string[][], x0: number, y0: number, x1: number, y1: number): void {
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      const edge = x <= x0 + 1 || x >= x1 - 1 || y <= y0 + 1 || y >= y1 - 1
-      if (edge) {
-        const lit = x <= x0 + 1 && y <= y0 + 1
-        buildingSet(grid, x, y, lit ? 'Q' : 'p')
-      } else {
-        const bright = x < (x0 + x1) / 2 && y < (y0 + y1) / 2
-        buildingSet(grid, x, y, bright ? 'H' : 'h')
-      }
+/** Steep gable roof with shingle courses, lit from the top left. */
+function gableRoof(
+  grid: string[][],
+  apexX: number,
+  apexY: number,
+  eaveY: number,
+  half: number,
+  seed: number,
+  mossFrom: number,
+): void {
+  for (let y = apexY; y <= eaveY; y++) {
+    const t = (y - apexY) / (eaveY - apexY)
+    const hw = Math.round(half * Math.pow(t, 0.88))
+    const left = apexX - hw
+    const right = apexX + hw
+    const course = Math.floor((y - apexY) / 4)
+    const inCourse = (y - apexY) % 4
+    for (let x = left; x <= right; x++) {
+      let ch = inCourse === 0 ? 'Q' : inCourse === 3 ? 'p' : x < apexX ? 'q' : 'P'
+      if (x < apexX && cellNoise(x, y, seed) === 0) ch = 'Q'
+      if (x >= apexX && cellNoise(x, y, seed + 3) === 0) ch = 'p'
+      if (y > mossFrom && cellNoise(x, y, seed + 7) === 0) ch = 'g'
+      buildingSet(grid, x, y, ch)
+    }
+    if (inCourse === 0) {
+      for (let x = left + 2 + (course % 3); x <= right - 1; x += 7) buildingSet(grid, x, y, 'p')
     }
   }
-  buildingRun(grid, x0 - 1, x1 + 1, y1 + 1, 'W')
-  buildingRun(grid, x0 - 1, x1 + 1, y1 + 2, 'w')
-  const mx = Math.floor((x0 + x1) / 2)
-  const my = Math.floor((y0 + y1) / 2)
-  for (let y = y0 + 2; y <= y1 - 2; y++) buildingSet(grid, mx, y, 'p')
-  buildingRun(grid, x0 + 2, x1 - 2, my, 'p')
 }
 
+/** Damp plaster wall with exposed timber studs and a lit left edge. */
+function plasterWall(grid: string[][], x0: number, y0: number, x1: number, y1: number, seed: number): void {
+  const mid = (x0 + x1) / 2
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      let ch = x < mid ? 'G' : 'g'
+      if (cellNoise(x, y, seed) === 0) ch = x < mid ? 'g' : 'G'
+      if (cellNoise(x, y, seed + 5) === 0) ch = 'p'
+      buildingSet(grid, x, y, ch)
+    }
+  }
+  for (let y = y0; y <= y1; y++) {
+    buildingSet(grid, x0, y, 'Q')
+    buildingSet(grid, x0 + 1, y, 'G')
+    buildingSet(grid, x1 - 1, y, 'p')
+    buildingSet(grid, x1, y, 'p')
+  }
+  for (const sx of [x0 + 8, Math.round(mid) - 2, x1 - 10]) {
+    for (let y = y0 + 2; y <= y1; y++) {
+      buildingSet(grid, sx, y, 'P')
+      buildingSet(grid, sx + 1, y, 'p')
+    }
+  }
+  for (let x = x0; x <= x1; x++) {
+    const sag = Math.round(1.5 * Math.sin(((x - x0) / Math.max(1, x1 - x0)) * Math.PI))
+    buildingSet(grid, x, y0 + sag, 'P')
+    buildingSet(grid, x, y0 + sag + 1, 'p')
+  }
+  const beamY = y0 + Math.round((y1 - y0) * 0.55)
+  buildingRun(grid, x0 + 2, x1 - 2, beamY, 'P')
+  buildingRun(grid, x0 + 2, x1 - 2, beamY + 1, 'p')
+}
+
+/** Pointed lancet window; the ghost mode flickers between the two frames. */
+function lancetWindow(
+  grid: string[][],
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  mode: 'boarded' | 'broken' | 'ghost' | 'dark',
+  ghost: boolean,
+): void {
+  const halfW = Math.floor((x1 - x0) / 2)
+  const archH = Math.min(12, Math.floor((y1 - y0) * 0.5))
+  for (let y = y0; y <= y1; y++) {
+    const inset = y < y0 + archH ? Math.round(halfW * Math.pow((y0 + archH - y) / archH, 1.5)) : 0
+    const l = x0 + inset
+    const r = x1 - inset
+    for (let x = l; x <= r; x++) {
+      const edge = x === l || x === r || y === y0 || y === y1
+      if (edge) {
+        buildingSet(grid, x, y, x === l && y < y0 + archH ? 'Q' : 'p')
+        continue
+      }
+      let ch = 'n'
+      if (mode === 'broken') {
+        if (cellNoise(x, y, 71) === 0) ch = 'Q'
+        else if (cellNoise(x, y, 73) === 0) ch = 'S'
+      } else if (mode === 'ghost') {
+        const cx = (x0 + x1) / 2
+        const cy = (y0 + y1) / 2
+        const d = Math.abs(x - cx) + Math.abs(y - cy)
+        if (ghost) ch = d < 5 ? 'H' : d < 9 ? 'V' : 'v'
+        else ch = d < 3 ? 'V' : d < 8 ? 'v' : 'n'
+      } else if (mode === 'dark') {
+        if (cellNoise(x, y, 79) === 0) ch = 'v'
+      }
+      buildingSet(grid, x, y, ch)
+    }
+  }
+  buildingRun(grid, x0 - 1, x1 + 1, y1 + 1, 'S')
+  buildingRun(grid, x0 - 1, x1 + 1, y1 + 2, 'd')
+  const mx = Math.floor((x0 + x1) / 2)
+  for (let y = y0 + archH; y <= y1 - 1; y++) buildingSet(grid, mx, y, 'p')
+  buildingRun(grid, x0 + 1, x1 - 1, y0 + archH + 2, 'p')
+  if (mode === 'boarded') {
+    for (let i = 0; i < 3; i++) {
+      const by = y0 + 3 + i * 5
+      buildingRun(grid, x0 - 1, x1 + 1, by, 'W')
+      buildingRun(grid, x0 - 1, x1 + 1, by + 1, 'w')
+    }
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Witch house                                                        */
 /* ------------------------------------------------------------------ */
 
-function composeWitchHouse(): PixelFrame {
-  const W = 96
-  const H = 96
+function composeWitchHouse(smoke: boolean): PixelFrame {
+  const W = 128
+  const H = 128
   const grid = emptyBuildingGrid(W, H)
-  const mid = 46
-  const roofTop = 6
-  const eaveY = 51
-  const ridgeHalf = 5
-  const eaveLeft = 8
-  const eaveRight = 88
 
-  // Steep crooked gable roof with shingle courses and moss in the shade.
-  for (let y = roofTop; y <= eaveY; y++) {
-    const t = (y - roofTop) / (eaveY - roofTop)
-    const left = Math.round(mid - ridgeHalf - (mid - ridgeHalf - eaveLeft) * t)
-    const right = Math.round(mid + ridgeHalf + (eaveRight - (mid + ridgeHalf)) * t)
-    const course = Math.floor((y - roofTop) / 4)
-    const inCourse = (y - roofTop) % 4
+  // Leaning timber-framed walls, drawn first so the roof sits over them.
+  const wallTop = 64
+  const wallBottom = 124
+  for (let y = wallTop; y <= wallBottom; y++) {
+    const t = (y - wallTop) / (wallBottom - wallTop)
+    const left = Math.round(26 - 8 * t)
+    const right = Math.round(104 + 6 * t)
     for (let x = left; x <= right; x++) {
-      let ch = inCourse === 0 ? 'Q' : inCourse === 3 ? 'p' : x < mid ? 'q' : 'P'
-      if (x < mid && cellNoise(x, y, 37) === 0) ch = 'Q'
-      if (x >= mid && cellNoise(x, y, 41) === 0) ch = 'p'
-      if (y > 28 && x > mid && cellNoise(x, y, 23) === 0) ch = 'g'
+      let ch = x < 64 ? 'G' : 'g'
+      if (cellNoise(x, y, 29) === 0) ch = x < 64 ? 'g' : 'G'
+      if (cellNoise(x, y, 31) === 0) ch = 'p'
       buildingSet(grid, x, y, ch)
     }
-    if (inCourse === 0) {
-      for (let x = left + 3 + (course % 4); x <= right; x += 8) buildingSet(grid, x, y, 'p')
+    buildingSet(grid, left, y, 'Q')
+    buildingSet(grid, left + 1, y, 'G')
+    buildingSet(grid, right - 1, y, 'p')
+    buildingSet(grid, right, y, 'p')
+  }
+  for (let x = 24; x <= 106; x++) {
+    const sag = Math.round(2 * Math.sin(((x - 24) / 82) * Math.PI))
+    buildingSet(grid, x, wallTop + sag, 'P')
+    buildingSet(grid, x, wallTop + sag + 1, 'p')
+  }
+  for (let x = 22; x <= 108; x++) {
+    const y = Math.round(96 + 2 * Math.sin(((x - 22) / 86) * Math.PI))
+    buildingSet(grid, x, y, 'P')
+    buildingSet(grid, x, y + 1, 'p')
+  }
+  for (const sx of [38, 64, 90]) {
+    for (let y = wallTop + 3; y <= wallBottom; y++) {
+      const t = (y - wallTop) / (wallBottom - wallTop)
+      const x = Math.round(sx - 4 * t)
+      buildingSet(grid, x, y, 'P')
+      buildingSet(grid, x + 1, y, 'p')
     }
   }
-  buildingRun(grid, 39, 53, 4, 'Q')
-  buildingRun(grid, 39, 53, 5, 'q')
 
-  // Crooked stone chimney riding the left slope.
-  for (let y = 0; y <= 35; y++) {
-    const cx = 31 + Math.floor(y / 14)
+  // Purple shingle roof with a crooked ridge.
+  gableRoof(grid, 66, 8, 64, 52, 37, 40)
+  buildingRun(grid, 62, 70, 7, 'Q')
+  buildingSet(grid, 66, 5, 'S')
+  buildingSet(grid, 66, 6, 'S')
+
+  // Crooked chimney on the right slope.
+  for (let y = 14; y <= 46; y++) {
+    const cx = 98 + Math.floor((y - 14) / 16)
     for (let x = cx - 5; x <= cx + 5; x++) {
       let ch = y % 5 === 2 ? 'S' : 's'
       if (x === cx - 5 || x === cx + 5) ch = 'd'
-      else if (cellNoise(x, y, 13) === 0) ch = 'd'
+      else if (cellNoise(x, y, 17) === 0) ch = 'd'
+      else if (x === cx - 4) ch = 'S'
       buildingSet(grid, x, y, ch)
     }
   }
-  buildingRun(grid, 24, 38, 0, 'S')
-  buildingRun(grid, 25, 37, 1, 's')
+  buildingRun(grid, 90, 104, 14, 'd')
+  buildingRun(grid, 91, 103, 15, 'S')
 
-  // Round attic window in the gable.
-  for (let y = 21; y <= 33; y++) {
-    for (let x = 40; x <= 52; x++) {
-      const dx = x - 46
-      const dy = y - 27
-      const d2 = dx * dx + dy * dy
-      if (d2 <= 36) {
-        if (d2 >= 20) buildingSet(grid, x, y, dx + dy < 0 ? 'Q' : 'q')
-        else buildingSet(grid, x, y, dy < 0 ? 'H' : 'h')
+  // Green smoke drifting from the chimney.
+  const puffs = smoke
+    ? [[100, 11], [97, 7], [101, 3], [98, 0]]
+    : [[98, 10], [100, 6], [97, 2], [100, 0]]
+  for (const [px, py] of puffs) {
+    for (let y = py; y <= py + 2; y++) {
+      for (let x = px; x <= px + 2; x++) {
+        const edge = x === px || x === px + 2 || y === py || y === py + 2
+        buildingSet(grid, x, y, edge ? 'G' : 'h')
       }
     }
+    buildingSet(grid, px + 1, py + 1, 'H')
   }
-  for (let y = 22; y <= 32; y++) buildingSet(grid, 46, y, 'p')
-  buildingRun(grid, 41, 51, 27, 'p')
 
-  // Eave shadow.
-  buildingRun(grid, 6, 90, 52, 'p')
-  buildingRun(grid, 6, 90, 53, 'P')
-  buildingRun(grid, 6, 90, 54, 'p')
-
-  // Timber-framed wall with bruised green plaster.
-  const wallTop = 55
-  const wallBottom = 87
-  const wallL = 12
-  const wallR = 84
-  for (let y = wallTop; y < wallTop + 3; y++) buildingRun(grid, wallL, wallR, y, y === wallTop ? 'P' : 'p')
-  for (let y = wallTop + 3; y <= wallBottom; y++) {
-    for (let x = wallL; x <= wallR; x++) {
-      let ch = x < 48 ? 'G' : 'g'
-      if (cellNoise(x, y, 31) === 0) ch = x < 48 ? 'g' : 'G'
-      buildingSet(grid, x, y, ch)
+  // Windows with bottles on the sill and herbs over the lintel.
+  const window = (x0: number, y0: number, x1: number, y1: number): void => {
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const edge = x === x0 || x === x1 || y === y0 || y === y1
+        buildingSet(grid, x, y, edge ? (x === x0 && y === y0 ? 'Q' : 'p') : y < y0 + 4 ? 'v' : 'n')
+      }
+    }
+    buildingRun(grid, x0 - 1, x1 + 1, y1 + 1, 'W')
+    buildingRun(grid, x0 - 1, x1 + 1, y1 + 2, 'w')
+    for (const bx of [x0 + 2, x0 + 5, x0 + 8]) {
+      buildingSet(grid, bx, y1 - 1, 'V')
+      buildingSet(grid, bx, y1 - 2, 'v')
+      buildingSet(grid, bx, y1 - 3, 'H')
+    }
+    for (let i = 0; i < 5; i++) {
+      const hx = x0 + 1 + i * 2
+      buildingSet(grid, hx, y0 - 1, 'h')
+      buildingSet(grid, hx, y0 - 2, 'G')
+      buildingSet(grid, hx + 1, y0 - 2, 'h')
     }
   }
-  for (let y = wallTop; y <= wallBottom; y++) {
-    for (let x = wallL; x < wallL + 4; x++) buildingSet(grid, x, y, x === wallL ? 'Q' : x === wallL + 3 ? 'p' : 'P')
-    for (let x = wallR - 3; x <= wallR; x++) buildingSet(grid, x, y, x === wallR - 3 ? 'P' : x === wallR ? 'p' : 'q')
-  }
-  // Vertical studs and a mid beam.
-  for (let y = wallTop + 3; y <= wallBottom; y++) {
-    for (const sx of [34, 60]) {
-      buildingSet(grid, sx, y, 'P')
-      buildingSet(grid, sx + 1, y, 'p')
+  window(28, 76, 42, 90)
+  window(84, 76, 98, 90)
+
+  // Round plank door.
+  const dcx = 64
+  const dcy = 110
+  const dr = 13
+  for (let y = dcy - dr; y <= dcy + dr; y++) {
+    for (let x = dcx - dr; x <= dcx + dr; x++) {
+      const dx = x - dcx
+      const dy = y - dcy
+      const d2 = dx * dx + dy * dy
+      if (d2 > dr * dr) continue
+      if (d2 >= (dr - 2) * (dr - 2)) buildingSet(grid, x, y, dx + dy < 0 ? 'W' : 'p')
+      else buildingSet(grid, x, y, x % 3 === 0 ? 'w' : 'W')
     }
   }
-  buildingRun(grid, wallL + 4, wallR - 4, 75, 'P')
-  buildingRun(grid, wallL + 4, wallR - 4, 76, 'p')
-
-  drawGlowWindow(grid, 20, 61, 32, 73)
-  drawGlowWindow(grid, 64, 61, 76, 73)
-
-  // Arched plank door with a lit edge, hinges and a knob.
-  const doorL = 42
-  const doorR = 54
-  const doorTop = 65
-  const doorBottom = 87
-  for (let y = doorTop; y <= doorBottom; y++) {
-    const arch = y < 71 ? Math.floor((71 - y) / 2) : 0
-    for (let x = doorL + arch; x <= doorR - arch; x++) {
-      let ch = y < 69 ? 'n' : x % 3 === 0 ? 'W' : 'w'
-      if (y >= 69 && x === doorL + arch + 1) ch = 'W'
-      buildingSet(grid, x, y, ch)
-    }
-    buildingSet(grid, doorL + arch - 1, y, 'p')
-    buildingSet(grid, doorR - arch + 1, y, 'p')
+  for (let y = dcy - dr + 3; y <= dcy + dr - 2; y++) {
+    buildingSet(grid, dcx - 4, y, 'w')
+    buildingSet(grid, dcx + 4, y, 'w')
   }
-  buildingRun(grid, doorL - 1, doorR + 1, doorTop - 1, 'P')
-  buildingRun(grid, doorL - 1, doorR + 1, doorTop - 2, 'p')
-  buildingRun(grid, doorL + 2, doorL + 6, 75, 'd')
-  buildingRun(grid, doorL + 2, doorL + 6, 83, 'd')
-  buildingSet(grid, doorR - 3, 78, 'H')
+  buildingRun(grid, dcx - 8, dcx - 2, dcy - 4, 'd')
+  buildingRun(grid, dcx - 8, dcx - 2, dcy + 6, 'd')
+  buildingSet(grid, dcx + 6, dcy + 2, 'H')
 
-  // Hanging violet lantern beside the door.
-  fillRect(grid, 36, 69, 39, 75, 'p')
-  fillRect(grid, 37, 70, 38, 74, 'V')
-  buildingSet(grid, 37, 71, 'H')
-  buildingSet(grid, 37, 69, 'Q')
-  buildingSet(grid, 38, 69, 'Q')
-  buildingSet(grid, 37, 76, 'p')
-  buildingSet(grid, 38, 76, 'p')
+  // Hanging lantern on an iron bracket beside the door.
+  for (let x = 47; x <= 58; x++) buildingSet(grid, x, 85, 'd')
+  for (let y = 86; y <= 87; y++) buildingSet(grid, 47, y, 'd')
+  buildingRun(grid, 42, 48, 88, 'd')
+  for (let y = 89; y <= 97; y++) {
+    buildingSet(grid, 43, y, 'p')
+    buildingSet(grid, 44, y, smoke ? 'V' : 'Q')
+    buildingSet(grid, 45, y, smoke ? 'H' : 'V')
+    buildingSet(grid, 46, y, smoke ? 'V' : 'Q')
+    buildingSet(grid, 47, y, 'p')
+  }
+  buildingRun(grid, 42, 48, 98, 'd')
+  buildingSet(grid, 45, 89, 'H')
 
-  // Staggered stone foundation with moss.
-  for (let y = 88; y <= 95; y++) {
-    for (let x = 10; x <= 86; x++) {
-      const inStone = (x + (y % 2) * 4) % 8
-      let ch = inStone === 0 || inStone === 7 ? 'd' : inStone === 1 ? 'S' : 's'
-      if (y === 88) ch = 'S'
-      if (y >= 94) ch = 'd'
-      if (cellNoise(x, y, 17) === 0) ch = 'h'
+  // Stone step and foundation.
+  for (let y = 122; y <= 127; y++) {
+    for (let x = 50; x <= 78; x++) {
+      const joint = (x + (y % 2) * 3) % 6
+      buildingSet(grid, x, y, joint === 0 ? 'd' : y === 122 ? 'S' : 's')
+    }
+  }
+  for (let y = 124; y <= 127; y++) {
+    for (let x = 14; x <= 114; x++) {
+      const joint = (x + (y % 2) * 4) % 8
+      let ch = joint === 0 || joint === 7 ? 'd' : joint === 1 ? 'S' : 's'
+      if (y === 124) ch = 'S'
+      if (y >= 127) ch = 'd'
+      if (cellNoise(x, y, 23) === 0) ch = 'h'
       buildingSet(grid, x, y, ch)
     }
   }
@@ -220,191 +331,218 @@ function composeWitchHouse(): PixelFrame {
   return grid.map((row) => row.join(''))
 }
 
-const WITCH_HOUSE: PixelFrame = composeWitchHouse()
+const WITCH_HOUSE_FRAME_0: PixelFrame = composeWitchHouse(false)
+const WITCH_HOUSE_FRAME_1: PixelFrame = composeWitchHouse(true)
 
 /* ------------------------------------------------------------------ */
 /* Haunted house                                                      */
 /* ------------------------------------------------------------------ */
 
 function composeHauntedHouse(ghost: boolean): PixelFrame {
-  const W = 96
-  const H = 96
+  const W = 160
+  const H = 160
   const grid = emptyBuildingGrid(W, H)
-  const mid = 46
-  const roofTop = 8
-  const eaveY = 48
-  const ridgeHalf = 4
-  const eaveLeft = 12
-  const eaveRight = 84
 
-  // Sagging gable roof with missing shingles and moss in the damp corners.
-  for (let y = roofTop; y <= eaveY; y++) {
-    const t = (y - roofTop) / (eaveY - roofTop)
-    const left = Math.round(mid - ridgeHalf - (mid - ridgeHalf - eaveLeft) * t)
-    const right = Math.round(mid + ridgeHalf + (eaveRight - (mid + ridgeHalf)) * t)
-    const course = Math.floor((y - roofTop) / 4)
-    const inCourse = (y - roofTop) % 4
-    for (let x = left; x <= right; x++) {
-      const hole = (x >= 29 && x <= 32 && y >= 20 && y <= 24) || (x >= 61 && x <= 64 && y >= 30 && y <= 35)
-      if (hole) continue
-      let ch = inCourse === 0 ? 'q' : inCourse === 3 ? 'p' : x < mid ? 'P' : 'p'
-      if (x < mid && cellNoise(x, y, 43) === 0) ch = 'q'
-      if (x >= mid && cellNoise(x, y, 47) === 0) ch = 'P'
-      if (y > 34 && cellNoise(x, y, 29) === 0) ch = 'g'
-      buildingSet(grid, x, y, ch)
-    }
-    if (inCourse === 0) {
-      for (let x = left + 4 + (course % 3); x <= right; x += 9) buildingSet(grid, x, y, 'p')
-    }
-  }
-  // The right eave sags away from the ridge.
-  for (let x = 48; x <= 84; x++) {
-    const sag = Math.round(3 * Math.sin(((x - 48) / 36) * Math.PI))
-    for (let y = eaveY + 1; y <= eaveY + 1 + sag; y++) buildingSet(grid, x, y, y === eaveY + 1 ? 'p' : 'P')
-  }
-  // Broken ridge cap.
-  buildingRun(grid, 40, 52, 6, 'q')
-  buildingRun(grid, 40, 44, 7, 'p')
-  buildingRun(grid, 48, 52, 7, 'p')
+  // Wing gables sit behind the tall central gable.
+  gableRoof(grid, 34, 30, 84, 26, 61, 66)
+  gableRoof(grid, 126, 30, 84, 26, 67, 66)
 
-  // Crooked stone chimney.
-  for (let y = 0; y <= 32; y++) {
-    const cx = 60 + Math.floor(y / 10)
-    for (let x = cx - 4; x <= cx + 4; x++) {
-      let ch = y % 5 === 2 ? 'S' : 's'
-      if (x === cx - 4 || x === cx + 4) ch = 'd'
-      else if (cellNoise(x, y, 11) === 0) ch = 'd'
+  // Tall crooked chimney on the left slope.
+  for (let y = 0; y <= 62; y++) {
+    const cx = 54 - Math.floor(y / 18) - (y > 40 ? 1 : 0)
+    for (let x = cx - 5; x <= cx + 5; x++) {
+      let ch = y % 6 === 2 ? 'S' : 's'
+      if (x === cx - 5 || x === cx + 5) ch = 'd'
+      else if (cellNoise(x, y, 13) === 0) ch = 'd'
+      else if (x === cx - 4) ch = 'S'
       buildingSet(grid, x, y, ch)
     }
   }
-  buildingRun(grid, 54, 68, 0, 'S')
-  buildingRun(grid, 55, 67, 1, 's')
+  buildingRun(grid, 45, 59, 0, 'd')
+  buildingRun(grid, 46, 58, 1, 'S')
+  buildingRun(grid, 47, 57, 2, 's')
 
-  // Wall: damp plaster, exposed timber, and a sagging top plate.
-  const wallTop = 52
-  const wallBottom = 86
-  const wallL = 16
-  const wallR = 80
-  for (let y = wallTop; y < wallTop + 3; y++) buildingRun(grid, wallL, wallR, y, y === wallTop ? 'P' : 'p')
-  for (let y = wallTop + 3; y <= wallBottom; y++) {
-    for (let x = wallL; x <= wallR; x++) {
-      let ch = x < 48 ? 'g' : 'G'
-      if (cellNoise(x, y, 37) === 0) ch = x < 48 ? 'G' : 'g'
-      if (cellNoise(x, y, 53) === 0) ch = 'p'
-      buildingSet(grid, x, y, ch)
+  // Central gable over the wings and the chimney base.
+  gableRoof(grid, 80, 6, 66, 34, 43, 48)
+
+  // Ridge caps and finials.
+  buildingRun(grid, 78, 82, 5, 'Q')
+  buildingRun(grid, 32, 36, 29, 'Q')
+  buildingRun(grid, 124, 128, 29, 'Q')
+  buildingSet(grid, 80, 4, 'S')
+  buildingSet(grid, 34, 28, 'S')
+  buildingSet(grid, 126, 28, 'S')
+
+  // Weathervane on the central ridge.
+  for (let y = 0; y <= 5; y++) buildingSet(grid, 80, y, 'S')
+  buildingRun(grid, 71, 89, 2, 'd')
+  buildingSet(grid, 90, 1, 'd')
+  buildingSet(grid, 91, 2, 'd')
+  buildingSet(grid, 90, 3, 'd')
+  buildingSet(grid, 70, 1, 'd')
+  buildingSet(grid, 69, 2, 'd')
+  buildingSet(grid, 70, 3, 'd')
+  buildingSet(grid, 80, 0, 'V')
+
+  // Attic rose window in the central gable.
+  for (let y = 32; y <= 48; y++) {
+    for (let x = 72; x <= 88; x++) {
+      const dx = x - 80
+      const dy = y - 40
+      const d2 = dx * dx + dy * dy
+      if (d2 > 64) continue
+      if (d2 >= 42) buildingSet(grid, x, y, dx + dy < 0 ? 'Q' : 'p')
+      else buildingSet(grid, x, y, dy < 0 ? 'V' : 'n')
     }
   }
-  for (let y = wallTop; y <= wallBottom; y++) {
-    for (let x = wallL; x < wallL + 3; x++) buildingSet(grid, x, y, x === wallL ? 'S' : 'p')
-    for (let x = wallR - 2; x <= wallR; x++) buildingSet(grid, x, y, x === wallR ? 'p' : 'P')
-  }
-  // Exposed studs and a broken brace.
-  for (let y = wallTop + 3; y <= wallBottom; y++) {
-    for (const sx of [36, 58]) {
-      buildingSet(grid, sx, y, 'P')
-      buildingSet(grid, sx + 1, y, 'p')
-    }
-  }
-  for (let i = 0; i < 14; i++) buildingSet(grid, 20 + i, 56 + i, 'p')
-  buildingRun(grid, wallL + 3, wallR - 3, 74, 'p')
+  for (let y = 34; y <= 46; y++) buildingSet(grid, 80, y, 'p')
+  buildingRun(grid, 74, 86, 40, 'p')
 
-  // Left window: boarded shut.
-  const lwL = 24
-  const lwR = 34
-  const lwTop = 60
-  const lwBottom = 72
-  for (let y = lwTop; y <= lwBottom; y++) {
-    for (let x = lwL; x <= lwR; x++) {
-      const edge = x <= lwL + 1 || x >= lwR - 1 || y <= lwTop + 1 || y >= lwBottom - 1
-      buildingSet(grid, x, y, edge ? (x <= lwL + 1 && y <= lwTop + 1 ? 'S' : 'p') : 'n')
-    }
-  }
-  for (let i = 0; i < 3; i++) {
-    const by = lwTop + 3 + i * 4
-    buildingRun(grid, lwL + 2, lwR - 2, by, 'W')
-    buildingRun(grid, lwL + 2, lwR - 2, by + 1, 'w')
-  }
-  buildingRun(grid, lwL - 1, lwR + 1, lwBottom + 1, 'W')
-  buildingRun(grid, lwL - 1, lwR + 1, lwBottom + 2, 'w')
+  // Walls: wings first, then the central mass.
+  plasterWall(grid, 12, 84, 58, 146, 31)
+  plasterWall(grid, 102, 84, 148, 146, 37)
+  plasterWall(grid, 48, 66, 112, 146, 41)
 
-  // Right window: dark glass, the ghost's window.
-  const rwL = 62
-  const rwR = 72
-  const rwTop = 58
-  const rwBottom = 70
-  for (let y = rwTop; y <= rwBottom; y++) {
-    for (let x = rwL; x <= rwR; x++) {
-      const edge = x <= rwL + 1 || x >= rwR - 1 || y <= rwTop + 1 || y >= rwBottom - 1
-      buildingSet(grid, x, y, edge ? (x <= rwL + 1 && y <= rwTop + 1 ? 'S' : 'p') : 'n')
-    }
-  }
-  buildingRun(grid, rwL - 1, rwR + 1, rwBottom + 1, 'W')
-  buildingRun(grid, rwL - 1, rwR + 1, rwBottom + 2, 'w')
-  buildingSet(grid, 67, 64, 'H')
+  // Broken, boarded, ghost-lit, and dark windows.
+  lancetWindow(grid, 22, 90, 34, 104, 'broken', ghost)
+  lancetWindow(grid, 56, 76, 68, 100, 'boarded', ghost)
+  lancetWindow(grid, 92, 76, 104, 100, 'ghost', ghost)
+  lancetWindow(grid, 126, 90, 138, 104, 'dark', ghost)
 
-  // Door hanging askew on one hinge.
-  const doorL = 42
-  const doorR = 54
-  const doorTop = 68
-  const doorBottom = 86
+  // Dark doorway under a pointed arch.
+  const doorL = 72
+  const doorR = 88
+  const doorTop = 116
+  const doorBottom = 146
   for (let y = doorTop; y <= doorBottom; y++) {
-    const skew = y < 72 ? 2 : 0
-    for (let x = doorL + skew; x <= doorR + skew; x++) {
-      let ch = y < 71 ? 'n' : x % 3 === 0 ? 'W' : 'w'
-      if (y >= 71 && x === doorL + skew + 1) ch = 'W'
+    const inset = y < doorTop + 10 ? Math.round(8 * Math.pow((doorTop + 10 - y) / 10, 1.5)) : 0
+    for (let x = doorL + inset; x <= doorR - inset; x++) {
+      let ch = 'n'
+      if (x === doorL + inset || x === doorR - inset) ch = 'p'
+      if (y > doorTop + 12 && x % 3 === 0) ch = 'w'
       buildingSet(grid, x, y, ch)
     }
-    buildingSet(grid, doorL + skew - 1, y, 'p')
-    buildingSet(grid, doorR + skew + 1, y, 'p')
   }
-  buildingRun(grid, doorL - 1, doorR + 3, doorTop - 1, 'p')
-  buildingRun(grid, doorL + 2, doorL + 6, 78, 'd')
-  buildingSet(grid, doorR - 2, 80, 'H')
+  buildingRun(grid, doorL - 1, doorR + 1, doorTop + 10, 'P')
+  buildingRun(grid, doorL - 1, doorR + 1, doorTop + 11, 'p')
+  buildingRun(grid, doorL + 2, doorL + 7, doorTop + 18, 'd')
+  buildingRun(grid, doorL + 2, doorL + 7, doorTop + 26, 'd')
+  buildingSet(grid, doorR - 3, doorTop + 20, 'V')
 
-  // Dead vines climbing the left wall.
-  for (let i = 0; i < 18; i++) {
-    const vx = 18 + Math.round(3 * Math.sin(i / 3))
-    const vy = 58 + i
+  // Hanging lantern beside the door, under the porch roof.
+  buildingSet(grid, 68, 116, 'd')
+  buildingRun(grid, 65, 71, 117, 'd')
+  for (let y = 118; y <= 125; y++) {
+    buildingSet(grid, 65, y, 'p')
+    buildingSet(grid, 66, y, 'V')
+    buildingSet(grid, 67, y, 'H')
+    buildingSet(grid, 68, y, 'V')
+    buildingSet(grid, 69, y, 'p')
+  }
+  buildingRun(grid, 65, 71, 126, 'd')
+
+  // Wraparound porch roof, sagging at the middle.
+  for (let x = 4; x <= 156; x++) {
+    const sag = Math.round(2.5 * Math.sin(((x - 4) / 152) * Math.PI))
+    const top = 108 + sag
+    for (let y = top; y <= top + 5; y++) {
+      const ch = y === top ? 'Q' : y === top + 1 ? 'q' : y === top + 4 ? 'p' : y === top + 5 ? 'o' : 'P'
+      buildingSet(grid, x, y, ch)
+    }
+  }
+
+  // Porch posts, sagging with the beam.
+  for (const px of [8, 40, 120, 152]) {
+    const sag = Math.round(2.5 * Math.sin(((px - 4) / 152) * Math.PI))
+    for (let y = 114 + sag; y <= 150; y++) {
+      buildingSet(grid, px, y, 'W')
+      buildingSet(grid, px + 1, y, 'w')
+      buildingSet(grid, px + 2, y, 'p')
+    }
+    buildingSet(grid, px, 114 + sag, 'Q')
+    buildingSet(grid, px + 1, 114 + sag, 'q')
+  }
+
+  // Porch deck.
+  for (let y = 146; y <= 150; y++) {
+    for (let x = 6; x <= 154; x++) {
+      const ch = y === 146 ? 'W' : y === 150 ? 'p' : x % 6 === 0 ? 'w' : 'W'
+      buildingSet(grid, x, y, ch)
+    }
+  }
+
+  // Railing on the outer porch sections.
+  for (const [rx0, rx1] of [[12, 36], [124, 148]] as const) {
+    buildingRun(grid, rx0, rx1, 139, 'W')
+    buildingRun(grid, rx0, rx1, 140, 'w')
+    for (let x = rx0 + 2; x <= rx1 - 2; x += 4) {
+      for (let y = 141; y <= 145; y++) buildingSet(grid, x, y, 'w')
+    }
+  }
+
+  // Dead vines climbing the left wing.
+  for (let i = 0; i < 52; i++) {
+    const vx = 16 + Math.round(4 * Math.sin(i / 4))
+    const vy = 88 + i
     buildingSet(grid, vx, vy, i % 3 === 0 ? 'h' : 'G')
-    if (i % 4 === 0) buildingSet(grid, vx + 1, vy, 'h')
+    if (i % 5 === 0) buildingSet(grid, vx + 1, vy, 'h')
+    if (i % 7 === 0) buildingSet(grid, vx - 1, vy, 'g')
   }
 
-  // Staggered stone foundation with moss.
-  for (let y = 87; y <= 95; y++) {
-    for (let x = 12; x <= 84; x++) {
-      const inStone = (x + (y % 2) * 4) % 8
-      let ch = inStone === 0 || inStone === 7 ? 'd' : inStone === 1 ? 'S' : 's'
-      if (y === 87) ch = 'S'
-      if (y >= 94) ch = 'd'
+  // Stone foundation.
+  for (let y = 150; y <= 156; y++) {
+    for (let x = 6; x <= 154; x++) {
+      const joint = (x + (y % 2) * 4) % 8
+      let ch = joint === 0 || joint === 7 ? 'd' : joint === 1 ? 'S' : 's'
+      if (y === 150) ch = 'S'
+      if (y >= 155) ch = 'd'
       if (cellNoise(x, y, 19) === 0) ch = 'h'
       buildingSet(grid, x, y, ch)
     }
   }
 
-  outlineSilhouette(grid)
-
-  if (ghost) {
-    // Pale face and trailing sheet inside the right window.
-    for (let y = 60; y <= 64; y++) {
-      for (let x = 65; x <= 69; x++) {
-        const corner = (x === 65 || x === 69) && (y === 60 || y === 64)
-        if (!corner) buildingSet(grid, x, y, 'B')
-      }
-    }
-    buildingSet(grid, 66, 62, 'n')
-    buildingSet(grid, 68, 62, 'n')
-    buildingSet(grid, 67, 64, 'n')
-    for (let y = 65; y <= 68; y++) {
-      const inset = y === 68 ? 1 : 0
-      for (let x = 64 + inset; x <= 70 - inset; x++) buildingSet(grid, x, y, y === 68 ? 'H' : 'B')
-    }
-    buildingSet(grid, 64, 66, 'H')
-    buildingSet(grid, 70, 66, 'H')
-    buildingSet(grid, 63, 61, 'V')
-    buildingSet(grid, 71, 63, 'V')
-    buildingSet(grid, 66, 59, 'V')
+  // Iron fence at the left of the yard.
+  for (let x = 0; x <= 30; x++) {
+    buildingSet(grid, x, 152, 'd')
+    buildingSet(grid, x, 157, 'd')
+  }
+  for (let x = 1; x <= 29; x += 4) {
+    for (let y = 149; y <= 159; y++) buildingSet(grid, x, y, y === 149 ? 'S' : 'd')
+    buildingSet(grid, x - 1, 150, 'd')
+    buildingSet(grid, x + 1, 150, 'd')
   }
 
+  // Two leaning gravestones at the right of the yard.
+  for (let y = 146; y <= 159; y++) {
+    const lean = Math.floor((159 - y) / 7)
+    for (let x = 134 + lean; x <= 144 + lean; x++) {
+      if (y === 146 && (x < 137 + lean || x > 141 + lean)) continue
+      let ch = x <= 136 + lean ? 'S' : x >= 142 + lean ? 'd' : 's'
+      if (y >= 156) ch = 'd'
+      if (cellNoise(x, y, 23) === 0) ch = 'h'
+      buildingSet(grid, x, y, ch)
+    }
+  }
+  for (let y = 150; y <= 159; y++) {
+    const lean = -Math.floor((159 - y) / 9)
+    for (let x = 148 + lean; x <= 156 + lean; x++) {
+      if (y === 150 && (x < 150 + lean || x > 154 + lean)) continue
+      let ch = x <= 150 + lean ? 'S' : x >= 154 + lean ? 'd' : 's'
+      if (y >= 157) ch = 'd'
+      if (cellNoise(x, y, 29) === 0) ch = 'h'
+      buildingSet(grid, x, y, ch)
+    }
+  }
+
+  // The ghost's light spills onto the wall in the bright frame.
+  if (ghost) {
+    for (const [sx, sy] of [[90, 78], [106, 84], [90, 96], [106, 98], [96, 74], [100, 102]] as const) {
+      if (grid[sy]?.[sx] === 'G' || grid[sy]?.[sx] === 'g') buildingSet(grid, sx, sy, 'Q')
+    }
+    for (const [wx, wy] of [[98, 73], [99, 71], [97, 69], [98, 67]] as const) buildingSet(grid, wx, wy, 'V')
+  }
+
+  outlineSilhouette(grid)
   return grid.map((row) => row.join(''))
 }
 
@@ -673,284 +811,135 @@ const DRAGON_DEN: PixelFrame = composeDragonDen()
 /* Small props                                                        */
 /* ------------------------------------------------------------------ */
 
-const DEAD_TREE: PixelFrame = [
-  '................................',
-  '................................',
-  '..........oo...............o....',
-  '..........oo................o...',
-  '.....o....oo...............owo..',
-  '....oo....owo..............owo..',
-  '....oo.....oo.............owo...',
-  '....owo....owoo.........oowo....',
-  '.....owo....owo........ohwo.....',
-  '......oo....owwo.......owo......',
-  '......owo...owwo......owwo......',
-  '.......owoo..owwoooooowwwo.o....',
-  '........owwo.owwwwwpwwwwo.oo....',
-  '........owwwo.owwwwwwwwo...oo...',
-  '.......o.owwwowwwwwwwwo...owo...',
-  '......oo..owwwwwwwwwwo...owo....',
-  '......oo...oowwwwwwwo...owo.....',
-  '......owo....owwwwwwo..owo......',
-  '.......owo...owwwwwo.oowwo......',
-  '........owoo.oWGHwwpowwwwo......',
-  '.........owwowWhGwwwwwwoo.......',
-  '.........owwwwwwwwwwwwo.........',
-  '..........oowwwwnwwwoo..........',
-  '............owwwnwwo............',
-  '............owwwwwppo...........',
-  '............oWWHGwppo...........',
-  '............oWpGhwppo...........',
-  '............oWWwwwppo...........',
-  '............oWWwwwpppoo.........',
-  '..........ooWWWwwwpppwwoo.......',
-  '........oowwwwoowwwoowwwwoo.....',
-  '........oooooo..ooo..oooooo.....',
-]
+/** Bare twisted dead tree: recursive curved limbs, lit from the top left. */
+function composeDeadTree(): PixelFrame {
+  const W = 64
+  const H = 96
+  const grid = emptyBuildingGrid(W, H)
 
-const GRAVESTONE: PixelFrame = [
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '..........oooooooooooo..........',
-  '..........oSssssssssso..........',
-  '...........osssssssdso..........',
-  '..........oSssssssssddo.........',
-  '.........oSSSSSSSSSSdddo........',
-  '.........oSSssssssssSddo........',
-  '........oSSSssssssssSdddo.......',
-  '........oSSSssssVsssSddo........',
-  '........oSSSssssVsssSddo........',
-  '........oSSSsVVVVVVVSddo........',
-  '........oSSSssssVsssSddo........',
-  '........oSSSssssVsssSddo........',
-  '........oSSSssvvvvvsSddo........',
-  '........oSSSssssVsssSddo........',
-  '........oSSSssssVsssSddo........',
-  '........oSSSssssssssSddo........',
-  '........oSSSssssssssSddo........',
-  '........oShSSSSSSSSSSddo........',
-  '........oSHhssssssssshdo........',
-  '.......ossssssssssssssssoo......',
-  '.....oodssssssssssssssssdgoo....',
-  '......oddddddddddddddddddgo.....',
-  '......ooooooooooooooooooooo.....',
-]
+  const stroke = (x0: number, y0: number, x1: number, y1: number, width: number): void => {
+    const steps = Math.max(2, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2))
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      const x = x0 + (x1 - x0) * t
+      const y = y0 + (y1 - y0) * t
+      const r = width / 2
+      for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+        for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+          if (dx * dx + dy * dy <= r * r + 0.5) buildingSet(grid, Math.round(x) + dx, Math.round(y) + dy, 'w')
+        }
+      }
+    }
+  }
+  const curve = (x0: number, y0: number, x1: number, y1: number, bend: number, width: number): void => {
+    const mx = (x0 + x1) / 2
+    const my = (y0 + y1) / 2
+    const dx = x1 - x0
+    const dy = y1 - y0
+    const len = Math.max(1, Math.hypot(dx, dy))
+    const cx = mx - (dy / len) * bend
+    const cy = my + (dx / len) * bend
+    const steps = Math.max(4, Math.round(len * 2))
+    let px = x0
+    let py = y0
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps
+      const u = 1 - t
+      const x = u * u * x0 + 2 * u * t * cx + t * t * x1
+      const y = u * u * y0 + 2 * u * t * cy + t * t * y1
+      stroke(px, py, x, y, width)
+      px = x
+      py = y
+    }
+  }
+  const branch = (x: number, y: number, angle: number, len: number, width: number, depth: number): void => {
+    const bend = (cellNoise(Math.round(x), Math.round(y), 13) / 13 - 0.5) * len * 0.5
+    const x2 = x + Math.cos(angle) * len
+    const y2 = y + Math.sin(angle) * len
+    curve(x, y, x2, y2, bend, width)
+    if (depth <= 0) return
+    const spread = 0.4 + (cellNoise(Math.round(x), Math.round(y), 7) / 7) * 0.45
+    const lean = (cellNoise(Math.round(x), Math.round(y), 11) / 11 - 0.5) * 0.7
+    branch(x2, y2, angle - spread + lean, len * 0.72, Math.max(1.4, width * 0.64), depth - 1)
+    branch(x2, y2, angle + spread + lean, len * 0.68, Math.max(1.4, width * 0.6), depth - 1)
+  }
 
-const CRYSTAL_CLUSTER_FRAME_0: PixelFrame = [
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................V...............',
-  '..............ooVoo.............',
-  '..............oqvPo.............',
-  '..............oqqPo.............',
-  '..............oqqPo.....V.......',
-  '..............oqqPo..ooVoo......',
-  '..............oqqPo..oqvPo......',
-  '..............oqqPo..oqqPo......',
-  '........V.....oqqPo..oqqPo......',
-  '.......ooVoo..oqqPo..oqqPo......',
-  '.......oqvPo..oqqPo..oqqPo......',
-  '.......oqvPo..oqqPo..oqqPo......',
-  '.......oqvPo..oqqPo..oqqPo......',
-  '.......oqvPo..oqqPo..oqqPo......',
-  '.......oqvPo..oqqPo..oqqPo......',
-  '.......oqvPo.oqqqPVoVVVqPo......',
-  '.......oqvPo.oqqqPqqvPPqPo......',
-  '.......oqvPo.oqqqPqqvPPqPo......',
-  '.......oqvPo.oqqqPqqvPPqPo......',
-  '.......oqvPo.oqqqPqqvPPqPo......',
-  '......oqqvPPoqqqqPqqvPPqPPo.....',
-  '......oqqvPPPqqqqPqqvPPqPPo.....',
-  '......ooqpPPPqqqpPqqvPPpPPo.....',
-  '........ohssssssssqqpPPsho......',
-  '.......ossssssdssssssdsso.......',
-  '........ooooooooooooooooo.......',
-]
+  // Roots.
+  stroke(32, 92, 20, 95, 4)
+  stroke(32, 92, 44, 95, 4)
+  stroke(32, 90, 13, 94, 3)
+  stroke(32, 90, 51, 94, 3)
+  stroke(32, 94, 27, 95, 3)
+  stroke(32, 94, 37, 95, 3)
 
-const CRYSTAL_CLUSTER_FRAME_1: PixelFrame = [
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................H...............',
-  '................................',
-  '..............ooVoo.............',
-  '..............oQVqo.............',
-  '..............oQQqo.....H.......',
-  '..............oQQqo.............',
-  '..............oQQqo..ooVoo......',
-  '..............oQQqo..oQVqo......',
-  '........H.....oQQqo..oQQqo......',
-  '..............oQQqo..oQQqo......',
-  '.......ooVoo..oQQqo..oQQqo......',
-  '.......oQVqo..oQQqo..oQQqo......',
-  '.......oQVqo..oQQqo..oQQqo......',
-  '.......oQVqo..oQQqo..oQQqo......',
-  '.......oQVqo..oQQqo.HoQQqo......',
-  '.......oQVqo..oQQqo..oQQqo......',
-  '.......oQVqo.oQQQqVoVVVQqo.H....',
-  '.......oQVqo.oQQQqQQVqqQqo......',
-  '......HoQVqo.oQQQqQQVqqQqo......',
-  '.......oQVqo.oQQQqQQVqqQqo......',
-  '.......oQVqo.oQQQqQQVqqQqo......',
-  '......oQQVqqoQQQQqQQVqqQqqo.....',
-  '......oQQVqqqQQQQqQQVqqQqqo.....',
-  '......ooQpqqqQQQpqQQVqqpqqo.....',
-  '........ohssssssssQQpqqsho......',
-  '.......ossssssdssssssdsso.......',
-  '........ooooooooooooooooo.......',
-]
+  // Trunk and crown.
+  branch(32, 95, -Math.PI / 2 + 0.06, 40, 11, 5)
+  // Low side limbs and gnarled spurs.
+  branch(30, 74, -Math.PI / 2 - 0.95, 22, 5, 3)
+  branch(34, 66, -Math.PI / 2 + 0.9, 24, 5, 3)
+  branch(31, 54, -Math.PI / 2 - 0.6, 20, 4, 3)
+  branch(33, 44, -Math.PI / 2 + 0.55, 16, 3, 2)
+  branch(30, 84, -Math.PI / 2 - 1.25, 12, 3, 1)
 
-const MAGIC_MUSHROOM_FRAME_0: PixelFrame = [
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '....................H...........',
-  '................................',
-  '......H.......o.................',
-  '.........oooooVooooo........H...',
-  '.......ooVVVVVVVVVhhoo..........',
-  '......oVVhhVVVVVVVhVVVo.........',
-  '.....ovvvhvvvvPPPPPPPPPo........',
-  '.....ovvvvvvvvPPPPPPPPPo........',
-  '....ovvvvvvvvvPPPPPPPhPPo.......',
-  '.....ovhvvvvvvhhPPPPPPPo........',
-  '.....ovvvvvvvvPPPPPPPPPo........',
-  '......ovvvvvvvPPPPPPPPo.........',
-  '.......ooqqqqqqqqqqqoo........H.',
-  '.........oooqqqqqqoo............',
-  '...H........oqqqqo........o.....',
-  '...........oBBBBBBo....oooVooo..',
-  '...........oBBBBBBo...ovvvPPPPo.',
-  '............obbbbo.....oovPPPo..',
-  '............obbbbo.......oqqo...',
-  '........ooooBbbbbdooooooobbbo...',
-  '......ooggggBbbbbdgggggggbbbo...',
-  '.......oggggBbbbbdgggggggbbbo...',
-  '.......oooooooooooooooooooooo...',
-]
+  // Shade from the top left, then outline.
+  const wood = grid.map((row) => [...row])
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (wood[y][x] !== 'w') continue
+      const up = y > 0 ? wood[y - 1][x] : '.'
+      const left = x > 0 ? wood[y][x - 1] : '.'
+      const down = y < H - 1 ? wood[y + 1][x] : '.'
+      const right = x < W - 1 ? wood[y][x + 1] : '.'
+      if (up === '.' || left === '.') grid[y][x] = 'W'
+      else if (down === '.' || right === '.') grid[y][x] = 'p'
+      else grid[y][x] = 'w'
+    }
+  }
+  // Moss at the roots.
+  for (const [mx, my] of [[18, 94], [20, 93], [46, 94], [44, 92], [26, 95], [38, 95], [14, 93], [50, 93]] as const) {
+    buildingSet(grid, mx, my, 'h')
+    buildingSet(grid, mx + 1, my, 'G')
+  }
 
-const MAGIC_MUSHROOM_FRAME_1: PixelFrame = [
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '....................H...........',
-  '................................',
-  '......H.........................',
-  '............................H...',
-  '..............o.................',
-  '.........oooooVooooo............',
-  '.......ooVVVVVVVVVHHoo..........',
-  '......oVVHHVVVVVVVHVVVo.........',
-  '.....ovvvHvvvvPPPPPPPPPo........',
-  '.....ovvvvvvvvPPPPPPPPPo........',
-  '....ovvvvvvvvvPPPPPPPHPPo.......',
-  '.....ovHvvvvvvHHPPPPPPPo........',
-  '.....ovvvvvvvvPPPPPPPPPo......H.',
-  '......ovvvvvvvPPPPPPPPo.........',
-  '...H...ooqqqqqqqqqqqoo..........',
-  '.........oooqqqqqqoo............',
-  '............oqqqqo........o.....',
-  '...........oBBBBBBo....oooVooo..',
-  '...........oBBBBBBo...ovvvPPPPo.',
-  '............obbbbo.....oovPPPo..',
-  '............obbbbo.......oqqo...',
-  '........ooooBbbbbdooooooobbbo...',
-  '......ooggggBbbbbdgggggggbbbo...',
-  '.......oggggBbbbbdgggggggbbbo...',
-  '.......oooooooooooooooooooooo...',
-]
+  outlineSilhouette(grid)
+  return grid.map((row) => row.join(''))
+}
 
-const WITCH_WELL_FRAME_0: PixelFrame = [
-  '................................',
-  '.............oooooo.............',
-  '.............oqqqqo.............',
-  '...........ooQQQQQQoo...........',
-  '.........ooqqqqqPPPPPoo.........',
-  '.......ooqqqqqqqPPPPPPPoo.......',
-  '.....ooqqqqqqqqqPPPPPPPPPoo.....',
-  '...ooqqqqqqqqqqqPPPPPPPPPPPoo...',
-  '.oooooopppoooooooooooopppoooooo.',
-  '.......oWo............oWo.......',
-  '.......oWWooooooooooooWWo.......',
-  '.......oWwwwwwwwwwwwwwwWo.......',
-  '.......oWppppppppppppppWo.......',
-  '....oooSSSSSSSSSSSSSSSSSSooo....',
-  '....osssssssssssssssssssssso....',
-  '....oSssdnnnnnnnnnnnnnndssdo....',
-  '....odssdnnnnnnnnnnnnnndssdo....',
-  '....oSssdnvvvvvvvvvvvvndssdo....',
-  '....oSssdnvHvvHvvHvvHvndssdo....',
-  '....odssdnvvvvvvvvvvvvndssdo....',
-  '....oSssdnvvvvvvvvvvvvndssdo....',
-  '....oSssdnvvvvvvvvvvvvndssdo....',
-  '....odssdnnnnnnnnnnnnnndssdo....',
-  '....osssssssssssssssssssssso....',
-  '...ohhSSSSSSSSSSSSSSSSSSSShho...',
-  '...osssssssssssssssssssssssso...',
-  '..oSSSSSSSSSSSSSSSSSSSSSSSSSSo..',
-  '..oooooooooooooooooooooooooooo..',
-  '..osssssssssssssssssssssssssso..',
-  '..oSSSSSSSSSSSSSSSSSSSSSSSSSSo..',
-  '..osssssssssssssssssssssssssso..',
-  '..oooooooooooooooooooooooooooo..',
-]
+const DEAD_TREE: PixelFrame = composeDeadTree()
 
-const WITCH_WELL_FRAME_1: PixelFrame = [
-  '................................',
-  '.............oooooo.............',
-  '.............oqqqqo.............',
-  '...........ooQQQQQQoo...........',
-  '.........ooqqqqqPPPPPoo.........',
-  '.......ooqqqqqqqPPPPPPPoo.......',
-  '.....ooqqqqqqqqqPPPPPPPPPoo.....',
-  '...ooqqqqqqqqqqqPPPPPPPPPPPoo...',
-  '.oooooopppoooooooooooopppoooooo.',
-  '.......oWo............oWo.......',
-  '.......oWWooooooooooooWWo.......',
-  '.......oWwwwwwwwwwwwwwwWo.......',
-  '.......oWppppppppppppppWo.......',
-  '....oooSSSSSSSSSSSSSSSSSSooo....',
-  '....osssssssssssssssssssssso....',
-  '....oSssdnnnnnnnnnnnnnndssdo....',
-  '....odssdnnnnnnnnnnnnnndssdo....',
-  '....oSssdnVHVVVVVVVHVVndssdo....',
-  '....oSssdnVHVVHHVHVVHVndssdo....',
-  '....odssdnVVVVVVVVVVVVndssdo....',
-  '....oSssdnVVVHVVVVVVVHndssdo....',
-  '....oSssdnVVVVVVVVVVVVndssdo....',
-  '....odssdnnnnnnnnnnnnnndssdo....',
-  '....osssssssssssssssssssssso....',
-  '...ohhSSSSSSSSSSSSSSSSSSSShho...',
-  '...osssssssssssssssssssssssso...',
-  '..oSSSSSSSSSSSSSSSSSSSSSSSSSSo..',
-  '..oooooooooooooooooooooooooooo..',
-  '..osssssssssssssssssssssssssso..',
-  '..oSSSSSSSSSSSSSSSSSSSSSSSSSSo..',
-  '..osssssssssssssssssssssssssso..',
-  '..oooooooooooooooooooooooooooo..',
+const WITCH_WELL: PixelFrame = [
+  '...............oo...............',
+  '...............oo...............',
+  '..............oQQo..............',
+  '..............oQQQo.............',
+  '.............oqqPPPo............',
+  '............oqqqPPPPo...........',
+  '............oqqqPPPPo...........',
+  '...........oqqqqPPPPPo..........',
+  '..........opppppppppppo.........',
+  '.........oQQQQQQQQQQQQQo........',
+  '.......ooqqqqqqqPPPPPPPPoo......',
+  '......oqqqqqqqqqPPPPPPPPPPo.....',
+  '..ooooqqqqqqqqqqPPPPPPPPPPPooo..',
+  '.oQQQQppppppppppppppppppppQQQQo.',
+  '.oQQQQQQQQQQQQQQQQQQQQQQQQQQQQoo',
+  '..ooooppppppppppppppppppppoooo..',
+  '......oSSSSSSSSSSSSSSSSSSo......',
+  '......ososssnnnnnnnnsssoso......',
+  '....ooSo.onnnnnnnnnnnno.oSoo....',
+  '....osssonnnnnnnnnnnnnnodhho....',
+  '....ossdonnnnnvvVvnnnnnohsso....',
+  '....osso.ooonnnnnnnnooo.oSso....',
+  '....osho....onnnnnno....osso....',
+  '....osssoooosssssdSsoooodSso....',
+  '....ohshSsssssdShssssdhsssho....',
+  '....ohssssdSssssshShhshshSso....',
+  '....osshSssssshSsssssdSshsso....',
+  '....ossssshSsssssdSsssssdSso....',
+  '....osshSsssssdSssshshShshso....',
+  '....ohdddddhddddddhddddddddo....',
+  '....ohddddddddhdddddddhhhddo....',
+  '...oooooooooooooooooooooooooo...',
 ]
 
 const POTION_POT_FRAME_0: PixelFrame = [
@@ -960,32 +949,32 @@ const POTION_POT_FRAME_0: PixelFrame = [
   '................................',
   '................................',
   '................................',
-  '...............V................',
-  '...............VV...............',
-  '..............VVV...............',
-  '.............VVV................',
-  '..............VV................',
-  '.....oooooooooooooooooooooo.....',
-  '.....oVVVVVVVVVVVVVVVVVVVVo.....',
-  '.....oovvvvvvvvvvvvvvvvvvoo.....',
-  '.......ohhHhhhhHhhhhHhhho.......',
-  '.......ohhhhhHhhhhHhhhhho.......',
-  '.....ooPPPPPPPPPPPPPPPPPPoo.....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqqQqqqqQqqqPPPPQPPPPQPo....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '.....ooPPPPPPPPPPPPPPPPPPoo.....',
-  '.......VqPPPPPPPPPPPPPPPoV......',
-  '......vvooPPPPPPPPPPPPoo.vv.....',
-  '......vvv.oqPPPPPPPPPo..vvv.....',
-  '........ooWWwWWwWWwWWwoo........',
-  '........owwwwwwwwwwwwwwo........',
-  '........oooooooooooooooo........',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '..................o.............',
+  '.................oHo............',
+  '..................o.............',
+  '....ooooooooooooooSooooooooo....',
+  '....ossshsssssssssssssshsssso...',
+  '....osHHHHVHHHHHHHHHVHHHHHddo...',
+  '....oshhhhhhhhhhhhhhhhhhhhddo...',
+  '....osggggggggggggggggggggddo...',
+  '....osssssssssssddddddddddddo...',
+  '.....ossssssssssdddddddddddo....',
+  '.....ossssssssssdddddddddddo....',
+  '.....ossssssssssdddddddddddo....',
+  '......osssssssssddddddddddo.....',
+  '......osssssssssddddddddddo.....',
+  '......osssssssssddddddddddo.....',
+  '.......ossssssssdddddddddo......',
+  '.......ossssssssdddddddddo......',
+  '........odoooooddoooooddo.......',
+  '........oo.....oo.....oo........',
+  '........oo.....oo.....oo........',
+  '........oo.....oo.....oo........',
+  '........oo.....oo.....oo........',
 ]
 
 const POTION_POT_FRAME_1: PixelFrame = [
@@ -994,103 +983,173 @@ const POTION_POT_FRAME_1: PixelFrame = [
   '................................',
   '................................',
   '................................',
+  '.....................o..........',
+  '....................o...........',
   '................................',
-  '...................V............',
-  '...................VV...........',
-  '..................VVV...........',
-  '.................VVV............',
-  '..................VV............',
-  '.....oooooooooooooooooooooo.....',
-  '.....oVVVVVVVVVVVVVVVVVVVVo.....',
-  '.....oovvvvvvvvvvvvvvvvvvoo.....',
-  '.......ohhhHhhhhhHhhhHhho.......',
-  '.......ohhhhhhHhhhhHhhhho.......',
-  '.....ooPPPPPPPPPPPPPPPPPPoo.....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqqQqqqqQqqqPPPPQPPPPQPo....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '.....ooPPPPPPPPPPPPPPPPPPoo.....',
-  '.......VqPPPPPPPPPPPPPPPoV......',
-  '......vvooPPPPPPPPPPPPoo.vv.....',
-  '......vvv.oqPPPPPPPPPo..vvv.....',
-  '........ooWWwWWwWWwWWwoo........',
-  '........owwwwwwwwwwwwwwo........',
-  '........oooooooooooooooo........',
+  '...................o............',
+  '..................oHo...........',
+  '.................oHhho..........',
+  '..................oho...........',
+  '...................o............',
+  '....oooooooooooooooSoooooooo....',
+  '....ossshsssssssssssssshsssso...',
+  '....osHHHHVHHHHHHHHHVHHHHHddo...',
+  '....oshhhhhhhhhhhhhhhhhhhhddo...',
+  '....osggggggggggggggggggggddo...',
+  '....osssssssssssddddddddddddo...',
+  '.....ossssssssssdddddddddddo....',
+  '.....ossssssssssdddddddddddo....',
+  '.....ossssssssssdddddddddddo....',
+  '......osssssssssddddddddddo.....',
+  '......osssssssssddddddddddo.....',
+  '......osssssssssddddddddddo.....',
+  '.......ossssssssdddddddddo......',
+  '.......ossssssssdddddddddo......',
+  '........odoooooddoooooddo.......',
+  '........oo.....oo.....oo........',
+  '........oo.....oo.....oo........',
+  '........oo.....oo.....oo........',
+  '........oo.....oo.....oo........',
 ]
 
-const POTION_POT_FRAME_2: PixelFrame = [
+const GRAVESTONE_A: PixelFrame = [
   '................................',
   '................................',
   '................................',
   '................................',
   '................................',
-  '................................',
-  '.............V..................',
-  '.............VV.................',
-  '............VVV.................',
-  '...........VVV..................',
-  '............VV..................',
+  '...............oooo.............',
+  '.............oosso..............',
+  '.............osssso.............',
+  '.............osssso.............',
+  '.............osssso.............',
+  '.............osssso.............',
+  '........oooooSSSSSSoooooo.......',
+  '.......oSssssssssssssdsdo.......',
+  '.......oSsssssdssssssssdo.......',
+  '.......odssssssssdsssssdo.......',
+  '.......oSssssssdsssdsssdo.......',
+  '.......ooooooddddddooooo........',
+  '.............osssso.............',
+  '.............ossdso.............',
+  '.............ossdso.............',
+  '.............osdsso.............',
+  '.............osdsso.............',
+  '.............osssso.............',
+  '.............osssso.............',
+  '.............osssso.............',
+  '.............osssso.............',
+  '.......oo....ossdso....oo.......',
+  '.....ooSSooooSssssdoooohSoo.....',
+  '.....odSssssdSssssdSssshdSo.....',
+  '.....osssdSssssdSssssdSssso.....',
+  '.....odddddddddddhddddddddo.....',
   '.....oooooooooooooooooooooo.....',
-  '.....oVVVVVVVVVVVVVVVVVVVVo.....',
-  '.....oovvvvvvvvvvvvvvvvvvoo.....',
-  '.......ohHhhhhHhHhhhhHhho.......',
-  '.......ohhhhHhhhhhhHhhhho.......',
-  '.....ooPPPPPPPPPPPPPPPPPPoo.....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqqQqqqqQqqqPPPPQPPPPQPo....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '.....ooPPPPPPPPPPPPPPPPPPoo.....',
-  '.......VqPPPPPPPPPPPPPPPoV......',
-  '......vvooPPPPPPPPPPPPoo.vv.....',
-  '......vvv.oqPPPPPPPPPo..vvv.....',
-  '........ooWWwWWwWWwWWwoo........',
-  '........owwwwwwwwwwwwwwo........',
-  '........oooooooooooooooo........',
 ]
 
-const POTION_POT_FRAME_3: PixelFrame = [
+const GRAVESTONE_B: PixelFrame = [
   '................................',
   '................................',
   '................................',
   '................................',
   '................................',
   '................................',
-  '.....................V..........',
-  '.....................VV.........',
-  '....................VVV.........',
-  '...................VVV..........',
-  '....................VV..........',
+  '................................',
+  '................................',
+  '................................',
+  '............oooooooo............',
+  '...........oSssssssdo...........',
+  '..........odssssssssdo..........',
+  '.........oSsssdssssdsdo.........',
+  '.........oSsssddddsssdo.........',
+  '........oSsssddddsssssdo........',
+  '........oSssddddssssssdo........',
+  '........oSsdddddssssdsdo........',
+  '........oSssddddssssssdo........',
+  '........oSssddddssssssdo........',
+  '........oSsssddddsdsssdo........',
+  '........oSssssddddsdssdo........',
+  '........oSssssssssssssdo........',
+  '........oSssssdsssssssdo........',
+  '........oSssssssssssssdo........',
+  '........oSdsssssssssssdo........',
+  '........oSssssssssssssdo........',
+  '.......oGSssssssssssssddo.......',
+  '.....ooSSSssssssdsssssddSoo.....',
+  '.....odSssssdSssssdSssssdSo.....',
+  '.....osssdSssssdSssssdSssso.....',
+  '.....odddddddhdhdhdddhddddo.....',
   '.....oooooooooooooooooooooo.....',
-  '.....oVVVVVVVVVVVVVVVVVVVVo.....',
-  '.....oovvvvvvvvvvvHHHvvvvoo.....',
-  '.......ohhHhhhhhhhHHhhHho.......',
-  '.......ohhhhhHhhHhhhhhhho.......',
-  '.....ooPPPPPPPPPPPPPPPPPPoo.....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqPPPPPPPPPPPPPPPPPPPPPo....',
-  '....oqqQqqqqQqqqPPPPQPPPPQPo....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '.....oqPPPPPPPPPPPPPPPPPPPo.....',
-  '.....ooPPPPPPPPPPPPPPPPPPoo.....',
-  '.......VqPPPPPPPPPPPPPPPoV......',
-  '......vvooPPPPPPPPPPPPoo.vv.....',
-  '......vvv.oqPPPPPPPPPo..vvv.....',
-  '........ooWWwWWwWWwWWwoo........',
-  '........owwwwwwwwwwwwwwo........',
-  '........oooooooooooooooo........',
+]
+
+const CRYSTAL_CLUSTER: PixelFrame = [
+  '................................',
+  '...............o................',
+  '................................',
+  '.............ooooo..............',
+  '.............oQQQo..............',
+  '............oQQvPo....o.........',
+  '.............oQvPo..............',
+  '.............oQvPo...ooo........',
+  '........o....oQvPo...oQo........',
+  '.............oQvPo.o.oQo........',
+  '.......ooo...oQvPo...oQo........',
+  '.......oQo...oQvPo..oQvPo.......',
+  '.......oQo..oQqvPPo.oQvPo.......',
+  '......oQvPo.oQqvPPo.oQvPo..o....',
+  '......oQvPo.oQqvPPo.oQvPo.......',
+  '....o.oQvPo.oQqvPPo.oQvPo.ooo...',
+  '......oQvPo.oQqvPPo.oQvPo.oQo...',
+  '...oooQQvPo.oQqvPPo.oQvPo.oQo...',
+  '...oQQQQvPo.oQqvPPo.oQvPo.oQo...',
+  '...oQpQQvPo.oQqvPPo.oQvPo.oQo...',
+  '...oQpQQvPo.oQqvPPo.oQvPo.oQo...',
+  '...oQpQQvPo.oQqvPPpoQqvPPoQQo...',
+  '...oQpQqvPPoQqqvPPPQQqvPPQQvPo..',
+  '..oQvPpqvPPpQqqvPPPQQqvPPQQvPo..',
+  '..oQvPpqvPPpQqqvPPPQQqvPPQQvPo..',
+  '..oQvPpqvPPpQqqvPPPQQqvPPQQvPo..',
+  '..oQvPpqvPPpQqqvPPPQQqvPPQQvPo..',
+  '...oSssssdSssssdSssssdSssssho...',
+  '...ossdSssssdSssssdSsssshShso...',
+  '...oSssssdSssssdSssssdSssssho...',
+  '...oddhdddddddddddddddddddddo...',
+  '...oooooooooooooooooooooooooo...',
+]
+
+const MAGIC_MUSHROOM: PixelFrame = [
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................o...............',
+  '................................',
+  '................................',
+  '................................',
+  '.........o.oooooooooo...o.......',
+  '..........oVVVVHHVVVVo..........',
+  '........ooVVVVVhVVVVVVoo........',
+  '........oVvvvvvvPPPPHHPo........',
+  '.......oVHvHHvvvPPPPhPPPo.......',
+  '......oVvvvhvvvvPPPPPPPPPo......',
+  '......oVvvvvvvvvPPPPPPPHHo......',
+  '.....oVvHHvvvvvvPPPPPPPhPPo.....',
+  '.....oVvhvvvvvvvPPPPPPPPPPo.....',
+  '.....oVQQQQQQQQQQQQQQQQQQPo.....',
+  '.....oooooooopppppppooooooo.....',
+  '.............oBBBbbo.......o....',
+  '....o........oBBBBbo............',
+  '.............oBBBBbo............',
+  '.............oBBBBbo............',
+  '.............oBBBBbo............',
+  '.............oBBBBbo............',
+  '.............oBBBBbo............',
+  '.............oBBBBbo............',
+  '...ooooooooooBBBBBbbooooooooo...',
+  '...oGGGGGGGGGBBBBBbbggggggggo...',
+  '...oGGGGGGGGGGGGggggggggggggo...',
+  '...oGGGGGGGGGGGGggggggggggggo...',
+  '...oooooooooooooooooooooooooo...',
 ]
 
 /* ------------------------------------------------------------------ */
@@ -1106,17 +1165,21 @@ export const magicSprites: {
   dragonDen: PixelSprite
   deadTree: PixelSprite
   gravestone: PixelSprite
+  gravestoneA: PixelSprite
+  gravestoneB: PixelSprite
   crystalCluster: PixelSprite
   magicMushroom: PixelSprite
 } = {
-  witchHouse: { palette: MAGIC_PALETTE, frames: [WITCH_HOUSE], frameMs: 1000 },
-  witchWell: { palette: MAGIC_PALETTE, frames: [WITCH_WELL_FRAME_0, WITCH_WELL_FRAME_1], frameMs: 900 },
-  potionPot: { palette: MAGIC_PALETTE, frames: [POTION_POT_FRAME_0, POTION_POT_FRAME_1, POTION_POT_FRAME_2, POTION_POT_FRAME_3], frameMs: 420 },
+  witchHouse: { palette: MAGIC_PALETTE, frames: [WITCH_HOUSE_FRAME_0, WITCH_HOUSE_FRAME_1], frameMs: 1000 },
+  witchWell: { palette: MAGIC_PALETTE, frames: [WITCH_WELL], frameMs: 900 },
+  potionPot: { palette: MAGIC_PALETTE, frames: [POTION_POT_FRAME_0, POTION_POT_FRAME_1], frameMs: 420 },
   hauntedHouse: { palette: MAGIC_PALETTE, frames: [HAUNTED_HOUSE_FRAME_0, HAUNTED_HOUSE_FRAME_1], frameMs: 700 },
   castle: { palette: MAGIC_PALETTE, frames: [CASTLE], frameMs: 1000 },
   dragonDen: { palette: MAGIC_PALETTE, frames: [DRAGON_DEN], frameMs: 1000 },
   deadTree: { palette: MAGIC_PALETTE, frames: [DEAD_TREE], frameMs: 1000 },
-  gravestone: { palette: MAGIC_PALETTE, frames: [GRAVESTONE], frameMs: 1000 },
-  crystalCluster: { palette: MAGIC_PALETTE, frames: [CRYSTAL_CLUSTER_FRAME_0, CRYSTAL_CLUSTER_FRAME_1], frameMs: 900 },
-  magicMushroom: { palette: MAGIC_PALETTE, frames: [MAGIC_MUSHROOM_FRAME_0, MAGIC_MUSHROOM_FRAME_1], frameMs: 900 },
+  gravestone: { palette: MAGIC_PALETTE, frames: [GRAVESTONE_A], frameMs: 1000 },
+  gravestoneA: { palette: MAGIC_PALETTE, frames: [GRAVESTONE_A], frameMs: 1000 },
+  gravestoneB: { palette: MAGIC_PALETTE, frames: [GRAVESTONE_B], frameMs: 1000 },
+  crystalCluster: { palette: MAGIC_PALETTE, frames: [CRYSTAL_CLUSTER], frameMs: 900 },
+  magicMushroom: { palette: MAGIC_PALETTE, frames: [MAGIC_MUSHROOM], frameMs: 900 },
 }

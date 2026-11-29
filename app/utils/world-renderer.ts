@@ -1,7 +1,7 @@
 import { playerSprites, propSprites, terrainSprites } from '~/utils/pixel-sprite-bank'
 import { playerActionSprites } from '~/utils/pixel-sprite-player'
 import type { PlayerActionPose } from '~/utils/pixel-sprite-player'
-import type { InteractionEffect } from '~/utils/world-interactions'
+import type { InteractionConsequence, InteractionEffect } from '~/utils/world-interactions'
 import { catSprites } from '~/utils/pixel-sprite-cat'
 import { castleWallByMask, castleWallMask } from '~/utils/pixel-sprite-castle'
 import { getObjectFootprint, worldMap } from '~/utils/world-map'
@@ -64,6 +64,7 @@ export interface RenderEffect {
 /** A gameplay-owned action pulse that the renderer turns into physical feedback. */
 export interface RenderAction {
   kind: InteractionEffect
+  consequence: InteractionConsequence
   targetKey: string
   targetType: string
   x: number
@@ -73,7 +74,8 @@ export interface RenderAction {
 }
 
 const TREE_AND_BUSH_TYPES: ReadonlySet<string> = new Set([
-  'pine', 'cherryTree', 'willow', 'bush', 'deadTree', 'snowPine', 'palm'
+  'pine', 'cherryTree', 'willow', 'bush', 'deadTree', 'snowPine', 'palm',
+  'hauntedTree', 'hauntedBush'
 ])
 const ANIMAL_TYPES: ReadonlySet<string> = new Set(['cow', 'bull', 'horse', 'goat', 'pig', 'chicken'])
 const WATER_ACTION_TYPES: ReadonlySet<string> = new Set(['well', 'witchWell', 'trough'])
@@ -258,6 +260,13 @@ type GroundKind =
   | 'crop'
   | 'snow'
   | 'lava'
+  | 'ash'
+  | 'jungle'
+  | 'marsh'
+  | 'gravel'
+  | 'ice'
+  | 'paving'
+  | 'redRock'
   | 'flat'
 
 /** Ground treatment for one map character: which sprite(s) and how they animate. */
@@ -326,6 +335,15 @@ const CHAR_KINDS: Readonly<Record<string, GroundKind>> = {
   '=': 'soil',
   c: 'crop',
   w: 'crop',
+  // 256x200 continent floors.
+  a: 'ash',
+  j: 'jungle',
+  m: 'marsh',
+  g: 'gravel',
+  i: 'ice',
+  p: 'paving',
+  r: 'redRock',
+  X: 'cliff',
 }
 
 /** Bank keys per ground kind. Most kinds use the first valid fallback; snow and lava collect both variants. */
@@ -341,6 +359,13 @@ const KIND_BANK_KEYS: Readonly<Record<GroundKind, readonly string[]>> = {
   cliff: ['cliffFace', 'cliff'],
   soil: ['soil', 'tilled', 'farmland', 'dirt'],
   crop: ['crop', 'crops', 'wheat', 'grain', 'sprout', 'field'],
+  ash: ['ashA', 'ashB'],
+  jungle: ['jungleA', 'jungleB'],
+  marsh: ['marshA', 'marshB'],
+  gravel: ['gravelA', 'gravelB'],
+  ice: ['iceA', 'iceB'],
+  paving: ['pavingA', 'pavingB'],
+  redRock: ['redRockA', 'redRockB'],
   flat: [],
 }
 
@@ -361,6 +386,22 @@ const PROP_SCHEDULES: Readonly<Record<string, WorldAnimationIdKey>> = {
   snowPine: 'pineSway',
   palm: 'pineSway',
   cherryTree: 'pineSway',
+  // 256x200 continent props.
+  hauntedTree: 'pineSway',
+  hauntedTreeB: 'pineSway',
+  hauntedTreeC: 'pineSway',
+  mistPatch: 'lampGlow',
+  lavaPool: 'campfire',
+  emberVent: 'campfire',
+  burntTree: 'campfire',
+  lavaFall: 'campfire',
+  steamVent: 'campfire',
+  princessTower: 'lampGlow',
+  brazier: 'campfire',
+  hauntedHouse: 'lampGlow',
+  witchHouse: 'campfire',
+  frozenFalls: 'campfire',
+  waterfall: 'campfire',
 }
 
 /**
@@ -2317,6 +2358,14 @@ export class WorldRenderer {
       const buildingScale =
         object.type === 'iceCave'
           ? 2
+          : object.type === 'dragon'
+          // A regional threat, not an insect-sized prop: the dragon fills
+          // its ledge the way it filled the old, smaller world.
+          ? 2.25
+          : object.type === 'tower'
+          // Fortress towers rise well clear of the two-tile curtain wall,
+          // the way a keep's corner turrets read over the ramparts.
+          ? 1.5
           : object.type === 'cottage' || object.type === 'barn' ||
             object.type === 'volcanoCone' || object.type === 'dragonDen'
           ? clampNumber(Math.round((footW * this.tileSize) / Math.max(1, width)), 1, 3)
@@ -4012,6 +4061,395 @@ export class WorldRenderer {
     const unit = Math.max(1, Math.round(this.spriteScale))
     ctx.save()
     ctx.globalAlpha = 1 - progress * 0.55
+
+    // Small consequence helpers so every case stays a few lines of real drawing.
+    const specks = (color: string, count: number, spread: number, driftY: number): void => {
+      ctx.fillStyle = color
+      for (let i = 0; i < count; i++) {
+        const seed = ((i * 137 + Math.round((action.bornAt % 1000) * 7)) % 100) / 100
+        const sx = cx + Math.round((seed - 0.5) * 2 * spread * unit)
+        const sy = cy - Math.round(punch * spread * 0.4 * unit) + Math.round(progress * driftY * (0.4 + seed) * unit)
+        ctx.fillRect(sx, sy, unit, unit)
+      }
+    }
+    const rings = (color: string, radius: number, count: number): void => {
+      ctx.strokeStyle = color
+      ctx.lineWidth = unit
+      for (let i = 0; i < count; i++) {
+        ctx.beginPath()
+        ctx.arc(cx, cy - i * unit, radius * (0.4 + progress * 0.6) + i * 2 * unit, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+    }
+    const targetEntry = this.staticScene.find((entry) => entry.key === action.targetKey)
+    const targetHeight = Math.round(targetEntry?.height ?? 32)
+    // The action point is the footprint center, not the sprite base. Anchor
+    // the top to the entry's base so tall sprites do not float upward.
+    const targetBaseY = targetEntry ? this.projectY(targetEntry.baseY, camY) : cy
+    const targetTop = targetBaseY - targetHeight
+    const targetCenterX = targetEntry
+      ? this.projectX(targetEntry.x + targetEntry.width / 2, targetEntry.baseY, camX, camY)
+      : cx
+
+    /*
+     * The consequence pass. Every interaction names one, and each draws
+     * something specific to its target before the generic kind garnish
+     * adds its echo. The family reactions the scene pass already owns
+     * (tree sway, animal squash, building nudge) stay there.
+     */
+    switch (action.consequence) {
+      case 'window-appear': {
+        // The princess leans out of her lit window and waves.
+        const figure = this.propSprite('princess')
+        const index = Math.floor((time - action.bornAt) / 420) % Math.max(1, figure.frames.length)
+        const frame = figure.frames[index] ?? figure.frames[0]
+        const canvas = this.frameCanvas('prop', 'princess', figure, index)
+        if (canvas && frame) {
+          const w = frame.width * this.spriteScale
+          const h = frame.height * this.spriteScale
+          // The tower's crown window is 32x64 at native (32, 48) in a
+          // 96x192 frame, so the princess's top sits 25% down the tower.
+          const windowTop = targetEntry
+            ? Math.round((48 / Math.max(1, targetEntry.sprite.frames[0]?.height ?? 192)) * targetHeight)
+            : Math.round(targetHeight * 0.25)
+          const figY = targetTop + windowTop
+          ctx.globalAlpha = 1 - progress * 0.35
+          ctx.drawImage(canvas, Math.round(targetCenterX - w / 2), Math.round(figY), w, h)
+          // A warm glow answers from the window ledge.
+          ctx.fillStyle = '#ffe9a8'
+          ctx.fillRect(targetCenterX - 3 * unit, figY - unit, 6 * unit, unit)
+          ctx.globalAlpha = 1 - progress * 0.55
+        }
+        break
+      }
+      case 'throw-player': {
+        // The dragon rears: a shock ring, ember eyes, and a claw sweep.
+        rings('#c9a7ff', 9 + 8 * punch, 2)
+        ctx.fillStyle = '#ff8b3d'
+        ctx.fillRect(cx - 4 * unit, targetTop + Math.round(targetHeight * 0.3), 2 * unit, unit)
+        ctx.fillRect(cx + 2 * unit, targetTop + Math.round(targetHeight * 0.3), 2 * unit, unit)
+        ctx.fillStyle = '#8f76b8'
+        const sweep = Math.round(punch * 6 * unit)
+        ctx.fillRect(cx - sweep - 2 * unit, cy - 2 * unit, 3 * unit, unit)
+        ctx.fillRect(cx + sweep - unit, cy - 2 * unit, 3 * unit, unit)
+        specks('#d9cfa8', 6, 10, 2)
+        break
+      }
+      case 'scatter-grain': {
+        // A handful of grain arcs out of the player's hand and rains down.
+        ctx.fillStyle = '#f0c26f'
+        for (let i = 0; i < 10; i++) {
+          const seed = (i * 53 % 100) / 100
+          const angle = -Math.PI * (0.15 + 0.7 * seed)
+          const reach = (3 + 9 * punch * (0.4 + seed)) * unit
+          const gx = cx + Math.round(Math.cos(angle) * reach * (seed < 0.5 ? 1 : -1))
+          const gy = cy + Math.round(Math.sin(angle) * reach * 0.6) + Math.round(progress * 4 * unit)
+          ctx.fillRect(gx, gy, unit, unit)
+        }
+        break
+      }
+      case 'milk-pail': {
+        // A pail appears at the flank and the milk rings into it.
+        const pailX = cx + Math.round(targetHeight * 0.35)
+        const pailY = cy - 2 * unit
+        ctx.fillStyle = '#8a6a44'
+        ctx.fillRect(pailX, pailY, 4 * unit, 4 * unit)
+        ctx.fillStyle = '#e8e6da'
+        ctx.fillRect(pailX + unit, pailY - unit, 2 * unit, unit)
+        ctx.fillRect(pailX + unit, pailY - Math.round(punch * 2 * unit), unit, Math.round(punch * 2 * unit))
+        break
+      }
+      case 'ghost-appear':
+      case 'grave-read':
+      case 'ghost-explorer': {
+        // A pale shape rises out of the target and fades.
+        ctx.globalAlpha = (1 - progress) * 0.8
+        ctx.fillStyle = '#d8e4ee'
+        const rise = Math.round(progress * 10 * unit)
+        const gy = targetTop + Math.round(targetHeight * 0.5) - rise
+        ctx.fillRect(cx - 2 * unit, gy, 4 * unit, 5 * unit)
+        ctx.fillRect(cx - unit, gy - 2 * unit, 2 * unit, 2 * unit)
+        ctx.fillStyle = '#3a4150'
+        ctx.fillRect(cx - unit, gy - unit, unit, unit)
+        ctx.fillRect(cx, gy - unit, unit, unit)
+        ctx.globalAlpha = 1 - progress * 0.55
+        break
+      }
+      case 'witch-smoke': {
+        specks('#a8d47a', 8, 8, -6)
+        break
+      }
+      case 'eruption': {
+        // The crater flares, embers climb, and the whole cone shakes.
+        ctx.fillStyle = '#ff8b3d'
+        const flare = Math.max(2, Math.round((3 + 5 * punch) * unit))
+        ctx.fillRect(cx - flare, targetTop, flare * 2, unit)
+        ctx.fillRect(cx - unit, targetTop - flare, unit, flare * 2)
+        ctx.fillStyle = '#ffd36f'
+        for (let i = 0; i < 6; i++) {
+          const seed = (i * 71 % 100) / 100
+          const ex = cx + Math.round((seed - 0.5) * 10 * unit)
+          const ey = targetTop - Math.round(progress * (8 + seed * 10) * unit)
+          ctx.fillRect(ex, ey, unit, unit)
+        }
+        break
+      }
+      case 'lava-bubble': {
+        ctx.fillStyle = '#ffd36f'
+        const bubble = Math.round((1 + punch * 3) * unit)
+        ctx.fillRect(cx - bubble, targetTop - bubble, bubble * 2, bubble * 2)
+        specks('#ff8b3d', 4, 6, 3)
+        break
+      }
+      case 'ice-crack':
+      case 'snow-glint':
+      case 'obsidian-reflect':
+      case 'gem-glint': {
+        ctx.fillStyle = '#eaf6ff'
+        const glint = Math.max(2, Math.round((2 + 4 * punch) * unit))
+        ctx.fillRect(cx - glint, cy - targetHeight / 2, glint * 2, unit)
+        ctx.fillRect(cx - unit / 2, cy - targetHeight / 2 - glint, unit, glint * 2)
+        break
+      }
+      case 'bell-ring':
+      case 'owl-hoot': {
+        rings('#fff1af', 8 + 10 * punch, 2)
+        break
+      }
+      case 'portcullis': {
+        // The iron grid grinds up out of the arch.
+        ctx.strokeStyle = '#544e44'
+        ctx.lineWidth = unit
+        const lift = Math.round(progress * 5 * unit)
+        for (let i = 0; i < 4; i++) {
+          const barX = cx - 4 * unit + i * 3 * unit
+          ctx.beginPath()
+          ctx.moveTo(barX, cy - 6 * unit - lift)
+          ctx.lineTo(barX, cy - lift)
+          ctx.stroke()
+        }
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath()
+          ctx.moveTo(cx - 4 * unit, cy - 5 * unit + i * 2 * unit - lift)
+          ctx.lineTo(cx + 4 * unit, cy - 5 * unit + i * 2 * unit - lift)
+          ctx.stroke()
+        }
+        break
+      }
+      case 'banner-snap': {
+        ctx.fillStyle = '#c25a48'
+        const flap = Math.round(punch * 3 * unit)
+        ctx.fillRect(cx - 2 * unit, targetTop + Math.round(targetHeight * 0.2) - flap, 4 * unit, 2 * unit)
+        ctx.fillStyle = '#d9b45a'
+        ctx.fillRect(cx - unit, targetTop + Math.round(targetHeight * 0.25) - flap, 2 * unit, unit)
+        break
+      }
+      case 'bucket-raise': {
+        ctx.strokeStyle = '#8a6a44'
+        ctx.lineWidth = unit
+        const lift = Math.round(punch * 5 * unit)
+        ctx.beginPath()
+        ctx.moveTo(cx, targetTop)
+        ctx.lineTo(cx, cy - 4 * unit - lift)
+        ctx.stroke()
+        ctx.fillStyle = '#8a6a44'
+        ctx.fillRect(cx - 2 * unit, cy - 4 * unit - lift, 4 * unit, 3 * unit)
+        ctx.fillStyle = '#c9e8f2'
+        ctx.fillRect(cx - unit, cy - 4 * unit - lift, 2 * unit, unit)
+        break
+      }
+      case 'letter-fly': {
+        ctx.fillStyle = '#fff6df'
+        const rise = Math.round(punch * 8 * unit)
+        ctx.save()
+        ctx.translate(cx + rise, cy - 6 * unit - rise)
+        ctx.rotate(progress * 0.8)
+        ctx.fillRect(-2 * unit, -unit, 4 * unit, 2 * unit)
+        ctx.restore()
+        break
+      }
+      case 'shutter-open': {
+        ctx.fillStyle = '#fff1af'
+        ctx.fillRect(cx - 3 * unit, cy - 4 * unit, 6 * unit, 3 * unit)
+        ctx.fillStyle = '#8a6a44'
+        ctx.fillRect(cx - 3 * unit, cy - 4 * unit, Math.round((1 - punch) * 3 * unit), 3 * unit)
+        ctx.fillRect(cx + unit, cy - 4 * unit, Math.round((1 - punch) * 2 * unit), 3 * unit)
+        break
+      }
+      case 'sprout-pop': {
+        ctx.fillStyle = '#8ecf63'
+        const pop = Math.round(punch * 6 * unit)
+        ctx.fillRect(cx - unit, cy - 2 * unit - pop, 2 * unit, unit)
+        ctx.fillRect(cx - 2 * unit, cy - 3 * unit - pop, unit, unit)
+        ctx.fillRect(cx + unit, cy - 3 * unit - pop, unit, unit)
+        break
+      }
+      case 'scarecrow-straighten': {
+        // A crow lifts off the hat and beats away.
+        ctx.fillStyle = '#3a4150'
+        const fly = Math.round(progress * 10 * unit)
+        ctx.fillRect(cx + fly - 2 * unit, targetTop - fly - unit, 3 * unit, unit)
+        ctx.fillRect(cx + fly - unit, targetTop - fly - 2 * unit, unit, unit)
+        break
+      }
+      case 'bee-swarm': {
+        ctx.fillStyle = '#ffd36f'
+        for (let i = 0; i < 6; i++) {
+          const angle = progress * Math.PI * 4 + i * Math.PI / 3
+          const bx = cx + Math.round(Math.cos(angle) * 6 * unit)
+          const by = targetTop + Math.round(targetHeight * 0.3) + Math.round(Math.sin(angle) * 3 * unit)
+          ctx.fillRect(bx, by, unit, unit)
+        }
+        break
+      }
+      case 'sail-turn': {
+        ctx.strokeStyle = '#fff1af'
+        ctx.lineWidth = unit
+        for (let i = 0; i < 3; i++) {
+          const a0 = progress * Math.PI * 2 + i * Math.PI * 2 / 3
+          ctx.beginPath()
+          ctx.arc(cx, cy - 6 * unit, 7 * unit, a0, a0 + 0.9)
+          ctx.stroke()
+        }
+        break
+      }
+      case 'wheel-splash':
+      case 'water-ripple': {
+        rings('#c9f3ff', 5 + 6 * punch, 2)
+        specks('#c9f3ff', 4, 6, -3)
+        break
+      }
+      case 'mine-cart': {
+        // A lamp lights and a cart rolls out of the mouth.
+        ctx.fillStyle = '#ffd36f'
+        ctx.fillRect(cx - 5 * unit, targetTop + Math.round(targetHeight * 0.55), 2 * unit, 2 * unit)
+        ctx.fillStyle = '#544e44'
+        const roll = Math.round(progress * 4 * unit)
+        ctx.fillRect(cx - 2 * unit + roll, cy - 3 * unit, 4 * unit, 3 * unit)
+        break
+      }
+      case 'coconut-fall': {
+        ctx.fillStyle = '#8a6a44'
+        const drop = Math.round(progress * targetHeight * 0.8)
+        ctx.fillRect(cx - unit, targetTop + Math.round(targetHeight * 0.5) + drop, 2 * unit, 2 * unit)
+        break
+      }
+      case 'penguin-slide': {
+        ctx.fillStyle = '#d8e4ee'
+        const slide = Math.round(progress * 8 * unit)
+        ctx.fillRect(cx - 2 * unit + slide, cy - unit, 4 * unit, unit)
+        break
+      }
+      case 'cactus-spine': {
+        ctx.strokeStyle = '#d9e4c2'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(cx, cy - 2 * unit)
+        ctx.lineTo(cx + Math.round(punch * 5 * unit), cy - 4 * unit)
+        ctx.stroke()
+        break
+      }
+      case 'tent-flap': {
+        ctx.fillStyle = '#d9c489'
+        const swing = Math.round(punch * 4 * unit)
+        ctx.fillRect(cx - unit + swing, cy - 3 * unit, 2 * unit, 3 * unit)
+        break
+      }
+      case 'scarab-roll': {
+        ctx.fillStyle = '#3a4150'
+        const roll = Math.round(progress * 6 * unit)
+        ctx.fillRect(cx + roll, cy - unit, 2 * unit, 2 * unit)
+        break
+      }
+      case 'petal-fall': {
+        ctx.fillStyle = '#f2b8c6'
+        for (let i = 0; i < 8; i++) {
+          const seed = (i * 61 % 100) / 100
+          const px = cx + Math.round((seed - 0.5) * 12 * unit)
+          const py = targetTop + Math.round(targetHeight * 0.3) + Math.round(progress * 8 * (0.4 + seed) * unit)
+          ctx.fillRect(px, py, unit, unit)
+        }
+        break
+      }
+      case 'tea-steam':
+      case 'mushroom-spore': {
+        specks('#e8e6da', 6, 5, -6)
+        break
+      }
+      case 'bunny-hop': {
+        ctx.fillStyle = '#d9c489'
+        const hop = Math.round(Math.sin(progress * Math.PI) * 5 * unit)
+        ctx.fillRect(cx - unit, cy - 2 * unit - hop, 3 * unit, 2 * unit)
+        break
+      }
+      case 'temple-light': {
+        ctx.fillStyle = '#fff6c8'
+        ctx.fillRect(cx - unit, targetTop + Math.round(targetHeight * 0.2), 2 * unit, Math.round(targetHeight * 0.4))
+        break
+      }
+      case 'statue-eyes':
+      case 'crystal-glow':
+      case 'lantern-glow': {
+        ctx.fillStyle = '#ffe9a8'
+        const glow = Math.max(2, Math.round((2 + 3 * punch) * unit))
+        ctx.fillRect(cx - glow, cy - Math.round(targetHeight * 0.6), glow * 2, glow)
+        break
+      }
+      case 'vine-bird':
+      case 'bat-flutter':
+      case 'flutter': {
+        ctx.fillStyle = '#3a4150'
+        const flapWing = Math.round(Math.abs(Math.sin(progress * Math.PI * 4)) * 2 * unit)
+        ctx.fillRect(cx - 2 * unit, cy - 4 * unit - flapWing, 4 * unit, unit)
+        break
+      }
+      case 'den-smoke': {
+        specks('#b8b09c', 7, 9, -5)
+        ctx.fillStyle = '#ff8b3d'
+        ctx.fillRect(cx - unit, targetTop + Math.round(targetHeight * 0.45), 2 * unit, unit)
+        break
+      }
+      case 'croc-snap': {
+        ctx.fillStyle = '#d8e4ee'
+        const snap = Math.round(punch * 4 * unit)
+        ctx.fillRect(cx - 3 * unit, cy - 2 * unit - snap, 6 * unit, unit)
+        ctx.fillRect(cx - 3 * unit, cy - unit + snap, 6 * unit, unit)
+        break
+      }
+      case 'fire-vent': {
+        ctx.fillStyle = '#ff8b3d'
+        for (let i = 0; i < 5; i++) {
+          const seed = (i * 47 % 100) / 100
+          const ex = cx + Math.round((seed - 0.5) * 6 * unit)
+          const ey = cy - Math.round(progress * (4 + seed * 5) * unit)
+          ctx.fillRect(ex, ey, unit, unit)
+        }
+        break
+      }
+      case 'ash-drift':
+      case 'snow-puff':
+      case 'stone-dust': {
+        specks(action.consequence === 'snow-puff' ? '#eaf6ff' : '#b8b09c', 7, 8, 4)
+        break
+      }
+      case 'dead-tree-rattle': {
+        ctx.strokeStyle = '#544e44'
+        ctx.lineWidth = unit
+        const rattleX = Math.round(Math.sin(progress * Math.PI * 6) * 2 * unit)
+        ctx.beginPath()
+        ctx.moveTo(cx + rattleX, cy - 4 * unit)
+        ctx.lineTo(cx + rattleX, cy)
+        ctx.stroke()
+        break
+      }
+      default: {
+        // tree-sway, animal-squash, building-nudge, flare, lantern-flip,
+        // sit, read, and crate-shift are owned by the scene pass and the
+        // generic kind garnish below; no extra accent here.
+        break
+      }
+    }
+
     if (action.kind === 'pet') {
       ctx.fillStyle = '#ff9bb0'
       ctx.fillRect(cx - 3 * unit, cy - 6 * unit, 2 * unit, 2 * unit)

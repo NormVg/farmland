@@ -120,11 +120,37 @@ export const solidObjectTypes: Set<string> = new Set([
   'mountainShrine',
   'mineEntrance',
   'cairn',
-  'gemVein'
+  'gemVein',
+  // 256x200 continent additions.
+  'hauntedTree',
+  'hauntedBush',
+  'hangingVines',
+  'skullPile',
+  'basaltColumn',
+  'lavaPool',
+  'emberVent',
+  'burntTree',
+  'ashMound',
+  'volcanicRock',
+  'lavaFall',
+  'steamVent',
+  'chapel',
+  'stable',
+  'banner',
+  'brazier',
+  'hoard',
+  'bonePile',
+  'frozenFalls',
+  'waterfall',
+  'ropeBridge',
+  'volcanoMassif'
 ])
 
-/** Walkable ground: former cliff cells ('C') are now dense, traversable ridge cover rather than arbitrary invisible walls. */
-const walkableGroundChars = new Set(['.', '-', 's', 'f', 't', 'd', 'c', 'w', 'n', 'C', 'B', 'D', 'A'])
+/** Walkable ground: ridge cover ('C') is traversable; 'X' is the blocked cliff. */
+const walkableGroundChars = new Set([
+  '.', '-', 's', 'f', 't', 'd', 'c', 'w', 'n', 'C', 'B', 'D', 'A',
+  'a', 'j', 'm', 'g', 'i', 'p', 'r'
+])
 
 /** True when the ground character can be walked on. Water and cliffs are not walkable. */
 export function isWalkableTile(tile: string): boolean {

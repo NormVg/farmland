@@ -23,6 +23,82 @@ export type InteractionEffect =
 /** The little canvas flourish an interaction leaves behind. */
 export type InteractionParticle = 'heart' | 'sparkle' | 'leaf' | 'berry'
 
+/**
+ * The visible consequence an interaction has on its target. Every spec names
+ * one; the renderer switches on it before the per-type reactions so no
+ * interaction is ever just a particle.
+ */
+export type InteractionConsequence =
+  | 'window-appear'
+  | 'throw-player'
+  | 'scatter-grain'
+  | 'milk-pail'
+  | 'ghost-appear'
+  | 'witch-smoke'
+  | 'potion-bubble'
+  | 'eruption'
+  | 'lava-bubble'
+  | 'ice-crack'
+  | 'bell-ring'
+  | 'portcullis'
+  | 'banner-snap'
+  | 'bucket-raise'
+  | 'letter-fly'
+  | 'shutter-open'
+  | 'sprout-pop'
+  | 'scarecrow-straighten'
+  | 'bee-swarm'
+  | 'sail-turn'
+  | 'wheel-splash'
+  | 'mine-cart'
+  | 'gem-glint'
+  | 'cairn-wobble'
+  | 'snow-puff'
+  | 'penguin-slide'
+  | 'cactus-spine'
+  | 'coconut-fall'
+  | 'tent-flap'
+  | 'ghost-explorer'
+  | 'scarab-roll'
+  | 'petal-fall'
+  | 'tea-steam'
+  | 'lantern-glow'
+  | 'bunny-hop'
+  | 'temple-light'
+  | 'statue-eyes'
+  | 'vine-bird'
+  | 'owl-hoot'
+  | 'den-smoke'
+  | 'croc-snap'
+  | 'bat-flutter'
+  | 'fire-vent'
+  | 'obsidian-reflect'
+  | 'ash-drift'
+  | 'snow-glint'
+  | 'grave-read'
+  | 'mushroom-spore'
+  | 'crystal-glow'
+  | 'dead-tree-rattle'
+  | 'tree-sway'
+  | 'animal-squash'
+  | 'water-ripple'
+  | 'flare'
+  | 'lantern-flip'
+  | 'building-nudge'
+  | 'stone-dust'
+  | 'sit'
+  | 'read'
+  | 'flutter'
+  | 'crate-shift'
+
+/** A collision-safe shove the player takes when an interaction goes wrong. */
+export interface InteractionKnockback {
+  /** How many tiles to shove the player, stopping at the first obstacle. */
+  tiles: number
+  /** Shove away from the target's footprint. */
+  awayFrom: 'target'
+}
+
 /** Which existing sound cue the interaction should ask for. */
 export type InteractionSound = 'interact' | 'rustle' | 'cat'
 
@@ -33,6 +109,10 @@ export interface InteractionSpec {
   /** Full prompt label, e.g. "Sit on the bench". */
   label: string
   effect: InteractionEffect
+  /** The visible consequence the renderer plays on the target. */
+  consequence: InteractionConsequence
+  /** Optional shove applied to the player when the action resolves. */
+  knockback?: InteractionKnockback
   /** Per-object cooldown in milliseconds. */
   cooldownMs: number
   sound: InteractionSound

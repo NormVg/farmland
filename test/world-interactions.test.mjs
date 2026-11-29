@@ -133,15 +133,36 @@ const mountainTypes = ['mineEntrance', 'gemVein', 'mountainShrine', 'cairn']
 
 const retiredTypes = ['fence', 'gate', 'waterWheel', 'crop']
 
-// These specs remain valid for stories and saves, but their old map placements
-// have been replaced by the castle grounds and region-scale monuments.
+// These specs remain valid for stories and saves, but the 256x200 world
+// replaces their placements with region-scale art: the castle wall ring, the
+// dragonDenBig den, the volcano massif, lava painted as ground, and rope
+// bridges painted as decks.
 const mapPresenceExemptTypes = new Set([
   'cat',
   ...mountainTypes,
   'castle',
   'dragonDen',
-  'iceCave',
-  'volcanoCone'
+  'volcanoCone',
+  'volcanoBig',
+  'lavaFlow',
+  'lavaPool',
+  'ropeBridge',
+  'mudHut',
+  'waterWheelHouse'
+])
+
+// Mirrors the InteractionConsequence union in app/utils/world-interactions.ts.
+const validConsequences = new Set([
+  'window-appear', 'throw-player', 'scatter-grain', 'milk-pail', 'ghost-appear', 'witch-smoke',
+  'potion-bubble', 'eruption', 'lava-bubble', 'ice-crack', 'bell-ring', 'portcullis', 'banner-snap',
+  'bucket-raise', 'letter-fly', 'shutter-open', 'sprout-pop', 'scarecrow-straighten', 'bee-swarm',
+  'sail-turn', 'wheel-splash', 'mine-cart', 'gem-glint', 'cairn-wobble', 'snow-puff', 'penguin-slide',
+  'cactus-spine', 'coconut-fall', 'tent-flap', 'ghost-explorer', 'scarab-roll', 'petal-fall',
+  'tea-steam', 'lantern-glow', 'bunny-hop', 'temple-light', 'statue-eyes', 'vine-bird', 'owl-hoot',
+  'den-smoke', 'croc-snap', 'bat-flutter', 'fire-vent', 'obsidian-reflect', 'ash-drift', 'snow-glint',
+  'grave-read', 'mushroom-spore', 'crystal-glow', 'dead-tree-rattle', 'tree-sway', 'animal-squash',
+  'water-ripple', 'flare', 'lantern-flip', 'building-nudge', 'stone-dust', 'sit', 'read', 'flutter',
+  'crate-shift'
 ])
 
 const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0
@@ -204,4 +225,24 @@ test('retired object types stay out of the interaction registry', () => {
   for (const type of retiredTypes) {
     assert.equal(registry[type], undefined, `the registry retires the ${type} type`)
   }
+})
+
+test('every interaction spec names a valid consequence', () => {
+  for (const [type, spec] of specs) {
+    assert.equal(
+      validConsequences.has(spec.consequence),
+      true,
+      `${type} has an invalid consequence: ${spec.consequence}`
+    )
+  }
+})
+
+test('the headline consequences are wired to their targets', () => {
+  assert.equal(registry.princessTower.consequence, 'window-appear', 'calling the princess must bring her to the window')
+  assert.equal(registry.dragon.consequence, 'throw-player', 'provoking the dragon must throw the player')
+  assert.equal((registry.dragon.knockback?.tiles ?? 0) >= 2, true, 'the dragon throws at least two tiles')
+  assert.equal(registry.chicken.consequence, 'scatter-grain', 'feeding the hens must scatter grain')
+  assert.equal(registry.cow.consequence, 'milk-pail', 'milking the cow brings a pail')
+  assert.equal(registry.hauntedHouse.consequence, 'ghost-appear', 'the haunted house must answer with a ghost')
+  assert.equal(registry.volcanoMassif.consequence, 'eruption', 'the volcano must flare')
 })

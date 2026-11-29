@@ -24,6 +24,14 @@ const GROUND_COLORS = {
   'B': '#8a6a44',
   'D': '#8a6a44',
   'A': '#8a6a44',
+  'a': '#585149',
+  'j': '#3f6a41',
+  'm': '#5c6148',
+  'g': '#8a8a8a',
+  'i': '#b8d4de',
+  'p': '#9a948a',
+  'r': '#a86a4f',
+  'X': '#2f343b',
 };
 const UNKNOWN_GROUND = '#ff00ff';
 const LANDMARK_COLOR = '#ffd700';

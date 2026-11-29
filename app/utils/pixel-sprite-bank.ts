@@ -38,6 +38,11 @@ import { ruinsSprites } from '~/utils/pixel-sprite-ruins'
 import { mountainSprites } from '~/utils/pixel-sprite-mountains'
 import { castleSprites } from '~/utils/pixel-sprite-castle'
 import { monumentsSprites } from '~/utils/pixel-sprite-monuments'
+import { hauntedJungleSprites } from '~/utils/pixel-sprite-jungle'
+import { volcanicSprites } from '~/utils/pixel-sprite-volcano'
+import { dragonSprites } from '~/utils/pixel-sprite-dragon'
+import { wildsSprites } from '~/utils/pixel-sprite-wilds'
+import { regionSprites } from '~/utils/pixel-sprite-regions'
 
 export const terrainSprites = {
   ...baseTerrainSprites,
@@ -70,6 +75,22 @@ export const terrainSprites = {
   snowB: winterSprites.snowB,
   lavaA: volcanoSprites.lavaA,
   lavaB: volcanoSprites.lavaB,
+
+  // Region floors for the 256x200 continent.
+  ashA: regionSprites.ground.ashA,
+  ashB: regionSprites.ground.ashB,
+  jungleA: regionSprites.ground.jungleA,
+  jungleB: regionSprites.ground.jungleB,
+  marshA: regionSprites.ground.marshA,
+  marshB: regionSprites.ground.marshB,
+  gravelA: regionSprites.ground.gravelA,
+  gravelB: regionSprites.ground.gravelB,
+  iceA: regionSprites.ground.iceA,
+  iceB: regionSprites.ground.iceB,
+  pavingA: regionSprites.ground.pavingA,
+  pavingB: regionSprites.ground.pavingB,
+  redRockA: regionSprites.ground.redRockA,
+  redRockB: regionSprites.ground.redRockB,
 
   // Farm ground.
   soil: farmSprites.soil,
@@ -149,11 +170,12 @@ export const propSprites = {
   keep: castleSprites.keep,
   princessTower: princessSprites.princessTower,
 
-  // Region-scale monuments.
-  dragonDenBig: monumentsSprites.dragonDenBig,
+  // Region-scale monuments (re-authored for the 256x200 continent).
+  dragonDenBig: dragonSprites.dragonDenBig,
   volcanoBig: monumentsSprites.volcanoBig,
+  volcanoMassif: volcanicSprites.volcanoMassif,
   lavaFlow: monumentsSprites.lavaFlow,
-  glacier: monumentsSprites.glacier,
+  glacier: wildsSprites.glacier,
 
   // Street props redrawn at native 32px; these override the legacy lamp/sign.
   lamp: villageSprites.lamp,
@@ -245,7 +267,59 @@ export const propSprites = {
   mineEntrance: mountainSprites.mineEntrance,
   gemVein: mountainSprites.gemVein,
   mountainShrine: mountainSprites.mountainShrine,
-  cairn: mountainSprites.cairn
+  cairn: mountainSprites.cairn,
+
+  // Haunted Deep jungle.
+  hauntedTree: hauntedJungleSprites.hauntedTreeA,
+  hauntedTreeB: hauntedJungleSprites.hauntedTreeB,
+  hauntedTreeC: hauntedJungleSprites.hauntedTreeC,
+  hauntedBush: hauntedJungleSprites.hauntedBush,
+  hangingVines: hauntedJungleSprites.hangingVines,
+  skullPile: hauntedJungleSprites.skullPile,
+  mistPatch: hauntedJungleSprites.mistPatch,
+
+  // Cinder Crown volcanic region.
+  basaltColumn: volcanicSprites.basaltColumnA,
+  basaltColumnB: volcanicSprites.basaltColumnB,
+  basaltColumnC: volcanicSprites.basaltColumnC,
+  lavaPool: volcanicSprites.lavaPool,
+  emberVent: volcanicSprites.emberVent,
+  burntTree: volcanicSprites.burntTree,
+  ashMound: volcanicSprites.ashMound,
+  volcanicRock: volcanicSprites.volcanicRock,
+  lavaFall: volcanicSprites.lavaFall,
+  steamVent: volcanicSprites.steamVent,
+
+  // Dragon's Reach.
+  princessTower: dragonSprites.princessTower,
+  princess: dragonSprites.princess,
+  hoard: dragonSprites.hoard,
+  scorchMark: dragonSprites.scorchMark,
+  bonePile: dragonSprites.bonePile,
+
+  // Wilds re-authored at region scale.
+  iceCave: wildsSprites.iceCave,
+  frozenFalls: wildsSprites.frozenFalls,
+  palm: wildsSprites.palmA,
+  palmB: wildsSprites.palmB,
+  tent: wildsSprites.tent,
+  cactus: wildsSprites.cactusA,
+  cactusB: wildsSprites.cactusB,
+  teaHouse: wildsSprites.teaHouse,
+  cherryTree: wildsSprites.cherryTreeA,
+  cherryTreeB: wildsSprites.cherryTreeB,
+  brokenTemple: wildsSprites.brokenTemple,
+  pillar: wildsSprites.pillarA,
+  pillarB: wildsSprites.pillarB,
+  waterfall: wildsSprites.waterfall,
+  ropeBridge: wildsSprites.ropeBridge,
+
+  // Castle Hill additions.
+  chapel: castleSprites.chapel,
+  stable: castleSprites.stable,
+  banner: castleSprites.banner,
+  brazier: castleSprites.brazier,
+  portcullis: castleSprites.portcullis
 } as const
 
 export { playerSpriteSet as playerSprites }

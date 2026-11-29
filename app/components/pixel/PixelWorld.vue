@@ -62,6 +62,17 @@ const player = {
   moving: false
 }
 
+/** A collision-safe shove from a provoked interaction; it overrides movement while live. */
+const knockback = {
+  startX: 0,
+  startY: 0,
+  endX: 0,
+  endY: 0,
+  bornAt: 0,
+  durationMs: 600,
+  active: false
+}
+
 /* ------------------------------------------------------------------ */
 /* Cat companion                                                       */
 /* ------------------------------------------------------------------ */
@@ -621,6 +632,30 @@ const interactions = useWorldInteractions({
   },
   onSit: () => {
     // The render state reads interactions.sitting directly.
+  },
+  onKnockback: (fromX: number, fromY: number, tiles: number, durationMs: number) => {
+    const dx = player.x - fromX
+    const dy = player.y - fromY
+    const len = Math.hypot(dx, dy) || 1
+    // Walk the shove out pixel by pixel so it stops flush at the first obstacle.
+    const maxTravel = tiles * tileSize
+    const stepX = (dx / len) * 4
+    const stepY = (dy / len) * 4
+    let endX = player.x
+    let endY = player.y
+    for (let travelled = 0; travelled < maxTravel; travelled += 4) {
+      if (boxBlocked(endX + stepX, endY + stepY)) break
+      endX += stepX
+      endY += stepY
+    }
+    if (Math.abs(endX - player.x) < 1 && Math.abs(endY - player.y) < 1) return
+    knockback.startX = player.x
+    knockback.startY = player.y
+    knockback.endX = endX
+    knockback.endY = endY
+    knockback.bornAt = performance.now()
+    knockback.durationMs = durationMs
+    knockback.active = true
   }
 })
 
@@ -795,7 +830,27 @@ function tick(now: number): void {
   const input = controls.axis.value
   let moveX = 0
   let moveY = 0
-  if (controls.isMoving.value) {
+  if (knockback.active) {
+    // The shove owns this frame: input and the autopilot wait it out.
+    const t = clamp((now - knockback.bornAt) / knockback.durationMs, 0, 1)
+    const eased = 1 - (1 - t) * (1 - t)
+    const targetX = knockback.startX + (knockback.endX - knockback.startX) * eased
+    const targetY = knockback.startY + (knockback.endY - knockback.startY) * eased
+    const dx = targetX - player.x
+    const dy = targetY - player.y
+    player.x = targetX
+    player.y = targetY
+    const thrown = Math.hypot(dx, dy) > 0.5
+    player.moving = thrown
+    if (thrown) {
+      player.direction = directionFrom(dx, dy)
+      walkTime += dt * 1000
+      player.frame = frameAt(walkTime, playerWalkAnimation)
+    }
+    if (interactions.sitting.value) interactions.stand()
+    if (t >= 1) knockback.active = false
+    autopilot.noteUserInput(now)
+  } else if (controls.isMoving.value) {
     // The user always wins: a real axis input resets the idle clock and
     // the autopilot contributes nothing to this frame's movement.
     autopilot.noteUserInput(now)
@@ -808,18 +863,20 @@ function tick(now: number): void {
     moveY = autoAxis.y
   }
 
-  player.moving = moveX !== 0 || moveY !== 0
-  if (player.moving) {
-    player.direction = directionFrom(moveX, moveY)
-    tryMove(moveX * MOVE_SPEED * dt, moveY * MOVE_SPEED * dt)
+  if (!knockback.active) {
+    player.moving = moveX !== 0 || moveY !== 0
+    if (player.moving) {
+      player.direction = directionFrom(moveX, moveY)
+      tryMove(moveX * MOVE_SPEED * dt, moveY * MOVE_SPEED * dt)
 
-    // The walk cycle runs on the shared animation clock: `walkTime` only
-    // advances while moving, and `frameAt` picks the schedule's frame.
-    walkTime += dt * 1000
-    player.frame = frameAt(walkTime, playerWalkAnimation)
-  } else {
-    walkTime = 0
-    player.frame = 0
+      // The walk cycle runs on the shared animation clock: `walkTime` only
+      // advances while moving, and `frameAt` picks the schedule's frame.
+      walkTime += dt * 1000
+      player.frame = frameAt(walkTime, playerWalkAnimation)
+    } else {
+      walkTime = 0
+      player.frame = 0
+    }
   }
 
   // Walking away cancels the sit pose; the prompt then follows the player.

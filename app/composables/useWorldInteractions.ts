@@ -4,6 +4,7 @@ import {
   footprintDistance,
   interactionFor,
   objectKey,
+  type InteractionConsequence,
   type InteractionParticle,
   type InteractionSpec
 } from '~/utils/world-interactions'
@@ -52,6 +53,7 @@ export type WorldActionKind = InteractionSpec['effect']
 
 export interface WorldAction {
   kind: WorldActionKind
+  consequence: InteractionConsequence
   targetKey: string
   targetType: string
   x: number
@@ -67,6 +69,8 @@ export interface UseWorldInteractionsOptions {
   onPetCat?: (now: number) => void
   onHarvest?: (key: string, harvested: boolean) => void
   onSit?: (sitting: boolean) => void
+  /** A collision-safe shove away from a target, applied by the movement loop. */
+  onKnockback?: (fromX: number, fromY: number, tiles: number, durationMs: number) => void
 }
 
 /** The interaction layer's public surface. */
@@ -232,12 +236,17 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
     }]
     action.value = {
       kind: spec.effect,
+      consequence: spec.consequence,
       targetKey: target.key,
       targetType: target.type,
       x: target.worldX,
       y: target.worldY,
       bornAt: now,
       durationMs: ACTION_DURATION_MS
+    }
+
+    if (spec.knockback) {
+      options.onKnockback?.(target.worldX, target.worldY, spec.knockback.tiles, 600)
     }
 
     if (typeof window !== 'undefined') {
