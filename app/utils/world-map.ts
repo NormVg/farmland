@@ -86,6 +86,7 @@ export const solidObjectTypes: Set<string> = new Set([
   'castleWall',
   'tower',
   'keep',
+  'princessTower',
   'dragonDen',
   'dragonDenBig',
   'deadTree',

@@ -52,17 +52,25 @@ const solidTypes = new Set([
   'witchWell',
   'hauntedHouse',
   'castle',
+  'castleWall',
+  'tower',
+  'keep',
+  'princessTower',
   'dragonDen',
+  'dragonDenBig',
   'deadTree',
   'gravestone',
   'crystalCluster',
   'magicMushroom',
   'potionPot',
   'iceCave',
+  'glacier',
   'snowman',
   'snowPine',
   'iceShard',
   'volcanoCone',
+  'volcanoBig',
+  'lavaFlow',
   'fireVent',
   'obsidian',
   'charredTree',
@@ -149,18 +157,19 @@ test('the six new regions carry their signature ground and props', () => {
     return count
   }
 
-  assert.equal(countInBox('n', 64, 79, 0, 11) >= 100, true, 'the Frozen Crags should be snow')
-  assert.equal(countInBox('v', 80, 95, 0, 11) >= 15, true, 'the Cinder Badlands should hold lava pools')
+  assert.equal(countInBox('n', 80, 95, 0, 11) >= 100, true, 'the Frozen Crags should own the northeast corner')
+  assert.equal(countInBox('v', 88, 95, 64, 75) >= 10, true, 'the Cinder Crown should hold lava above Delve Hollow')
   assert.equal(walkableGround.has('v'), false, 'lava is never walkable ground')
 
   const footprints = [
-    ['keep', 86, 16, 3, 4],
-    ['gatehouse', 87, 22, 2, 3],
-    ['witchHouse', 66, 17, 3, 3],
-    ['hauntedHouse', 79, 20, 3, 3],
-    ['dragonDenBig', 92, 26, 4, 3],
-    ['glacier', 74, 1, 4, 3],
-    ['volcanoBig', 90, 1, 6, 5],
+    ['keep', 86, 15, 3, 4],
+    ['gatehouse', 87, 25, 2, 3],
+    ['witchHouse', 7, 23, 3, 3],
+    ['hauntedHouse', 91, 29, 3, 3],
+    ['dragonDenBig', 64, 30, 4, 3],
+    ['princessTower', 69, 28, 2, 4],
+    ['glacier', 80, 2, 4, 3],
+    ['volcanoBig', 90, 70, 6, 5],
     ['teaHouse', 44, 47, 3, 3],
     ['brokenTemple', 78, 46, 4, 4]
   ]
@@ -280,7 +289,7 @@ test('lake, stream, pond, river, delta, and sea form one connected waterway', ()
       if (['~', 'B', 'D', 'A'].includes(tile)) fluidTiles.push({ x, y })
     }
   }
-  assert.equal(fluidTiles.length, 978, 'the waterway should carry 978 fluid tiles')
+  assert.equal(fluidTiles.length, 991, 'the waterway should carry 991 fluid tiles')
 
   const fluidKeys = new Set(fluidTiles.map(({ x, y }) => `${x},${y}`))
   const queue = [fluidTiles[0]]
@@ -330,7 +339,7 @@ test('the exact bridge, dam, and arch decks sit at their fixed crossings, each t
   }
   const crossings = [
     ['B', [[28, 17], [29, 17]]],
-    ['D', [[34, 24], [35, 24], [17, 35], [18, 35], [74, 20], [74, 21], ...causeway]],
+    ['D', [[34, 24], [35, 24], [17, 35], [18, 35], [74, 20], [74, 21], [78, 14], [78, 15], ...causeway]],
     ['A', [[17, 10], [18, 10], [22, 31], [23, 31]]]
   ]
 
@@ -369,7 +378,7 @@ test('spawn and landmarks sit on walkable ground', () => {
   }
 })
 
-test('landmark roster covers the twenty-seven named places', () => {
+test('landmark roster covers the twenty-eight named places', () => {
   const ids = new Set(world.landmarks.map((landmark) => landmark.id))
   for (const required of [
     'cottage',
@@ -398,12 +407,13 @@ test('landmark roster covers the twenty-seven named places', () => {
     'shepherd',
     'peaks',
     'bellVale',
-    'delve'
+    'delve',
+    'princess'
   ]) {
     assert.equal(ids.has(required), true, `world needs a ${required} landmark`)
   }
-  assert.equal(ids.size, 27, 'the landmark roster should carry exactly the twenty-seven named ids')
-  assert.equal(world.landmarks.length, 27, 'the landmark roster should not duplicate ids')
+  assert.equal(ids.size, 28, 'the landmark roster should carry exactly the twenty-eight named ids')
+  assert.equal(world.landmarks.length, 28, 'the landmark roster should not duplicate ids')
 })
 
 test('every landmark is reachable from spawn without crossing water, cliffs, or solid footprints', () => {

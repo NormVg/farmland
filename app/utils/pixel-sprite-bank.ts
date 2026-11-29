@@ -29,6 +29,7 @@ import { rockSprite } from '~/utils/pixel-sprite-tree-rock'
 import { legacyPropSprites } from '~/utils/pixel-sprites'
 import { magicSprites } from '~/utils/pixel-sprite-magic'
 import { magicCreatureSprites } from '~/utils/pixel-sprite-magic-creatures'
+import { princessSprites } from '~/utils/pixel-sprite-princess'
 import { winterSprites } from '~/utils/pixel-sprite-winter'
 import { volcanoSprites } from '~/utils/pixel-sprite-volcano'
 import { desertSprites } from '~/utils/pixel-sprite-desert'
@@ -146,6 +147,7 @@ export const propSprites = {
   gatehouse: castleSprites.gatehouse,
   tower: castleSprites.tower,
   keep: castleSprites.keep,
+  princessTower: princessSprites.princessTower,
 
   // Region-scale monuments.
   dragonDenBig: monumentsSprites.dragonDenBig,

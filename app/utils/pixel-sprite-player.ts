@@ -902,6 +902,8 @@ const PLAYER_DOWN_ACTION: PixelFrame = [
 ]
 
 const PLAYER_UP_ACTION: PixelFrame = [
+  '................................',
+  '................................',
   '.............ohho...............',
   '...........oooooooooo...........',
   '.........oohhhhhhhhhhoo.........',
@@ -925,9 +927,6 @@ const PLAYER_UP_ACTION: PixelFrame = [
   '...oossSo.ommmomMMMo.TttttToo...',
   '...oossSo.ommmomMMMo.TttttToo...',
   '...oooooo.ommmomMMMo.TttttToo...',
-  '..........ommmomMMMo.TttttTo....',
-  '..........ommmomMMMo.TttttTo....',
-  '..........ommmomMMMo.TttttTo....',
   '..........ommmomMMMo.TttttTo....',
   '..........ommmomMMMo.TttttTo....',
   '..........ommmomMMMo.TttttTo....',
@@ -998,11 +997,128 @@ const PLAYER_ACTION_PALETTE: PixelPalette = {
   c: '#7a4e2e',
 }
 
-/** One held bend-and-reach pose per direction; walk frames are not modified. */
-export const playerActionSprites: { down: PixelSprite; up: PixelSprite; side: PixelSprite } = {
-  down: { palette: PLAYER_ACTION_PALETTE, frames: [PLAYER_DOWN_ACTION], frameMs: PLAYER_FRAME_MS },
-  up: { palette: PLAYER_ACTION_PALETTE, frames: [PLAYER_UP_ACTION], frameMs: PLAYER_FRAME_MS },
-  side: { palette: PLAYER_ACTION_PALETTE, frames: [PLAYER_SIDE_ACTION], frameMs: PLAYER_FRAME_MS },
+/** The six held action silhouettes available in every authored direction. */
+export type PlayerActionPose =
+  | 'reach-out'
+  | 'bend-low'
+  | 'raise-hand'
+  | 'pull-back'
+  | 'stir-circle'
+  | 'stand-neutral'
+
+type ActionDirection = 'down' | 'up' | 'side'
+type ActionFrameBank = Record<PlayerActionPose, PixelSpriteFrame>
+type ActionSpriteBank = Record<PlayerActionPose, PixelSprite>
+
+function cloneActionFrame(frame: readonly string[]): PixelSpriteFrame {
+  return frame.map((row) => row)
+}
+
+function paintActionPixel(frame: PixelSpriteFrame, x: number, y: number, color: string): void {
+  if (x < 0 || x >= 32 || y < 0 || y >= 40) return
+  const row = frame[y]
+  if (row === undefined) return
+  frame[y] = `${row.slice(0, x)}${color}${row.slice(x + 1)}`
+}
+
+function clearActionArm(frame: PixelSpriteFrame, armX: number): void {
+  for (let y = 12; y <= 23; y++) {
+    for (let x = armX - 1; x <= armX + 6; x++) paintActionPixel(frame, x, y, '.')
+  }
+}
+
+function paintActionLine(
+  frame: PixelSpriteFrame,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  color: string
+): void {
+  const steps = Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))
+  for (let step = 0; step <= steps; step++) {
+    const progress = steps === 0 ? 0 : step / steps
+    const x = Math.round(fromX + (toX - fromX) * progress)
+    const y = Math.round(fromY + (toY - fromY) * progress)
+    paintActionPixel(frame, x, y, color)
+    paintActionPixel(frame, x + 1, y, color)
+  }
+}
+
+/** Lower the head, torso and arms while leaving the feet planted. */
+function bendActionFrame(frame: readonly string[]): PixelSpriteFrame {
+  const bent = cloneActionFrame(frame)
+  for (let y = 4; y <= 22; y++) bent[y] = '.'.repeat(32)
+  for (let y = 4; y <= 22; y++) {
+    const row = frame[y]
+    if (row === undefined) continue
+    for (let x = 0; x < 32; x++) {
+      const color = row[x]
+      if (color !== undefined && color !== '.') paintActionPixel(bent, x, y + 3, color)
+    }
+  }
+  return bent
+}
+
+/**
+ * Build distinct poses from the untouched standing and reach grids. Keeping
+ * the head, palette and 32x40 footprint shared makes the action read as the
+ * same character rather than a second art set.
+ */
+function makeActionFrames(
+  neutral: readonly string[],
+  reach: readonly string[],
+  armX: number
+): ActionFrameBank {
+  const raiseHand = cloneActionFrame(neutral)
+  clearActionArm(raiseHand, armX)
+  paintActionLine(raiseHand, armX, 15, armX + 1, 11, 's')
+  paintActionLine(raiseHand, armX + 1, 10, armX + 3, 6, 'h')
+  paintActionPixel(raiseHand, armX + 3, 5, 'H')
+
+  const pullBack = cloneActionFrame(neutral)
+  clearActionArm(pullBack, armX)
+  paintActionLine(pullBack, armX, 16, armX + 2, 13, 's')
+  paintActionLine(pullBack, armX + 2, 13, armX + 4, 15, 'h')
+  paintActionPixel(pullBack, armX + 4, 14, 'H')
+
+  const stirCircle = cloneActionFrame(neutral)
+  clearActionArm(stirCircle, armX)
+  paintActionLine(stirCircle, armX, 15, armX + 2, 18, 's')
+  paintActionLine(stirCircle, armX + 2, 18, armX + 4, 20, 'h')
+  paintActionPixel(stirCircle, armX + 4, 19, 'H')
+  for (let y = 21; y <= 25; y++) paintActionPixel(stirCircle, armX + 5, y, 'w')
+
+  return {
+    'reach-out': cloneActionFrame(reach),
+    'bend-low': bendActionFrame(reach),
+    'raise-hand': raiseHand,
+    'pull-back': pullBack,
+    'stir-circle': stirCircle,
+    'stand-neutral': cloneActionFrame(neutral)
+  }
+}
+
+function makeActionSprites(frames: ActionFrameBank): ActionSpriteBank {
+  return {
+    'reach-out': { palette: PLAYER_ACTION_PALETTE, frames: [frames['reach-out']], frameMs: PLAYER_FRAME_MS },
+    'bend-low': { palette: PLAYER_ACTION_PALETTE, frames: [frames['bend-low']], frameMs: PLAYER_FRAME_MS },
+    'raise-hand': { palette: PLAYER_ACTION_PALETTE, frames: [frames['raise-hand']], frameMs: PLAYER_FRAME_MS },
+    'pull-back': { palette: PLAYER_ACTION_PALETTE, frames: [frames['pull-back']], frameMs: PLAYER_FRAME_MS },
+    'stir-circle': { palette: PLAYER_ACTION_PALETTE, frames: [frames['stir-circle']], frameMs: PLAYER_FRAME_MS },
+    'stand-neutral': { palette: PLAYER_ACTION_PALETTE, frames: [frames['stand-neutral']], frameMs: PLAYER_FRAME_MS }
+  }
+}
+
+const PLAYER_DOWN_ACTIONS = makeActionFrames(PLAYER_DOWN_CONTACT_A, PLAYER_DOWN_ACTION, 20)
+const PLAYER_UP_ACTIONS = makeActionFrames(PLAYER_UP_CONTACT_A, PLAYER_UP_ACTION, 20)
+const PLAYER_SIDE_ACTIONS = makeActionFrames(PLAYER_SIDE_CONTACT_A, PLAYER_SIDE_ACTION, 19)
+
+/** Six poses per direction; every frame remains on the original 32x40 grid. */
+export const playerActionSprites: Record<ActionDirection, ActionSpriteBank> = {
+  down: makeActionSprites(PLAYER_DOWN_ACTIONS),
+  up: makeActionSprites(PLAYER_UP_ACTIONS),
+  side: makeActionSprites(PLAYER_SIDE_ACTIONS)
 }
 
 export const playerSpriteSet: { down: PixelSprite; up: PixelSprite; side: PixelSprite } = {

@@ -366,7 +366,8 @@
     "effect": "watch",
     "cooldownMs": 800,
     "sound": "interact",
-    "particle": "sparkle"
+    "particle": "sparkle",
+    "response": "The robin tilts its head and sings three bright notes into the quiet."
   },
   "gull": {
     "verb": "Watch",
@@ -822,5 +823,14 @@
     "cooldownMs": 700,
     "sound": "interact",
     "response": "The cairn holds steady, warm from the sun and older than the path."
+  },
+  "princessTower": {
+    "verb": "Call",
+    "label": "Call up to the princess",
+    "effect": "open",
+    "cooldownMs": 900,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A voice like a small bell calls back down: not much longer now."
   }
 }
