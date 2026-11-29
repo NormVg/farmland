@@ -143,7 +143,10 @@ export const solidObjectTypes: Set<string> = new Set([
   'frozenFalls',
   'waterfall',
   'ropeBridge',
-  'volcanoMassif'
+  'volcanoMassif',
+  'knight',
+  'cannon',
+  'weaponRack'
 ])
 
 /** Walkable ground: ridge cover ('C') is traversable; 'X' is the blocked cliff. */

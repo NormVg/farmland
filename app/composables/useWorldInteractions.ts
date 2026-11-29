@@ -100,8 +100,11 @@ interface Candidate {
   rank: number
 }
 
-/** Lower ranks win ties: cat, then animals, then props. */
+/** Lower ranks win ties: the guarded structures, then the cat, then animals, then props. */
 function targetRank(type: string): number {
+  // Standing at the dragon's ledge or the tower's base, the player's intent
+  // is clear; Willow loses the tie when the dangerous target is just as close.
+  if (type === 'dragon' || type === 'princessTower') return -1
   if (type === 'cat') return 0
   return ANIMAL_TYPES.has(type) ? 1 : 2
 }

@@ -105,6 +105,7 @@ type PixelWorldHandle = {
   focus?: () => void
   interact?: () => void
   setAutopilot?: (enabled: boolean) => void
+  toggleMinimap?: () => void
 }
 
 const world = ref<PixelWorldHandle | null>(null)
@@ -164,6 +165,24 @@ function toggleAutopilot (): void {
   world.value?.setAutopilot?.(!current.active)
 }
 
+/* ---------- Minimap HUD ----------
+    The world owns the map canvas; the shell offers the same fold-away
+    as the M key, and mirrors the current state for the pressed look. */
+
+const minimapOn = ref(true)
+
+function onMinimapVisibility (visible: boolean | undefined): void {
+  minimapOn.value = visible !== false
+}
+
+function toggleMinimapMap (): void {
+  world.value?.toggleMinimap?.()
+}
+
+const minimapChipLabel = computed<string>(() => (
+  minimapOn.value ? 'Fold the minimap away' : 'Bring the minimap back'
+))
+
 onMounted(() => {
   readWorldRatio()
   focusWorld()
@@ -196,6 +215,7 @@ onBeforeUnmount(() => {
           @interaction-prompt="onInteractionPrompt"
           @interaction-toast="onInteractionToast"
           @autopilot-status="onAutopilotStatus"
+          @minimap-visibility="onMinimapVisibility"
         />
         <div class="pw-screen__fx" aria-hidden="true"></div>
       </div>
@@ -225,6 +245,17 @@ onBeforeUnmount(() => {
       >
         <span class="pw-hud__key" aria-hidden="true">E</span>
         <span class="pw-hud__label">{{ interactionPrompt.label }}</span>
+      </button>
+
+      <!-- Fold the world map away, or bring it back. -->
+      <button
+        type="button"
+        class="pw-hud__map-chip"
+        :aria-pressed="minimapOn"
+        :aria-label="minimapChipLabel"
+        @click="toggleMinimapMap"
+      >
+        {{ minimapOn ? 'map on' : 'map off' }}
       </button>
 
       <!-- Who is driving, and what the keeper is up to. -->

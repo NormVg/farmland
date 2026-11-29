@@ -4120,6 +4120,26 @@ export class WorldRenderer {
           ctx.fillRect(targetCenterX - 3 * unit, figY - unit, 6 * unit, unit)
           ctx.globalAlpha = 1 - progress * 0.55
         }
+        // The dragon answers too: flame tongues climb the shaft, a warning
+        // from below for anyone who calls at his prisoner's tower.
+        const flameY0 = targetTop + Math.round(targetHeight * 0.6)
+        const climb = Math.round(progress * (4 + punch * 6) * unit)
+        for (let i = 0; i < 3; i++) {
+          const fx = targetCenterX + (i - 1) * 4 * unit
+          const fh = Math.round((3 + punch * 3) * unit)
+          ctx.fillStyle = '#ff8b3d'
+          ctx.fillRect(fx - unit, flameY0 - climb - i * 2 * unit, 2 * unit, fh)
+          ctx.fillStyle = '#ffd36f'
+          ctx.fillRect(Math.round(fx - unit / 2), flameY0 - climb - i * 2 * unit - unit, unit, unit)
+        }
+        // Embers ride the same clock as the warning.
+        ctx.fillStyle = '#ffd36f'
+        for (let i = 0; i < 4; i++) {
+          const seed = ((i * 71) % 100) / 100
+          const ex = targetCenterX + Math.round((seed - 0.5) * 8 * unit)
+          const ey = flameY0 - Math.round(progress * (6 + seed * 8) * unit)
+          ctx.fillRect(ex, ey, unit, unit)
+        }
         break
       }
       case 'throw-player': {
@@ -4133,6 +4153,23 @@ export class WorldRenderer {
         ctx.fillRect(cx - sweep - 2 * unit, cy - 2 * unit, 3 * unit, unit)
         ctx.fillRect(cx + sweep - unit, cy - 2 * unit, 3 * unit, unit)
         specks('#d9cfa8', 6, 10, 2)
+        break
+      }
+      case 'cannon-fire': {
+        // The bombard answers: a muzzle flash, a rolling smoke ring, and the
+        // shot streaking away over the wall.
+        ctx.fillStyle = '#ffd36f'
+        const flash = Math.max(3, Math.round((4 + 6 * punch) * unit))
+        ctx.fillRect(cx - flash, cy - unit, flash * 2, 2 * unit)
+        ctx.fillRect(cx - unit, cy - flash, 2 * unit, flash * 2)
+        ctx.fillStyle = '#ff8b3d'
+        ctx.fillRect(cx - flash / 2, cy - flash / 2, flash, flash)
+        rings('#b8b09c', 6 + 8 * punch, 2)
+        // The shot trails off to the side the cannon faces.
+        ctx.fillStyle = '#544e44'
+        const shot = Math.round(progress * 14 * unit)
+        ctx.fillRect(cx + shot, cy - 3 * unit - Math.round(punch * 2 * unit), 2 * unit, unit)
+        specks('#b8b09c', 5, 7, -4)
         break
       }
       case 'scatter-grain': {

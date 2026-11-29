@@ -31,6 +31,7 @@ export type InteractionParticle = 'heart' | 'sparkle' | 'leaf' | 'berry'
 export type InteractionConsequence =
   | 'window-appear'
   | 'throw-player'
+  | 'cannon-fire'
   | 'scatter-grain'
   | 'milk-pail'
   | 'ghost-appear'

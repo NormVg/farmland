@@ -153,7 +153,7 @@ const mapPresenceExemptTypes = new Set([
 
 // Mirrors the InteractionConsequence union in app/utils/world-interactions.ts.
 const validConsequences = new Set([
-  'window-appear', 'throw-player', 'scatter-grain', 'milk-pail', 'ghost-appear', 'witch-smoke',
+  'window-appear', 'throw-player', 'cannon-fire', 'scatter-grain', 'milk-pail', 'ghost-appear', 'witch-smoke',
   'potion-bubble', 'eruption', 'lava-bubble', 'ice-crack', 'bell-ring', 'portcullis', 'banner-snap',
   'bucket-raise', 'letter-fly', 'shutter-open', 'sprout-pop', 'scarecrow-straighten', 'bee-swarm',
   'sail-turn', 'wheel-splash', 'mine-cart', 'gem-glint', 'cairn-wobble', 'snow-puff', 'penguin-slide',

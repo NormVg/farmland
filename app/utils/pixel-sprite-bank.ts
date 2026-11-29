@@ -43,6 +43,7 @@ import { volcanicSprites } from '~/utils/pixel-sprite-volcano'
 import { dragonSprites } from '~/utils/pixel-sprite-dragon'
 import { wildsSprites } from '~/utils/pixel-sprite-wilds'
 import { regionSprites } from '~/utils/pixel-sprite-regions'
+import { garrisonSprites } from '~/utils/pixel-sprite-garrison'
 
 export const terrainSprites = {
   ...baseTerrainSprites,
@@ -319,7 +320,12 @@ export const propSprites = {
   stable: castleSprites.stable,
   banner: castleSprites.banner,
   brazier: castleSprites.brazier,
-  portcullis: castleSprites.portcullis
+  portcullis: castleSprites.portcullis,
+
+  // Castle Hill garrison.
+  knight: garrisonSprites.knight,
+  cannon: garrisonSprites.cannon,
+  weaponRack: garrisonSprites.weaponRack
 } as const
 
 export { playerSpriteSet as playerSprites }

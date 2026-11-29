@@ -587,7 +587,7 @@
     "effect": "open",
     "consequence": "throw-player",
     "knockback": {
-      "tiles": 3,
+      "tiles": 5,
       "awayFrom": "target"
     },
     "cooldownMs": 1600,
@@ -1177,5 +1177,35 @@
     "sound": "interact",
     "particle": "sparkle",
     "response": "The crater flares, and a plume of ash climbs into the sky."
+  },
+  "knight": {
+    "verb": "Salute",
+    "label": "Salute the knight",
+    "effect": "watch",
+    "consequence": "banner-snap",
+    "cooldownMs": 1000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The knight returns your salute without moving anything but her spear."
+  },
+  "cannon": {
+    "verb": "Fire",
+    "label": "Fire the cannon",
+    "effect": "open",
+    "consequence": "cannon-fire",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The bombard answers with a crack that rolls off every wall on the hill."
+  },
+  "weaponRack": {
+    "verb": "Inspect",
+    "label": "Inspect the weapon rack",
+    "effect": "read",
+    "consequence": "stone-dust",
+    "cooldownMs": 1000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Spears counted, sword oiled, shield mended. The garrison keeps its tools ready."
   }
 }

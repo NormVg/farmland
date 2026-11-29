@@ -7305,6 +7305,90 @@
       "y": 82
     },
     {
+      "type": "knight",
+      "x": 221,
+      "y": 113,
+      "width": 1,
+      "height": 2
+    },
+    {
+      "type": "knight",
+      "x": 230,
+      "y": 113,
+      "width": 1,
+      "height": 2
+    },
+    {
+      "type": "knight",
+      "x": 210,
+      "y": 104,
+      "width": 1,
+      "height": 2
+    },
+    {
+      "type": "knight",
+      "x": 238,
+      "y": 106,
+      "width": 1,
+      "height": 2
+    },
+    {
+      "type": "knight",
+      "x": 206,
+      "y": 92,
+      "width": 1,
+      "height": 2
+    },
+    {
+      "type": "knight",
+      "x": 240,
+      "y": 110,
+      "width": 1,
+      "height": 2
+    },
+    {
+      "type": "cannon",
+      "x": 204,
+      "y": 90,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "type": "cannon",
+      "x": 242,
+      "y": 90,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "type": "cannon",
+      "x": 204,
+      "y": 110,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "type": "cannon",
+      "x": 242,
+      "y": 110,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "type": "weaponRack",
+      "x": 238,
+      "y": 100,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "type": "weaponRack",
+      "x": 242,
+      "y": 100,
+      "width": 1,
+      "height": 1
+    },
+    {
       "type": "witchHouse",
       "x": 32,
       "y": 152,

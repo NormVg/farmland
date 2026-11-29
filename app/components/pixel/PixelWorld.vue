@@ -31,6 +31,7 @@ const emit = defineEmits<{
   'interaction-prompt': [prompt: { label: string; verb: string; type: string } | null]
   'interaction-toast': [toast: string | null]
   'autopilot-status': [status: AutopilotStatus]
+  'minimap-visibility': [visible: boolean]
 }>()
 
 const rootEl = ref<HTMLElement | null>(null)
@@ -1004,6 +1005,13 @@ function buildMinimapBase(): void {
 }
 
 /** Live overlay: landmarks, the camera frame, Willow, and the player dot. */
+/** Fold the minimap away or bring it back; the HUD button and the M key share this. */
+function toggleMinimap(): void {
+  minimapVisible.value = !minimapVisible.value
+  if (minimapVisible.value) drawMinimap(performance.now(), true)
+  emit('minimap-visibility', minimapVisible.value)
+}
+
 function drawMinimap(now: number, force = false): void {
   if (!minimapCtx || !minimapBase) return
   if (!minimapVisible.value) return
@@ -1056,8 +1064,7 @@ function onInteractionKey(event: KeyboardEvent): void {
   if (event.code === 'KeyM') {
     if (!ownsEventTarget(event)) return
     event.preventDefault()
-    minimapVisible.value = !minimapVisible.value
-    if (minimapVisible.value) drawMinimap(performance.now(), true)
+    toggleMinimap()
     return
   }
   if (event.code !== 'KeyE' && event.code !== 'Space') return
@@ -1095,7 +1102,8 @@ onBeforeUnmount(() => {
 defineExpose({
   focus,
   interact: () => interactions.interact(performance.now()),
-  setAutopilot: (value: boolean) => autopilot.setEnabled(value)
+  setAutopilot: (value: boolean) => autopilot.setEnabled(value),
+  toggleMinimap
 })
 </script>
 

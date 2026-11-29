@@ -387,6 +387,54 @@ body {
   opacity: 0.82;
 }
 
+/* The minimap chip: the HUD's own fold-away for the world map, mirroring
+   the autopilot chip's parchment look from the bottom-right corner. */
+.pw-hud__map-chip {
+  position: absolute;
+  right: var(--pw-hud-inset);
+  /* Sits directly above the fixed audio button so the two never overlap. */
+  bottom: calc(var(--pw-hud-inset) + 2.85rem + env(safe-area-inset-bottom, 0px));
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  font-family: var(--pw-font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--pw-ink-900);
+  background: var(--pw-parchment-200);
+  border: 2px solid var(--pw-ink-900);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 252, 240, 0.55),
+    0 2px 0 0 var(--pw-ink-900);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background-color 120ms linear,
+    transform 80ms steps(2, end),
+    box-shadow 80ms steps(2, end);
+}
+
+.pw-hud__map-chip:hover {
+  background: var(--pw-parchment-100);
+}
+
+.pw-hud__map-chip:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 1px rgba(255, 252, 240, 0.55);
+}
+
+.pw-hud__map-chip[aria-pressed='true'] {
+  background: var(--pw-amber-400);
+}
+
+.pw-hud__map-chip[aria-pressed='true']:hover {
+  background: var(--pw-amber-300);
+}
+
 /* On narrower screens the card spans the bottom edge and the prompt
    stack rises above it, so the two never cover each other. */
 @media (max-width: 1024px) {

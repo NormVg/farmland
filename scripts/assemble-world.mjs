@@ -47,7 +47,7 @@ const SOLID_TYPES = new Set([
   'hauntedTree', 'hauntedBush', 'hangingVines', 'skullPile', 'basaltColumn', 'lavaPool',
   'emberVent', 'burntTree', 'ashMound', 'volcanicRock', 'lavaFall', 'steamVent', 'chapel',
   'stable', 'banner', 'brazier', 'hoard', 'scorchMark', 'bonePile', 'frozenFalls',
-  'waterfall', 'ropeBridge', 'volcanoMassif'
+  'waterfall', 'ropeBridge', 'volcanoMassif', 'knight', 'cannon', 'weaponRack'
 ])
 
 function fail(message) {
