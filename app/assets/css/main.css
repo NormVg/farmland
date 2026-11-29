@@ -268,76 +268,14 @@ body {
 }
 
 /* ---------- Autopilot HUD ----------
-   A small quest card in the bottom-left corner: the chapter, the
-   job in hand, and whatever the keeper just said. The card itself
-   is click-through so the world keeps every drag; only the chip
-   takes a press. */
+   One quiet chip in the bottom-left corner that hands the controls
+   to the autopilot and takes them back. The story card it used to
+   live in is gone; the world keeps every drag except the chip. */
 
-.pw-hud__autopilot {
+.pw-hud__autopilot-chip {
   position: absolute;
   left: var(--pw-hud-inset);
   bottom: calc(var(--pw-hud-inset) + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  width: min(17rem, calc(100vw - 2 * var(--pw-hud-inset)));
-  padding: 0.7rem 0.85rem 0.75rem;
-  color: var(--pw-ink-900);
-  background: var(--pw-parchment-100);
-  border: 2px solid var(--pw-ink-900);
-  border-radius: 3px;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 252, 240, 0.55),
-    0 3px 0 0 var(--pw-ink-900);
-  pointer-events: none;
-  animation: pw-hud-fade 160ms var(--pw-ease-out) both;
-}
-
-.pw-hud__autopilot-chapter {
-  margin: 0;
-  font-family: var(--pw-font-mono);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  line-height: 1.3;
-  text-transform: uppercase;
-  color: var(--pw-ink-700);
-}
-
-.pw-hud__autopilot-job {
-  margin: 0;
-  overflow: hidden;
-  font-size: 0.84rem;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--pw-ink-900);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pw-hud__autopilot-line {
-  display: -webkit-box;
-  margin: 0.1rem 0 0;
-  padding-left: 0.55rem;
-  overflow: hidden;
-  font-size: 0.76rem;
-  font-style: italic;
-  line-height: 1.45;
-  color: var(--pw-ink-700);
-  border-left: 2px solid var(--pw-amber-500);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.pw-hud__autopilot-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.55rem;
-  margin-top: 0.15rem;
-}
-
-.pw-hud__autopilot-chip {
   display: inline-flex;
   align-items: center;
   padding: 0.3rem 0.65rem;
@@ -356,6 +294,7 @@ body {
     0 2px 0 0 var(--pw-ink-900);
   cursor: pointer;
   pointer-events: auto;
+  animation: pw-hud-fade 160ms var(--pw-ease-out) both;
   transition:
     background-color 120ms linear,
     transform 80ms steps(2, end),
@@ -377,14 +316,6 @@ body {
 
 .pw-hud__autopilot-chip[aria-pressed='true']:hover {
   background: var(--pw-amber-300);
-}
-
-.pw-hud__autopilot-hint {
-  margin: 0;
-  font-size: 0.66rem;
-  line-height: 1.35;
-  color: var(--pw-ink-700);
-  opacity: 0.82;
 }
 
 /* The minimap chip: the HUD's own fold-away for the world map, mirroring
@@ -435,16 +366,12 @@ body {
   background: var(--pw-amber-300);
 }
 
-/* On narrower screens the card spans the bottom edge and the prompt
-   stack rises above it, so the two never cover each other. */
+/* On narrower screens the centered prompt stack shares the bottom edge
+   with the corner chips - autopilot on the left, the map fold above the
+   audio button on the right - so it rises just clear of the taller one. */
 @media (max-width: 1024px) {
   .pw-screen__hud {
-    padding-bottom: calc(var(--pw-hud-inset) + env(safe-area-inset-bottom, 0px) + 10.5rem);
-  }
-
-  .pw-hud__autopilot {
-    right: var(--pw-hud-inset);
-    width: auto;
+    padding-bottom: calc(var(--pw-hud-inset) + env(safe-area-inset-bottom, 0px) + 4.8rem);
   }
 }
 
@@ -490,7 +417,7 @@ body {
 
   .pw-hud__toast,
   .pw-hud__prompt,
-  .pw-hud__autopilot {
+  .pw-hud__autopilot-chip {
     animation: none;
   }
 

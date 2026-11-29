@@ -12,7 +12,7 @@ import type { AutopilotStatus } from '~/composables/useAutopilot'
  * and reports back through events: `message-change` for the invisible
  * live region, `interaction-prompt` / `interaction-toast` for the small
  * parchment prompt at the bottom of the screen, and `autopilot-status`
- * for the bottom-left card that says who is driving.
+ * for the bottom-left chip that hands the controls back and forth.
  */
 
 const message = ref('Take your first step, and the forest will start talking to you.')
@@ -123,10 +123,9 @@ function triggerInteract (): void {
 }
 
 /* ---------- Autopilot HUD ----------
-   When the player rests, the world takes over. The component reports
-   the chapter, the job in hand, and the line the keeper just spoke;
-   the shell mirrors it in a small card and lets the chip hand the
-   controls back and forth. */
+   When the player rests, the world takes over. The shell keeps only
+   a small corner chip that hands the controls back and forth; the
+   chapter, the job, and the keeper's line stay off the screen. */
 
 const autopilotStatus = ref<AutopilotStatus | null>(null)
 
@@ -258,32 +257,17 @@ onBeforeUnmount(() => {
         {{ minimapOn ? 'map on' : 'map off' }}
       </button>
 
-      <!-- Who is driving, and what the keeper is up to. -->
-      <aside
+      <!-- Who is driving: one small chip, nothing more. -->
+      <button
         v-if="autopilotStatus"
-        class="pw-hud__autopilot"
-        aria-label="Autopilot status"
+        type="button"
+        class="pw-hud__autopilot-chip"
+        :aria-pressed="autopilotStatus.active"
+        :aria-label="autopilotChipLabel"
+        @click="toggleAutopilot"
       >
-        <p class="pw-hud__autopilot-chapter">{{ autopilotStatus.chapterTitle }}</p>
-        <p class="pw-hud__autopilot-job">{{ autopilotStatus.jobTitle }}</p>
-        <p v-if="autopilotStatus.line" class="pw-hud__autopilot-line">
-          {{ autopilotStatus.line }}
-        </p>
-        <div class="pw-hud__autopilot-foot">
-          <button
-            type="button"
-            class="pw-hud__autopilot-chip"
-            :aria-pressed="autopilotStatus.active"
-            :aria-label="autopilotChipLabel"
-            @click="toggleAutopilot"
-          >
-            {{ autopilotStatus.active ? 'on his own' : 'you have the controls' }}
-          </button>
-          <p v-if="autopilotStatus.active" class="pw-hud__autopilot-hint">
-            press any move key to take over
-          </p>
-        </div>
-      </aside>
+        {{ autopilotStatus.active ? 'on his own' : 'you have the controls' }}
+      </button>
     </div>
   </div>
 </template>
