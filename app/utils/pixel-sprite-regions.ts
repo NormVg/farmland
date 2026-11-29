@@ -92,6 +92,39 @@ const RED_ROCK_PALETTE: PixelPalette = {
   k: '#3a1814', // crack
 }
 
+const CRYSTAL_PALETTE: PixelPalette = {
+  a: '#a8a3d0', // crystal base
+  b: '#c4c0e4', // crystal light
+  c: '#8f8abc', // crystal shade
+  d: '#f0eeff', // facet glint
+  s: '#7d78a8', // faint seam
+  v: '#b89ad8', // violet facet
+  k: '#6a6598', // deep seam
+}
+
+const FAE_PALETTE: PixelPalette = {
+  a: '#22382a', // moss base
+  b: '#2c4632', // moss light
+  c: '#182a20', // moss dark
+  d: '#3a5a3c', // moss highlight
+  t: '#2f6a60', // teal glow dim
+  T: '#5fb8a4', // teal glow
+  w: '#eef6e0', // moonpetal white
+  p: '#c8d8b0', // moonpetal pale
+}
+
+const MOOR_PALETTE: PixelPalette = {
+  j: '#2a2431', // joint ink
+  s: '#8a8274', // stone base
+  l: '#a0988a', // stone light
+  h: '#b8b0a0', // stone highlight
+  d: '#6e675c', // stone shade
+  m: '#4a5a3a', // moss
+  k: '#3a342e', // crack
+  r: '#8a7a5a', // rune chip
+  R: '#b8a878', // rune mark
+}
+
 /* ------------------------------------------------------------------ */
 /* Ground frames                                                       */
 /* ------------------------------------------------------------------ */
@@ -360,6 +393,120 @@ const RED_ROCK_B: PixelFrame = [
   'ccckbakaaabccccc',
   'cccecbbbdbcccccc',
   'bbkkcccccccccbbb',
+]
+
+const CRYSTAL_A: PixelFrame = [
+  'aaaaaaaaaaaaabba',
+  'aaaaaaaaaaaaaaaa',
+  'aaabaaaaaaaaaaaa',
+  'aaaadaaaaaaaaaaa',
+  'aaaaaaaaaabbsaaa',
+  'aaaaaaaaaaaaakaa',
+  'aaaaaaaaaaaaaaaa',
+  'aaaaaasaaaaaaaaa',
+  'aaaaaskaaaaaavva',
+  'aaaasaaaaaaaavaa',
+  'aaaaaaaaaaaaaacc',
+  'aaaaaaaaaaadaacc',
+  'aavvcaaaaaaabaaa',
+  'aavccaaaaaaaaaaa',
+  'aaaaaaaaaaaaaaaa',
+  'aaaaaaaaaaaaaaaa',
+]
+
+const CRYSTAL_B: PixelFrame = [
+  'aaaaaaaaaaaaaaaa',
+  'aaaaaaaaaaaaaaaa',
+  'aaaaaaaaaaabaaaa',
+  'ccaaaaaaaaaadaaa',
+  'aaaaaaaaaaaaaaaa',
+  'avvaaaaaaaaaaaaa',
+  'avaaaaaasaaaaaaa',
+  'aaaaaaakaaaaaaaa',
+  'aaaaaasaaaaaaaaa',
+  'aaaaaaaaaaaaaabb',
+  'aaaaaaaaaaakaabb',
+  'aaadaaaaaakvkaaa',
+  'aaaabaaaaakdkvva',
+  'aaaaaaaaaakkkvaa',
+  'aaaaaaaaaaaaaaaa',
+  'aaaaaaaaaaaaaaaa',
+]
+
+const FAE_A: PixelFrame = [
+  'aaaaaaaaddddaaaa',
+  'aaaaaaaaadddaaaa',
+  'aaaaaaaaaaaaaaaa',
+  'aaaaaaaaaaaaaaaa',
+  'aaaadtdadddaaaaa',
+  'aaaatTtadddaaaaa',
+  'aaaadtdaaaaaaaaa',
+  'aaaaaaaaaaaaaaaa',
+  'aaaaaaaaaaaaaaaa',
+  'aaaaaabbbaaaaaaa',
+  'aaaaaaaaaadtdaaa',
+  'aaaaaaaaaatTtaaa',
+  'ccccaaaaaadtdaaa',
+  'cccaaaaaaaaaaaaa',
+  'aaaaaaaaaaaaaaaa',
+  'aaaaaaaaaaaaaaaa',
+]
+
+const FAE_B: PixelFrame = [
+  'aaaaaaaaabbaaaaa',
+  'aaaaaaaaabbaaaaa',
+  'aaaaaaaaaaaaddaa',
+  'aaaaaaaadtdaddaa',
+  'aaaaaaaatTtaaaaa',
+  'aaaaaaaadtdaaaaa',
+  'aaaaaaaaaaaaaaaa',
+  'aaaaaaaaaaaawaaa',
+  'aaaaaaadddaaapaa',
+  'aaaaawadddaaaadd',
+  'aaaaaapaaaaaaadd',
+  'aadtdaaaaaaaaaaa',
+  'aatTtaaaaaaaaaaa',
+  'aadtdaaaaaaaawaa',
+  'aaaaaaaaaaaaaapa',
+  'aaaaaaaaaaaaaaaa',
+]
+
+const MOOR_A: PixelFrame = [
+  'jjjjjjjjjjjjjjjj',
+  'jhlllllljhllllll',
+  'jlsssssdjllssssd',
+  'jssssssdjssssssd',
+  'jssssssdjssssssd',
+  'jjjjjmjjjjjmjjjj',
+  'lllljllllllljlll',
+  'lsssjlllssssjlll',
+  'sssdjsssssssdjss',
+  'sssdjsskssssdjss',
+  'jjjmjjjjjjjmjjjj',
+  'jhlllllljhllllll',
+  'jssssssdjllssssd',
+  'jssssssdjssssssd',
+  'jssksssdjssssssd',
+  'jsssssmdjsssssmd',
+]
+
+const MOOR_B: PixelFrame = [
+  'jjjjjjjjjjjjjjjj',
+  'jhlllllljhllllll',
+  'jllssssdjllssssd',
+  'jssssssdjssssssd',
+  'jsskssssdjsssssd',
+  'jjjjjmjjjjjmjjjj',
+  'lllljllllllljlll',
+  'lsssjlllrrrjllll',
+  'sssdjsssrRrjssss',
+  'sssdjsssrrrjssss',
+  'jjjmjjjjjjjmjjjj',
+  'jhlllllljhllllll',
+  'jssssssdjllssssd',
+  'jssssssdjssksssd',
+  'jssssssdjssssssd',
+  'jsssssmdjsssssmd',
 ]
 
 /* ------------------------------------------------------------------ */
@@ -648,6 +795,86 @@ const BIRD: PixelFrame = [
   '..........',
 ]
 
+const FEATHER_PALETTE: PixelPalette = {
+  q: '#f8f0d8', // cream quill
+  a: '#7a5428', // tawny dark
+  b: '#a87840', // tawny base
+  c: '#c89858', // tawny light
+  d: '#e8d8b0', // downy pale
+}
+
+const FEATHER: PixelFrame = [
+  '.........d......',
+  '.......dcqba....',
+  '.......dcqba....',
+  '.....dccqbba....',
+  '......ccqbba....',
+  '....dcccqbbb....',
+  '....cccqbbbad...',
+  '...dcccqbbb.....',
+  '....cccqbbba....',
+  '..dcccqbbb......',
+  '....ccqbba......',
+  '...dccqbb.......',
+  'd..ccqbba.......',
+  '...dcqb.........',
+  '...ddqda........',
+  '...q............',
+]
+
+const SPARK_PALETTE: PixelPalette = {
+  w: '#fff6c8', // spark core
+  y: '#ffd05a', // spark hot
+  o: '#f09030', // ember
+  r: '#c85a20', // ember dim
+  d: '#7a2a14', // trail dark
+}
+
+const SPARK: PixelFrame = [
+  '................',
+  '................',
+  '.........y......',
+  '........ywy.....',
+  '........ywwy....',
+  '.........yy.....',
+  '........o.......',
+  '.......o..y.....',
+  '......o.........',
+  '..o..o..........',
+  '....r...........',
+  '...r............',
+  '..d.............',
+  '................',
+  '................',
+  '................',
+]
+
+const SPLASH_PALETTE: PixelPalette = {
+  w: '#f4fbff', // foam light
+  c: '#cfeaf6', // foam body
+  b: '#9ac8e0', // foam shade
+  d: '#6a9ab8', // foam deep
+}
+
+const SPLASH: PixelFrame = [
+  '................',
+  '................',
+  '....w......w....',
+  '....w......w....',
+  '................',
+  '...c........c...',
+  '...c...ww...c...',
+  '..c...cwwc...c..',
+  '..c..c.ww.c..c..',
+  '..b.c..ww..c.b..',
+  '..bbccwwwwccbb..',
+  '...bbbbbbbbbb...',
+  '....dddddddd....',
+  '................',
+  '................',
+  '................',
+]
+
 export const regionSprites: {
   ground: Record<string, PixelSprite>
   particles: Record<string, PixelSprite>
@@ -667,6 +894,12 @@ export const regionSprites: {
     pavingB: { palette: PAVING_PALETTE, frames: [PAVING_B], frameMs: 1000 },
     redRockA: { palette: RED_ROCK_PALETTE, frames: [RED_ROCK_A], frameMs: 1000 },
     redRockB: { palette: RED_ROCK_PALETTE, frames: [RED_ROCK_B], frameMs: 1000 },
+    crystalA: { palette: CRYSTAL_PALETTE, frames: [CRYSTAL_A], frameMs: 1000 },
+    crystalB: { palette: CRYSTAL_PALETTE, frames: [CRYSTAL_B], frameMs: 1000 },
+    faeA: { palette: FAE_PALETTE, frames: [FAE_A], frameMs: 1000 },
+    faeB: { palette: FAE_PALETTE, frames: [FAE_B], frameMs: 1000 },
+    moorA: { palette: MOOR_PALETTE, frames: [MOOR_A], frameMs: 1000 },
+    moorB: { palette: MOOR_PALETTE, frames: [MOOR_B], frameMs: 1000 },
   },
   particles: {
     grain: { palette: GRAIN_PALETTE, frames: [GRAIN], frameMs: 1000 },
@@ -684,5 +917,8 @@ export const regionSprites: {
     coin: { palette: COIN_PALETTE, frames: [COIN], frameMs: 1000 },
     fish: { palette: FISH_PALETTE, frames: [FISH], frameMs: 1000 },
     bird: { palette: BIRD_PALETTE, frames: [BIRD], frameMs: 1000 },
+    feather: { palette: FEATHER_PALETTE, frames: [FEATHER], frameMs: 1000 },
+    spark: { palette: SPARK_PALETTE, frames: [SPARK], frameMs: 1000 },
+    splash: { palette: SPLASH_PALETTE, frames: [SPLASH], frameMs: 1000 },
   }
 }
