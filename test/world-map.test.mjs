@@ -190,7 +190,7 @@ test('the crossings roster: three strait arches, the wreck pier, and the norther
       if (ch === 'B') northB += 1
     }
   }
-  assert.equal(northA, 79, 'the northern arch tiles are unchanged')
+  assert.equal(northA, 62, 'the northern arch tiles are unchanged')
   assert.equal(northB, 16, 'the northern timber tiles are unchanged')
 })
 

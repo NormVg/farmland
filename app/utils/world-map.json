@@ -121,8 +121,8 @@
     "XXCrrCXXXXXXrrrrrrrrrrrr~rrrrrtttttCXXXXrrrrrrrtrrttt...............fffff....................tt............................~~.t......................f........t.......f.......................C.........pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXCrrCXXXXXXrrrrrrrrrrrr~rtrrttttttCXXXXrrrrrrr.rrt...................f.......................t.............................~.t.....f.......................tt.......f...............t........C.CC......pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXCrrrrrrrrrrrrrrrrrrrrr~ttttrtttttCXXXXrrrrrrr.............................................................................~..................................................................C.C-----.pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
-    "XXCrrrrrrrrrrrrrrrrttttt~tttttrttttCXXXXrrrrrrr.r..........................................................................tAAAAA..fAAAAA...AAAAA.....f....t.t........f.............ttt.......C.......-.pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
-    "XXXrrrrrrrrrrrrrrttttttt~tttttttrrtrrrrrrrrrrrrr.r..................................................................t.t.........~~~~~...~~~~~t..~............................t.................C.C....-.pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
+    "XXCrrrrrrrrrrrrrrrrttttt~tttttrttttCXXXXrrrrrrr.r..........................................................................t~~~~~..f~~~~~...~~~~~.....f....t.t........f.............ttt.......C.......-.pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
+    "XXXrrrrrrrrrrrrrrttttttt~tttttttrrtrrrrrrrrrrrrr.r..................................................................t.t.........~~A~~...~~A~~t..~............................t.................C.C....-.pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXXrrrrrrrrrrrrrtttttttt~ttttttttrrrrrrrrrrrrrrr....................................................................tt......................t...B............................t................C.CC....-.pppppppppppppppppppppppp-ppppppppppppppppppppppppCCCCXXX",
     "XXXrrrrrrrrrrrrrrttttttt~tttttttrrrrrrrrrrrrrrrrr..................................................................t............................~...............................................CC....-----...-----...-----...gggggggg...................CCCCXXX",
     "XXXrrrrrjrrfrrrjrrjttttt~ttttjrrrrrjrrrrrrrrrrrjrrj...j..j.j.t.t..jj...tjjj..j......jt...jfj...j................t............................t..~............................st...........s....ssC..s.....-----s..-----..s----gsggsggs....s.s.s..........sCsCXXX",
@@ -143,7 +143,7 @@
     "XXjjtjjtjjjjttjjjjjjjjjjjjjjjjjjjjjjjjjjjfjjjjjjjjjjjjjjttttjjjjjjjjjjjjjjjttttt~jtjjjjjjjjjjjj...............fff..f............-..............s~sttt.tt........s.ssgggggggggsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXjjtjtjtjjjtjjjjjjjjjjjjjjjjjjjjjjtjjjjjjjjjjjjjjjjjjjtjttjttjjjjjjjjjjjjjjjjjt~jtjjjjjjjjjjj.jj..............ff.f.............-..............s~s.t.t..t.....ssssssgggggggggsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XCCjjjtjjjjjjjjjjjjjjjjjjjjjjjjjjttjtjjjjjjjjjjjjjjjjjjjtttttjjjjjjjjjjjjjjjjjjj~jjjjjjjjjjjjjj...............f.fffff...........-..............s~sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
-    "XXCCjjjjjjjjjjjjjjjjjjjjjjjjjjjjjtjjjjjjjjjjjjjjjjjjjjjjttttjjjjjjjjjjjjjjjjjjjj~jjjjjjjjjjjjjj....t..ttt.....ffff.f........--------------------~~~~~~~~~~~~~~~~AAAAA~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ssssssssssssssssssssssssssssssssssssssssssssssssss",
+    "XXCCjjjjjjjjjjjjjjjjjjjjjjjjjjjjjtjjjjjjjjjjjjjjjjjjjjjjttttjjjjjjjjjjjjjjjjjjjj~jjjjjjjjjjjjjj....t..ttt.....ffff.f........--------------------~~~~~~~~~~~~~~~~~~A~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXjjjjtjjjjjjjjjjjjjjjjjjjjjjjjjttjttjjjjjjjjjjjjjjjjjjjjttjjjjjjjjjjjjjjjjjjjjj~jjjjjjjjjjjjjjj....t..tt...................-..................s~sssssssssssssssssssssssssssssssssssssssssssssss~~~~~~~~~~~~~~ssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjtjjtjjjjjjjjjjjjjjjjjjjtjjjjjjjmmjjjjjjjjjjjjj~jjjjjjjjjjjjjj...tt.tt.t...................-..................s~s.tttttt.......s.ssssssssssssssssssssssssssssss~~~~~~~~~~~~~~ssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXjjjjtjtjjjjjjjjjjjtjjjjjjjjjjjjtjtttjjjjjjjjjtjjjjjjjttjttjjjjmmmmmjjjjjjjjjjj~jjjmmjjjjjjjjjj..tt.tttt...................-..................s~s..............ssssssssssssssssssssssssssssssss~~~~~~~~~~~~~~ssssssssssssssssssssssssssssssssssssssssssssssssss",
@@ -5855,7 +5855,7 @@
     {
       "type": "rock",
       "x": 130,
-      "y": 116,
+      "y": 118,
       "width": 1,
       "height": 1,
       "message": "A grey boulder furred with moss."
