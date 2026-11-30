@@ -919,6 +919,26 @@ const BAT_5: PixelFrame = [
   '........................',
 ]
 
+/**
+ * Split the dragon's single blocky lower body into two legs with a gap.
+ * Every frame shares the same leg block (x 43-60, rows 43-60), so the gap is
+ * carved below the belly: one pixel at the crotch, widening to three at the
+ * feet, with both inner edges outlined so the legs read as separate columns.
+ */
+function splitDragonLegs(frame: PixelFrame): PixelFrame {
+  const rows = frame.map((row) => row.split(''))
+  const put = (x: number, y: number, ch: string): void => {
+    if (rows[y]?.[x] !== undefined) rows[y][x] = ch
+  }
+  for (let y = 47; y <= 60; y++) {
+    const half = y < 49 ? 0 : 1
+    for (let x = 53 - half; x <= 53 + half; x++) put(x, y, '.')
+    put(52 - half, y, 'o')
+    put(54 + half, y, 'o')
+  }
+  return rows.map((row) => row.join(''))
+}
+
 export const magicCreatureSprites: {
   witch: PixelSprite
   dragon: PixelSprite
@@ -932,7 +952,7 @@ export const magicCreatureSprites: {
   },
   dragon: {
     palette: DRAGON_PALETTE,
-    frames: [DRAGON_0, DRAGON_1, DRAGON_2, DRAGON_3, DRAGON_4, DRAGON_5],
+    frames: [DRAGON_0, DRAGON_1, DRAGON_2, DRAGON_3, DRAGON_4, DRAGON_5].map(splitDragonLegs),
     frameMs: 200,
   },
   crocodile: {

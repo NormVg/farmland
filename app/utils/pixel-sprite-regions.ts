@@ -875,31 +875,49 @@ const SPLASH: PixelFrame = [
   '................',
 ]
 
+/**
+ * Region floors were authored on a 16px grid, but the world's native tile is
+ * 32px (the grass sprite sets the scale). Drawn at natural size they left a
+ * 16px ring of base green around every tile. Upscale 2x so each floor fills
+ * its cell and tiles seamlessly, exactly as the coarse terrain art intends.
+ */
+function upscaleFloor(frame: PixelFrame): PixelFrame {
+  const out: string[] = []
+  for (const row of frame) {
+    const doubled = row
+      .split('')
+      .map((ch) => ch + ch)
+      .join('')
+    out.push(doubled, doubled)
+  }
+  return out
+}
+
 export const regionSprites: {
   ground: Record<string, PixelSprite>
   particles: Record<string, PixelSprite>
 } = {
   ground: {
-    ashA: { palette: ASH_GROUND_PALETTE, frames: [ASH_A], frameMs: 1000 },
-    ashB: { palette: ASH_GROUND_PALETTE, frames: [ASH_B], frameMs: 1000 },
-    jungleA: { palette: JUNGLE_PALETTE, frames: [JUNGLE_A], frameMs: 1000 },
-    jungleB: { palette: JUNGLE_PALETTE, frames: [JUNGLE_B], frameMs: 1000 },
-    marshA: { palette: MARSH_PALETTE, frames: [MARSH_A], frameMs: 1000 },
-    marshB: { palette: MARSH_PALETTE, frames: [MARSH_B], frameMs: 1000 },
-    gravelA: { palette: GRAVEL_PALETTE, frames: [GRAVEL_A], frameMs: 1000 },
-    gravelB: { palette: GRAVEL_PALETTE, frames: [GRAVEL_B], frameMs: 1000 },
-    iceA: { palette: ICE_PALETTE, frames: [ICE_A], frameMs: 1000 },
-    iceB: { palette: ICE_PALETTE, frames: [ICE_B], frameMs: 1000 },
-    pavingA: { palette: PAVING_PALETTE, frames: [PAVING_A], frameMs: 1000 },
-    pavingB: { palette: PAVING_PALETTE, frames: [PAVING_B], frameMs: 1000 },
-    redRockA: { palette: RED_ROCK_PALETTE, frames: [RED_ROCK_A], frameMs: 1000 },
-    redRockB: { palette: RED_ROCK_PALETTE, frames: [RED_ROCK_B], frameMs: 1000 },
-    crystalA: { palette: CRYSTAL_PALETTE, frames: [CRYSTAL_A], frameMs: 1000 },
-    crystalB: { palette: CRYSTAL_PALETTE, frames: [CRYSTAL_B], frameMs: 1000 },
-    faeA: { palette: FAE_PALETTE, frames: [FAE_A], frameMs: 1000 },
-    faeB: { palette: FAE_PALETTE, frames: [FAE_B], frameMs: 1000 },
-    moorA: { palette: MOOR_PALETTE, frames: [MOOR_A], frameMs: 1000 },
-    moorB: { palette: MOOR_PALETTE, frames: [MOOR_B], frameMs: 1000 },
+    ashA: { palette: ASH_GROUND_PALETTE, frames: [upscaleFloor(ASH_A)], frameMs: 1000 },
+    ashB: { palette: ASH_GROUND_PALETTE, frames: [upscaleFloor(ASH_B)], frameMs: 1000 },
+    jungleA: { palette: JUNGLE_PALETTE, frames: [upscaleFloor(JUNGLE_A)], frameMs: 1000 },
+    jungleB: { palette: JUNGLE_PALETTE, frames: [upscaleFloor(JUNGLE_B)], frameMs: 1000 },
+    marshA: { palette: MARSH_PALETTE, frames: [upscaleFloor(MARSH_A)], frameMs: 1000 },
+    marshB: { palette: MARSH_PALETTE, frames: [upscaleFloor(MARSH_B)], frameMs: 1000 },
+    gravelA: { palette: GRAVEL_PALETTE, frames: [upscaleFloor(GRAVEL_A)], frameMs: 1000 },
+    gravelB: { palette: GRAVEL_PALETTE, frames: [upscaleFloor(GRAVEL_B)], frameMs: 1000 },
+    iceA: { palette: ICE_PALETTE, frames: [upscaleFloor(ICE_A)], frameMs: 1000 },
+    iceB: { palette: ICE_PALETTE, frames: [upscaleFloor(ICE_B)], frameMs: 1000 },
+    pavingA: { palette: PAVING_PALETTE, frames: [upscaleFloor(PAVING_A)], frameMs: 1000 },
+    pavingB: { palette: PAVING_PALETTE, frames: [upscaleFloor(PAVING_B)], frameMs: 1000 },
+    redRockA: { palette: RED_ROCK_PALETTE, frames: [upscaleFloor(RED_ROCK_A)], frameMs: 1000 },
+    redRockB: { palette: RED_ROCK_PALETTE, frames: [upscaleFloor(RED_ROCK_B)], frameMs: 1000 },
+    crystalA: { palette: CRYSTAL_PALETTE, frames: [upscaleFloor(CRYSTAL_A)], frameMs: 1000 },
+    crystalB: { palette: CRYSTAL_PALETTE, frames: [upscaleFloor(CRYSTAL_B)], frameMs: 1000 },
+    faeA: { palette: FAE_PALETTE, frames: [upscaleFloor(FAE_A)], frameMs: 1000 },
+    faeB: { palette: FAE_PALETTE, frames: [upscaleFloor(FAE_B)], frameMs: 1000 },
+    moorA: { palette: MOOR_PALETTE, frames: [upscaleFloor(MOOR_A)], frameMs: 1000 },
+    moorB: { palette: MOOR_PALETTE, frames: [upscaleFloor(MOOR_B)], frameMs: 1000 },
   },
   particles: {
     grain: { palette: GRAIN_PALETTE, frames: [GRAIN], frameMs: 1000 },
