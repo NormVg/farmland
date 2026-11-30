@@ -234,6 +234,69 @@ if (seenFluid.size !== fluidKeys.size) {
   fail(`the waterway is split: ${seenFluid.size} of ${fluidKeys.size} fluid tiles connect`)
 }
 
+// --- Bridge crossings ------------------------------------------------------
+// A bridge must connect walkable banks, and no solid prop may sit on its
+// approaches: a bridge you cannot step onto is a dead end, not a crossing.
+const bridgeChars = new Set(['A', 'B', 'D'])
+const bridgeRuns = []
+const bridgeSeen = new Set()
+for (let y = 0; y < HEIGHT; y++) {
+  for (let x = 0; x < WIDTH; x++) {
+    const ch = ground[y][x]
+    if (!bridgeChars.has(ch) || bridgeSeen.has(`${x},${y}`)) continue
+    let x2 = x
+    while (x2 + 1 < WIDTH && ground[y][x2 + 1] === ch) x2++
+    let y2 = y
+    while (y2 + 1 < HEIGHT && ground[y2 + 1][x] === ch) y2++
+    const w = x2 - x + 1
+    const h = y2 - y + 1
+    if (w >= h) {
+      for (let i = x; i <= x2; i++) bridgeSeen.add(`${i},${y}`)
+      bridgeRuns.push({ ch, x, y, w, h: 1 })
+    } else {
+      for (let i = y; i <= y2; i++) bridgeSeen.add(`${x},${i}`)
+      bridgeRuns.push({ ch, x, y, w: 1, h })
+    }
+  }
+}
+for (const run of bridgeRuns) {
+  const { x, y, w, h } = run
+  const walk = (tx, ty) =>
+    tx >= 0 && ty >= 0 && tx < WIDTH && ty < HEIGHT &&
+    WALKABLE.has(ground[ty][tx]) && !solidTiles.has(`${tx},${ty}`)
+  let north = false
+  let south = false
+  let west = false
+  let east = false
+  for (let i = 0; i < w; i++) {
+    if (walk(x + i, y - 1)) north = true
+    if (walk(x + i, y + h)) south = true
+  }
+  for (let i = 0; i < h; i++) {
+    if (walk(x - 1, y + i)) west = true
+    if (walk(x + w, y + i)) east = true
+  }
+  // A crossing needs at least two open sides: opposite sides for a straight
+  // span, adjacent sides for an L-shaped corner crossing.
+  const openSides = [north, south, west, east].filter(Boolean).length
+  if (openSides < 2) {
+    fail(`bridge ${run.ch} at (${x},${y}) does not connect walkable banks`)
+  }
+  const approaches = []
+  if (w === 1 && h === 1) {
+    approaches.push([x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1])
+  } else if (w >= h) {
+    for (let i = 0; i < h; i++) approaches.push([x - 1, y + i], [x + w, y + i])
+  } else {
+    for (let i = 0; i < w; i++) approaches.push([x + i, y - 1], [x + i, y + h])
+  }
+  for (const [ax, ay] of approaches) {
+    if (solidTiles.has(`${ax},${ay}`)) {
+      fail(`a solid prop blocks the bridge at (${x},${y}) from (${ax},${ay})`)
+    }
+  }
+}
+
 // --- Landmark reachability -------------------------------------------------
 const blocked = new Set()
 for (let y = 0; y < HEIGHT; y++) {

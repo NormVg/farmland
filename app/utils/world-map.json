@@ -124,7 +124,7 @@
     "XXCrrrrrrrrrrrrrrrrttttt~tttttrttttCXXXXrrrrrrr.r..........................................................................tAAAAA..fAAAAA...AAAAA.....f....t.t........f.............ttt.......C.......-.pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXXrrrrrrrrrrrrrrttttttt~tttttttrrtrrrrrrrrrrrrr.r..................................................................t.t.........~~~~~...~~~~~t..~............................t.................C.C....-.pppppppppppppppppppppppppppppppppppppppppppppppppCCCCXXX",
     "XXXrrrrrrrrrrrrrtttttttt~ttttttttrrrrrrrrrrrrrrr....................................................................tt......................t...B............................t................C.CC....-.pppppppppppppppppppppppp-ppppppppppppppppppppppppCCCCXXX",
-    "XXXrrrrrrrrrrrrrrttttttt~tttttttrrrrrrrrrrrrrrrrr..................................................................t............................B...............................................CC....-----...-----...-----...gggggggg...................CCCCXXX",
+    "XXXrrrrrrrrrrrrrrttttttt~tttttttrrrrrrrrrrrrrrrrr..................................................................t............................~...............................................CC....-----...-----...-----...gggggggg...................CCCCXXX",
     "XXXrrrrrjrrfrrrjrrjttttt~ttttjrrrrrjrrrrrrrrrrrjrrj...j..j.j.t.t..jj...tjjj..j......jt...jfj...j................t............................t..~............................st...........s....ssC..s.....-----s..-----..s----gsggsggs....s.s.s..........sCsCXXX",
     "XXXrrrrrjjjrfrjrrjjrrjjr~rjjjrjjjrrjjrjrjjrjrrrj.rjjjjj...jj.jj..j.jj...j.j...........jj..f..jjj...............ttt.............................s~............................sss..........s...ssCsssCssCCCssCCsssCsCsCssCCCs.s.ssssss.s.CCCsCCCsCCCssCssCCCsCXXX",
     "XXXXXrrjrrjjfrrrjjjjjrjr~rjrrjrjrrrrrrrrjjrjjjr..fjjj.jjj..jj...j.....j..jjj...j~......jjff..jjj.............t..tt..............-...............~..............................s.........s...ssCsssCCsssCCCsssCCssCCCsCCCssCss.s...sss..CsssCCCsCsssCCsssCsCCsss",
@@ -159,7 +159,7 @@
     "XXjjjjjjjjjjjtttjjjjffggggggggggggggggggggjjjjjjjjjjjjjjjjjjjjjjjjjttjjjjjjjjjjj~jjjjjjjjtjtjjjjjj......f..ff..........................s~~~~~~~~~~s...f.f.fff............sssssssgggggggggsssssssssssss-sssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXCCjjjjjjtjtjtjtfjjjfggggggggggggggggggggjjjjjjjjjjjjfffjjjjjjjjjjtttjjjjjjjjjj~jjjjjjjtjtjjjj.jj........ff.ff........................s~~~~~~~~~~s..fff.f......-----------------------------------------------------------------------sssssssssssssssssssssssss",
     "XXCjjjjjjjjtjtttfffjjjggggggggggggggggggggjjjjjjjjjtttffffjjjjjjjttjjjjjjjjjjjjj~jjjjjjjjtttjj.jj.......ff..ff.........................s~~~~~~~~~~s......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
-    "XXjjjjjjjjjjjjtjjfffjjggggggggggggggggggggjjjtjjjjjtttftfjjjjjjtjjjtjjjjjjjjmmmj~jjjjjjjtjjjjjjj.j......f.f.f.......ffff.ff............s~~~~AAAAAAs......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+    "XXjjjjjjjjjjjjtjjfffjjggggggggggggggggggggjjjtjjjjjtttftfjjjjjjtjjjtjjjjjjjjmmmj~jjjjjjjtjjjjjjj.j......f.f.f.......ffff.ff............sAAAAsssssss......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XCjjjjjjjjjjjjffjjfjjjggggggggggggggggggggjjttttjjjttjtfttjjjjjtjjtjjjjjjjmmmmmm~jjjjjjjjtjjjjj.j..........ff.......f.ff.f.............s~~~~~~~~~~s......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXjjjjjjjjjjjjfjjfjjjjggggggggggggggggggg----tttjjjjtttttjjjjjttttjttjjjjmttmmmm~jjjjjjjjjjjjj..j.........f.f........f..fff............sssssssss~ss......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
     "XXCjjjjjjjjjjjjjjjjjjjggggggggggggggggggggtt----jjjjtttjtjjjjjjtttjtjjjjjmttmmmm~mjjjjjjjjjjjjj.jj...................f..f......................s~s.......................sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
@@ -172,14 +172,14 @@
     "XCjjtttjjjmmmmmmmjjjjjjjjjjjjjjffjjjjjjjjjjtjjjjjjttt----gggggjjjjjjjjjttjjtjtjj~jjjjjjtjjjjjjj.j.......................................ssssss~~~~~~ssssss......XXXXXXXXaaaaaaaaggggggggaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaarrrrrrrraaaaXXXXXXXX",
     "XXtjjtjjjjjjmmmjjjjjjjjjjjjjjjjftjjjjjjjjjjjtjjjjtttttgg---ggggjjjjjjjjjtjttjjj~~jtjtttttmjjjjjj.......................................sssss~~~~~~~~~~sssss.....XXXXXXXXaaaaaaaaggggggggaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaarrrrrrrraaaaXXXXXXXX",
     "XXtCjjjjjjjjjjjjjjjjjjjjjjjjjjjjtjjjjjjjjjttttjjmfmtttgggggggggjjjjjjjjjtttttjj~~tjjtjttmtmmjjjjj.....................................ssss~~~~~~~~~~~~~~ssss.-..XXXXXXXXaaaaaaaaggggggggaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaarrrrrrrraaaaXXXXXXXX",
-    "XXCjjjjjjjjjjjjjjjjjjjjjjmmmjjjjtjjjjjjjttjjtjtmfffmtmgggggggggjjjjjjjjmtjjtjjj~Bjjjjmmtjmmmjjj..j....................................sss~~~~~~~~~~~~~~~~sss.-..XXXXXXXXaaaaaaaaggggggggaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaarrrrrrrraaaaXXXXXXXX",
+    "XXCjjjjjjjjjjjjjjjjjjjjjjmmmjjjjtjjjjjjjttjjtjtmfffmtmgggggggggjjjjjjjjmtjjtjjjBBjjjjmmtjmmmjjj..j....................................sss~~~~~~~~~~~~~~~~sss.-..XXXXXXXXaaaaaaaaggggggggaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaarrrrrrrraaaaXXXXXXXX",
     "XXCjjjjjjjjjjjjjjjjjjjjmmmtmmmjjjjjjjjjjjttttffjmfmmtjgggggggggjjjjjmmmmmjmjjjjj~jjjjttmtmmmmj..jj...................................sss~~~~~~~~~~~~~~~~~~sss-a.a.aaaaaaaaaaaaaaggggggggaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrraaaaaaaarrrrrrrraaaaXXXXXXXX",
     "XXjjjjjjjjjjjjjjjjjjjjjmmtttmjmjjjjjjjjjjttttjfffmmmjjgggggggggjjjjmmjmmmmmmjjjj~jjjjmtmmjmmjjj.j....................................sss~~~~~~~~~~~~~~~~~~sss-aa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrraaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "XXjjjjjjjjjjjjjjjjjjjjmmjmmmjmmjjjjjjjjjjjjtjjjjjjjjjjgggggggggjjjmmmmmmmmmmmjjj~jjjjmjmjmjmjjjjj....................................ss~~~~~~~~~~~~~~~~~~~~ss-.a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrrggggggggaaaaaaaaaaaaaaaaaaaa",
     "XXjjfjjjjjjjjjjjjjjjjmjmmmmmmmmmjjjjjjjjjjjtjjjjjjjjjjgggggggggjjjmmjmmjmmjmmjjj~jjjjjjjmmjjjjj..j..................................sss~~~~~~~~~~~~~~~~~~~~ss-.a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrrggggggggaaaaaaaaaaaaaaaaaaaa",
     "XXCfffjjjjjjjjjjttjjjjmmmmmmmmmjjjjjjjjjjjjjtjjjjjjtjjjgggggggtjjmmmmmmmmmmmmmjj~jjjjjjjjjjjjj......................................sss~~~~~~~~~~~~~~~~~~~~ss-.a..aaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrrggggggggaaaaaaaaaaaaaaaaaaaa",
     "XCCCfjjjjjjjjjjjjtjjjjmjmmmmmjmjjjjjjjjjjjjtmjjjjjtttjjjjtjtttjtjjjmmmmmjmmmmjjj~jjjjjjjjjtjjjj.....................................ss~~~~~~~~~~~~~~~~~~~~~~s-....aaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaarrrrrrrraaaaaaaaaaaarrrrrrrrggggggggaaaaaaaaaaaaaaaaaaaa",
-    "XXjjjjjjjjjjjjjjjjjjjjjmmjmmjjjjjjjjjjjjjmjjmjmmjjjjtjjjjjjtttjjjjmmjjmmmjjmmjjj~jjjjjjjjjjtjjjj....................................ss~~~~~~AAAAAAAAA~~~~~~~s-...aaaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaXXXXXXXXaaaaaa",
+    "XXjjjjjjjjjjjjjjjjjjjjjmmjmmjjjjjjjjjjjjjmjjmjmmjjjjtjjjjjjtttjjjjmmjjmmmjjmmjjj~jjjjjjjjjjtjjjj....................................ssAAAAAAAAAAAAAAAAAAAAAAs-...aaaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaXXXXXXXXaaaaaa",
     "XXjjjjjjjjjjjjjjjjjjjjjjjmmmjjjjjjjjjjjjmjmjmmmjmjjtjjjjjjjtjtjjjjjjjjjmmmjmjjjj~jjjjjjjjjjjjjj.....................................ss~~~~~~~~~~~~~~~~~~~~~~s-a.aaaaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaXXXXXXXXaaaaaa",
     "XXjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjmjmjmtmmmmjjjjjjjjjjjtjjjjjjjmmmmmjjjjjjj~jjjjjjjjjjjjjj.jj..................................ss~~~~~~~~~~~~~~~~~~~~~~s-.aa.aaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggaaaaaaXXXXXXXXaaaaaa",
     "XXCjjjjjjjjjjjjjjjjfjjjjjjjjjjjjjmjjjjjmmmtmtmtmjmjjjjjjjjjjjjjjjjjjjjjmjjjjjjjjBjjjjjjjjjjjjjjjjj..................................sss~~~~~~~~~~~~~~~~~~~~ss-.aaaaaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaXXXXXXXXaaaaaa",
@@ -187,7 +187,7 @@
     "XXjjtjjjjjjjjjjttttfjjjjjjjjjjjmmmmjmmjtttmmmtttmmjjjjjjjjjmjmjjjjjjjjjjjjjjjjjj~jjjjjjjjjjjjjjj.j...................................sss~~~~~~~~~~~~~~~~~~sss-a..aaaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaavaaaaaaaaaXXXXXXXXaaaaaa",
     "XXjCjjjjjjjjjttttjtjjjjjjjjjjjmmmmmmmmmmmmttttmjmmjjjjjjjjmmmmmmjjjtjtjjjtjjjjjj~jjjjjjjjjjjjj.j.j...................................sss~~~~~~~~~~~~~~~~~~sss-.a.aaaaaaarrrrrrrraaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaavaaaaaaaaaXXXXXXXXaaaaaa",
     "XXjjjjjjjjjjjjtjtjjjjjjjjjjjjjjmmmmmmmjttttjmmtmjjjjtjtjmjmjmmjmmjjjjjjjjtjjjjjj~jjjjtjjjfjjjjjj......................................sss~~~~~~~~~~~~~~~~sss.-aaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaavaaaaaaaaaaaaaaaaaaaaaaa",
-    "XCCjjjjjjjjjjjttttjjjjjjjjjjjjjmmmjmmmjjjmmmjmmjjjjttjjjmmmmmmjmmjjjjjjjjjjjjjjj~~jtttjtjjfjjjjj......................................sss~~~AAAAAAAAA~~~~sss.-.a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaavaaaaaaaaaaaaaaaaaaaaaaa",
+    "XCCjjjjjjjjjjjttttjjjjjjjjjjjjjmmmjmmmjjjmmmjmmjjjjttjjjmmmmmmjmmjjjjjjjjjjjjjjj~~jtttjtjjfjjjjj......................................sssAAAAAAAAAAAAAAAAsss.-.a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaavaaaaaaaaaaaaaaaaaaaaaaa",
     "XXCjjjjjjjjjjjjjtjjjjjjjjjjjjjjjjmmmfjjjjjtjmjjjjjjjjjtmmmmjmmmmmmjjjjjjjjjjjjjj~~jttttfjffjjj.j.......................................sss~~~~~~~~~~~~~~sss..-a.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaavaaaaaaaaaaaaaaaaaaaaaaa",
     "XXjjjjjjjjjjjjjjjjjjjjjjjjjjjjtjjjjfffjjjttjttjjjjjjjtjjmmmmmmmmjjjjjjjjjjfjjjjj~~tjjtttfjfjjjjj.j.....................................sss~~~~~~~~~~~~~~sss..-aa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa------------------aaaaaaaavvvvaaaaaaaaaaaavaaaaaaaaaaaaaaaaaaaaaaa",
     "XXjjjjjjjjjjjjjjjjjjjjjjjjjjtjttjjjjjjjjtjttttjjjjjjjjjjmmmmmmmmmjjjjjfjjfffjjjj~jjtjtjtjfjjjjj.jj......................................sss~~~~~~~~~~~~sss...-..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaavvvvaaaaaaaaaaaavaaaaaaaaaaaaaaaaaaaaaaa",
@@ -213,8 +213,8 @@
     "XXXX................................f.g.--.f.f.f..rs~~~~~~~~~~~~~ss.............r.............XXttstsssttttt..................pppp-----hhhekhh.....................~~~..ssasssaggagrrrrrggggrrrrrr-rrrrrrrrrraaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaarXXX~~~~~~~~~~~~",
     "XXtttttrtmtmt......................f....--f.......rs~~~~~~~~~~~~~ss...g.-.......r....r...ttmtt....ttmsttfttt.......CCCCCppppppp....ffh--hhhhfhm..................~~~.....ssgasssXXXXrrrrgggrrrrrrr-rrrrrrrrraaaaaaaaaa-aaaaaaaaaaaaaaaggaaaaaaaaarXX~~~~~~~~~~~~",
     "XXtttttmtt.rr....................f....fr--r.......rs~~~~~~~~~~~~~ss..g..-................ttmmm...ttmmmtttttt......fCCCCCp.f...pf..f.hgh-hhhhghk................~~~.......ssssgasXXXXgrrrgggrrrrrrr-rrrrrrrrraaaaaaaaaa-aaaaaaaaaaaaaagrrgaaaaaaaaaXX~~~~~~~~~~~~",
-    "XX.mttttmtmtm.................f.f...ff.f--........ss~~~~~~~~~~~~~BBB..g.-.r...........----------ttmmmmmtttttt.........f......pf.....mhh-hhhhhhgh.............~~~..........gakarrXXXXrrrggggrrrrrrr-rrrrrrvraaavvaaaaaa-aaaaaaaaaaaaaarrrggaaaaaaaaXX~~~~~~~~~~~~",
-    "XXt.ttttt.ttt...............r.....r...f.--f.......ss~~~~~~~~~~~~~BBB.g..-................t.mrm..tttmmmtttttt..........ffg...pmf.....hhg-hhhhhhfk...........~~~............kkarrkXXXXrrgggggrrrggrr-rrrrrvrraaaaavaaaaa-aaaaaaaaaaaaagrrrrgaaaaaaaaXX~~~~~~~~~~~~",
+    "XX.mttttmtmtm.................f.f...ff.f--........ssBBBBBBBBBBBBBsss..g.-.r...........----------ttmmmmmtttttt.........f......pf.....mhh-hhhhhhgh.............~~~..........gakarrXXXXrrrggggrrrrrrr-rrrrrrvraaavvaaaaaa-aaaaaaaaaaaaaarrrggaaaaaaaaXX~~~~~~~~~~~~",
+    "XXt.ttttt.ttt...............r.....r...f.--f.......ssBBBBBBBBBBBBBsss.g..-................t.mrm..tttmmmtttttt..........ffg...pmf.....hhg-hhhhhhfk...........~~~............kkarrkXXXXrrgggggrrrggrr-rrrrrvrraaaaavaaaaa-aaaaaaaaaaaaagrrrrgaaaaaaaaXX~~~~~~~~~~~~",
     "XXrttmmtrttrm...............ff......rrrf--ff.rf...rs~~~~~~~~~~~~~gs.g...-................mttt...tttttttttttt.........mmgg..pmmmegg..ghh-hhhhhghh.........~~~..........k..kgaaraaXXXXgggggrrrrggggr-rrrrrvraava-avaaaaa-aaaaaaaaaaaaagrrrrrgaaaaaarXX~~~~~~~~~~~~",
     "XXtttmttm.ttm................r.....f.r.f--.f..fr..sm~~~~~~~~~~~~~ss.....-................rttttt.t.tt..mttttt..........ee.mp.gmeeemf~~~h-hhhhfhh........~~~.........k..kk.kkarrggXXXXraggrrrrrggggg-rgrrvrraava---------aaaaaaaaaaaaagrrrrrggaaaaarXX~~~~~~~~~~~~",
     "XXmtmtttrmmm....................f..ff...--.f...fr.ss~~~~~~~~~~~~~ss.....-................ttmttt..tttt.mmfft........ff...fpggg..em~~~h~h-hhhhhmh......~~~........k..kk.kkkkrrakarXXXXgaagrrrrrggggg-gagrvrravaaa-aaaaaaaaaaaaaaaaaaaagrrrrrggaaaaarXX~~~~~~~~~~~~",
@@ -11761,14 +11761,6 @@
     },
     {
       "type": "hauntedTree",
-      "x": 36,
-      "y": 125,
-      "width": 1,
-      "height": 1,
-      "message": "The leaves are the color of wet ash and never seem to move."
-    },
-    {
-      "type": "hauntedTree",
       "x": 58,
       "y": 151,
       "width": 1,
@@ -12110,14 +12102,6 @@
       "width": 1,
       "height": 1,
       "message": "The leaves whisper in a voice that is almost a word."
-    },
-    {
-      "type": "hauntedTree",
-      "x": 36,
-      "y": 127,
-      "width": 1,
-      "height": 1,
-      "message": "A noose of vines hangs slack from the branch."
     },
     {
       "type": "hauntedTree",
@@ -12574,14 +12558,6 @@
       "width": 1,
       "height": 1,
       "message": "Something has clawed the bark at eye height."
-    },
-    {
-      "type": "hangingVines",
-      "x": 54,
-      "y": 126,
-      "width": 1,
-      "height": 1,
-      "message": "The vines hang in long, patient curtains."
     },
     {
       "type": "hangingVines",
@@ -13247,7 +13223,7 @@
     {
       "type": "koi",
       "x": 139,
-      "y": 152,
+      "y": 153,
       "width": 1,
       "height": 1,
       "message": "A koi flashes orange beneath the lilies."
@@ -14469,7 +14445,7 @@
     {
       "type": "palm",
       "x": 156,
-      "y": 172,
+      "y": 170,
       "width": 1,
       "height": 1,
       "message": "A palm leans over the lagoon."
@@ -15747,7 +15723,7 @@
     {
       "type": "stonePost",
       "x": 51,
-      "y": 206
+      "y": 204
     },
     {
       "type": "stonePost",
@@ -15777,7 +15753,7 @@
     {
       "type": "gull",
       "x": 59,
-      "y": 207
+      "y": 204
     },
     {
       "type": "gull",
@@ -15787,7 +15763,7 @@
     {
       "type": "gull",
       "x": 54,
-      "y": 206
+      "y": 203
     },
     {
       "type": "gull",
@@ -15817,16 +15793,6 @@
       "type": "stonePost",
       "x": 65,
       "y": 204
-    },
-    {
-      "type": "stonePost",
-      "x": 65,
-      "y": 208
-    },
-    {
-      "type": "crate",
-      "x": 65,
-      "y": 205
     },
     {
       "type": "bench",

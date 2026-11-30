@@ -122,7 +122,7 @@ test('lake, rivers, delta, and sea form one connected waterway', () => {
       if (fluidChars.has(world.ground[y][x])) fluidTiles.push({ x, y })
     }
   }
-  assert.equal(fluidTiles.length, 7804, 'the waterway should carry 7804 fluid tiles')
+  assert.equal(fluidTiles.length, 7792, 'the waterway should carry 7792 fluid tiles')
 
   const fluidKeys = new Set(fluidTiles.map(({ x, y }) => `${x},${y}`))
   const queue = [fluidTiles[0]]
@@ -190,7 +190,7 @@ test('the crossings roster: three strait arches, the wreck pier, and the norther
       if (ch === 'B') northB += 1
     }
   }
-  assert.equal(northA, 61, 'the northern arch tiles are unchanged')
+  assert.equal(northA, 79, 'the northern arch tiles are unchanged')
   assert.equal(northB, 16, 'the northern timber tiles are unchanged')
 })
 
@@ -421,6 +421,83 @@ test('object footprints stay in bounds, avoid water, cliffs, lava, crossings, an
       assert.notEqual(ground, 'B', `${object.type} footprint cannot stand on the bridge`)
       assert.notEqual(ground, 'D', `${object.type} footprint cannot stand on the dam`)
       assert.notEqual(ground, 'A', `${object.type} footprint cannot stand on the arch bridge`)
+    }
+  }
+})
+
+test('every ground character in the map is classified, and the game walkability covers them', () => {
+  const seen = new Set()
+  for (const row of world.ground) for (const ch of row) seen.add(ch)
+  for (const ch of seen) {
+    assert.equal(allowedGround.has(ch), true, `ground "${ch}" is neither walkable nor blocked`)
+  }
+  // The southern floors are open ground, not walls: the game's walkability
+  // set must agree with the map's classification.
+  const source = readFileSync(new URL('../app/utils/world-map.ts', import.meta.url), 'utf8')
+  const match = source.match(/const walkableGroundChars = new Set\(\[([\s\S]*?)\]\)/)
+  assert.ok(match, 'walkableGroundChars set not found in world-map.ts')
+  const gameWalkable = new Set(match[1].match(/'[^']'/g).map((token) => token[1]))
+  for (const ch of seen) {
+    if (blockedGround.has(ch)) continue
+    assert.equal(gameWalkable.has(ch), true, `game walkability is missing ground "${ch}"`)
+  }
+})
+
+test('every bridge connects walkable banks and keeps its approaches clear', () => {
+  const bridgeChars = new Set(['A', 'B', 'D'])
+  const solid = new Set()
+  for (const object of world.objects) {
+    if (!solidTypes.has(object.type)) continue
+    for (const tile of footprintOf(object)) solid.add(`${tile.x},${tile.y}`)
+  }
+  const walk = (x, y) => {
+    if (x < 0 || y < 0 || x >= world.width || y >= world.height) return false
+    return walkableGround.has(world.ground[y][x]) && !solid.has(`${x},${y}`)
+  }
+  const seen = new Set()
+  const runs = []
+  for (let y = 0; y < world.height; y++) {
+    for (let x = 0; x < world.width; x++) {
+      const ch = world.ground[y][x]
+      if (!bridgeChars.has(ch) || seen.has(`${x},${y}`)) continue
+      let x2 = x
+      while (x2 + 1 < world.width && world.ground[y][x2 + 1] === ch) x2++
+      let y2 = y
+      while (y2 + 1 < world.height && world.ground[y2 + 1][x] === ch) y2++
+      const w = x2 - x + 1
+      const h = y2 - y + 1
+      if (w >= h) {
+        for (let i = x; i <= x2; i++) seen.add(`${i},${y}`)
+        runs.push({ ch, x, y, w, h: 1 })
+      } else {
+        for (let i = y; i <= y2; i++) seen.add(`${x},${i}`)
+        runs.push({ ch, x, y, w: 1, h })
+      }
+    }
+  }
+  assert.ok(runs.length >= 20, 'the world keeps its bridge network')
+  for (const run of runs) {
+    const { x, y, w, h } = run
+    let north = false
+    let south = false
+    let west = false
+    let east = false
+    for (let i = 0; i < w; i++) {
+      if (walk(x + i, y - 1)) north = true
+      if (walk(x + i, y + h)) south = true
+    }
+    for (let i = 0; i < h; i++) {
+      if (walk(x - 1, y + i)) west = true
+      if (walk(x + w, y + i)) east = true
+    }
+    const open = [north, south, west, east].filter(Boolean).length
+    assert.ok(open >= 2, `bridge ${run.ch} at (${x},${y}) does not connect walkable banks`)
+    const approaches = []
+    if (w === 1 && h === 1) approaches.push([x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1])
+    else if (w >= h) for (let i = 0; i < h; i++) approaches.push([x - 1, y + i], [x + w, y + i])
+    else for (let i = 0; i < w; i++) approaches.push([x + i, y - 1], [x + i, y + h])
+    for (const [ax, ay] of approaches) {
+      assert.equal(solid.has(`${ax},${ay}`), false, `a solid prop blocks the bridge at (${x},${y}) from (${ax},${ay})`)
     }
   }
 })

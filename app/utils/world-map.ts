@@ -149,10 +149,12 @@ export const solidObjectTypes: Set<string> = new Set([
   'weaponRack'
 ])
 
-/** Walkable ground: ridge cover ('C') is traversable; 'X' is the blocked cliff. */
+/** Walkable ground: ridge cover ('C') is traversable; 'X' is the blocked cliff.
+ *  The southern floors (crystal 'k', fae 'e', moor 'h') are walkable too —
+ *  they are open ground, not walls, and the assembler treats them as such. */
 const walkableGroundChars = new Set([
   '.', '-', 's', 'f', 't', 'd', 'c', 'w', 'n', 'C', 'B', 'D', 'A',
-  'a', 'j', 'm', 'g', 'i', 'p', 'r'
+  'a', 'j', 'm', 'g', 'i', 'p', 'r', 'k', 'e', 'h'
 ])
 
 /** True when the ground character can be walked on. Water and cliffs are not walkable. */
