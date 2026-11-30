@@ -191,19 +191,17 @@ function denRockAt(x: number, y: number, edgeLit: boolean): string {
   return DEN_ROCK_RAMP[idx] ?? 's'
 }
 
-/** Sharp rock spikes along the crest, joined by steep shoulders. */
+/** A rolling plateau rim: gentle crests only, so the flat top reads as one broad surface. */
 const DEN_PEAKS: ReadonlyArray<readonly [number, number]> = [
-  [40, 12],
-  [52, 4],
-  [64, 16],
-  [76, 6],
-  [88, 18],
-  [100, 2],
-  [112, 14],
-  [124, 6],
-  [136, 20],
-  [148, 10],
-  [160, 22]
+  [40, 10],
+  [56, 7],
+  [72, 11],
+  [88, 6],
+  [104, 9],
+  [120, 7],
+  [136, 11],
+  [152, 8],
+  [166, 12]
 ]
 
 function denCrest(x: number): number {
@@ -365,252 +363,243 @@ function drawDenBone(grid: string[][], x0: number, y0: number, x1: number, y1: n
   }
 }
 
-/** 192x128 red-rock den with a black arch, trophy skull, bones, and fire. */
+/** 192x128 red-rock den: a flat-topped crag built from hard tonal planes. */
 function composeDragonDen(): PixelFrame {
   const W = 192
   const H = 128
   const grid = emptyBuildingGrid(W, H)
 
-  // ---- Cliff mass with a jagged crest.
+  // The depth stack, top to bottom: A/S plateau -> S lip -> s/d face -> K shadow.
+  // Every plane is a SOLID tone with hard edges. No gradients anywhere: at
+  // this scale a blended ramp collapses into one muddy brown, while a hard
+  // tonal step reads instantly as two surfaces turning away from each other.
+  // The rock ladder is A c06a42 -> S 9c4e32 -> s 7a3a28 -> d 57281f -> D 3a1c18
+  // -> K 0b080e, and each plane picks rungs two or more steps apart.
+  const lipAt = (x: number): number => 30 + (cellNoise(x, 9, 21) === 0 ? 2 : 0)
+
+  // ---- 1. Silhouette: the crag's outline.
   for (let x = 0; x < W; x++) {
     const top = denCrest(x)
-    for (let y = top; y < H; y++) {
-      buildingSet(grid, x, y, denRockAt(x, y, y < top + 2))
-    }
+    for (let y = top; y < H; y++) buildingSet(grid, x, y, 's')
   }
 
-  // ---- Large rock masses break the courses into natural cliff faces.
-  const masses: ReadonlyArray<readonly [number, number, number, number, number]> = [
-    [6, 60, 12, 16, 37],
-    [6, 104, 12, 18, 39],
-    [14, 74, 16, 14, 3],
-    [30, 100, 22, 16, 5],
-    [58, 76, 22, 16, 7],
-    [88, 60, 24, 16, 9],
-    [120, 44, 20, 13, 11],
-    [146, 66, 22, 15, 13],
-    [172, 94, 20, 15, 15],
-    [186, 60, 12, 16, 41],
-    [186, 108, 12, 18, 43],
-    [40, 46, 16, 11, 17],
-    [76, 36, 18, 12, 19],
-    [112, 28, 16, 10, 21],
-    [150, 40, 15, 10, 23],
-    [20, 122, 18, 10, 25],
-    [48, 118, 16, 9, 27],
-    [80, 112, 18, 10, 29],
-    [112, 116, 16, 9, 31],
-    [146, 118, 16, 9, 33],
-    [176, 124, 14, 8, 35]
-  ]
-  for (const [bx, by, brx, bry, seed] of masses) drawDenMass(grid, bx, by, brx, bry, seed)
-
-  // ---- Smaller boulders and ledges.
-  const boulders: ReadonlyArray<readonly [number, number, number, number]> = [
-    [34, 70, 10, 7],
-    [52, 44, 11, 7],
-    [72, 34, 9, 6],
-    [96, 22, 8, 5],
-    [120, 34, 10, 6],
-    [140, 48, 11, 8],
-    [158, 72, 10, 7],
-    [30, 112, 9, 6],
-    [162, 114, 9, 6]
-  ]
-  for (const [bx, by, brx, bry] of boulders) drawDenBoulder(grid, bx, by, brx, bry)
-
-  // ---- 2.5D plateau: fill the valleys between the peaks with a lit top
-  // surface, so the crest reads as a rocky shelf instead of a flat cutout.
-  const plateauTop = 24
-  const plateauLip = 34
+  // ---- 2. TOP SURFACE: the plateau you look down onto.
+  // Two hard zones: the sunlit left half in 'A', the right half one step
+  // down in 'S' where the plane turns away. A darker far-edge band under
+  // the crest rim sells the surface curving off into the distance.
   for (let x = 0; x < W; x++) {
     const crest = denCrest(x)
-    const top = Math.min(crest, plateauTop)
-    for (let y = top; y < plateauLip; y++) {
-      const t = (y - plateauTop) / Math.max(1, plateauLip - plateauTop)
-      let ch = t < 0.3 ? 'A' : t < 0.62 ? 'S' : t < 0.86 ? 's' : 'd'
-      if (cellNoise(x, y, 51) === 0) ch = t < 0.5 ? 'S' : 'd'
+    const lip = lipAt(x)
+    for (let y = crest; y < lip; y++) {
+      if (grid[y][x] === '.') continue
+      let ch = x < 96 ? 'A' : 'S'
+      if (y < crest + 2) ch = x < 96 ? 'S' : 's'
+      else if (cellNoise(x, y, 11) === 0) ch = x < 96 ? 'S' : 's'
       buildingSet(grid, x, y, ch)
     }
-    buildingSet(grid, x, plateauLip, 'D')
   }
-
-  // ---- 2.5D side faces: the west flank catches light, the east flank falls away.
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < 20; x++) {
-      if (!isSolid(grid, x, y)) continue
-      const t = x / 20
-      buildingSet(grid, x, y, t < 0.45 ? 'S' : t < 0.8 ? 's' : 'd')
-    }
-    for (let x = W - 24; x < W; x++) {
-      if (!isSolid(grid, x, y)) continue
-      const t = (x - (W - 24)) / 24
-      buildingSet(grid, x, y, t > 0.6 ? 'D' : t > 0.3 ? 'd' : 's')
+  // Flat-lying weathering: short horizontal cracks that run WITH the
+  // surface, not down it.
+  for (const [cx, cy, len] of [[24, 20, 12], [56, 17, 14], [92, 23, 12], [126, 19, 14], [156, 24, 10]] as const) {
+    for (let i = 0; i < len; i++) {
+      const x = cx + i
+      const y = cy + (i % 9 === 8 ? 1 : 0)
+      if (grid[y]?.[x] !== undefined && grid[y][x] !== '.') buildingSet(grid, x, y, 's')
     }
   }
 
-  // ---- 2.5D base: a dark contact band so the mass sits on the ground.
+  // ---- 3. THE LIP: one hard shadow line where the plateau turns down into
+  // the cliff. This 2px step is the strongest "you are looking down at a
+  // surface" cue in the whole sprite.
   for (let x = 0; x < W; x++) {
-    const baseTop = H - 5 - Math.round(2 * Math.sin(x / 13))
-    for (let y = baseTop; y < H; y++) {
-      if (!isSolid(grid, x, y)) continue
-      buildingSet(grid, x, y, y === baseTop ? 'd' : 'D')
+    for (let i = 0; i < 2; i++) {
+      const y = lipAt(x) + i
+      if (grid[y]?.[x] !== undefined && grid[y][x] !== '.') buildingSet(grid, x, y, x < 96 ? 'S' : 's')
     }
   }
 
-  // ---- Ledges and fissures cut across the masses.
-  for (const [lx, ly, len] of [[8, 84, 22], [46, 60, 26], [84, 46, 30], [126, 62, 24], [158, 88, 22], [22, 108, 18], [150, 108, 20]] as const) {
-    for (let i = 0; i < len; i++) {
-      buildingSet(grid, lx + i, ly + Math.round(Math.sin(i / 5) * 1.5), 'S')
-      buildingSet(grid, lx + i, ly + 1 + Math.round(Math.sin(i / 5) * 1.5), 'd')
-    }
-  }
-  for (const [fx, fy, len] of [[16, 62, 26], [56, 30, 20], [104, 30, 24], [146, 40, 18], [176, 70, 24], [64, 100, 18], [128, 104, 16]] as const) {
-    for (let i = 0; i < len; i++) {
-      buildingSet(grid, fx + Math.round(Math.sin(i / 6) * 1.5), fy + i, 'D')
-      buildingSet(grid, fx + 1 + Math.round(Math.sin(i / 6) * 1.5), fy + i, 'd')
+  // ---- 4. FRONT FACE: a cliff in two hard halves, 's' lit side / 'd' shade
+  // side, split straight down the sprite. No blend across the split.
+  for (let x = 0; x < W; x++) {
+    for (let y = lipAt(x) + 2; y < H; y++) {
+      if (grid[y][x] === '.') continue
+      let ch = x > 152 ? 'd' : 's'
+      if (cellNoise(x, y, 17) === 0) ch = x > 152 ? 'D' : 'd'
+      buildingSet(grid, x, y, ch)
     }
   }
 
-  // ---- Cracks.
-  const cracks: ReadonlyArray<readonly [number, number, number, number]> = [
-    [12, 60, 20, 96],
-    [46, 26, 52, 52],
-    [138, 24, 132, 50],
-    [176, 58, 168, 92],
-    [60, 96, 66, 118],
-    [126, 100, 120, 124]
+  // The left flank catches light along its ramp: a bright edge following
+  // the slope, drawn after the face so it survives.
+  for (let x = 2; x <= 36; x++) {
+    const crest = denCrest(x)
+    if (crest > 100) continue
+    buildingSet(grid, x, crest + 1, 'A')
+    buildingSet(grid, x, crest + 2, 'S')
+  }
+
+  // ---- 5. LEDGES: sedimentary shelves. Each is a block with a bright 'A'
+  // top plane, an 's' body, a 'd' underside, and a near-black 'K' cast
+  // shadow hanging beneath it. The bright top lines bracketed by hard
+  // shadow are what keep the wall from reading as one flat painting.
+  const ledges: ReadonlyArray<readonly [number, number, number, number]> = [
+    [20, 84, 38, 45],
+    [108, 172, 36, 45],
+    [8, 58, 48, 56],
+    [134, 184, 48, 56]
   ]
-  for (const [x0, y0, x1, y1] of cracks) {
-    drawLine(grid, x0, y0, x1, y1, 'D')
-    drawLine(grid, x0 + 1, y0, x1 + 1, y1, 'd')
+  for (const [lx0, lx1, ly0, ly1] of ledges) {
+    for (let y = ly0; y <= ly1; y++) {
+      for (let x = lx0; x <= lx1; x++) {
+        if (grid[y]?.[x] === undefined || grid[y][x] === '.') continue
+        let ch = 's'
+        if (y < ly0 + 2) ch = 'A'
+        else if (y >= ly1 - 1) ch = 'd'
+        buildingSet(grid, x, y, ch)
+      }
+    }
+    for (let y = ly1 + 1; y <= ly1 + 2; y++) {
+      for (let x = lx0 + 2; x <= lx1; x++) {
+        if (grid[y]?.[x] === undefined || grid[y][x] === '.') continue
+        buildingSet(grid, x, y, 'K')
+      }
+    }
   }
 
-  // ---- Mouth: a broad black arch cut into the cliff.
-  for (let y = 54; y < H; y++) {
+  // ---- 6. Stress cracks running down the face.
+  for (const [cx, y0, y1] of [[64, 40, 58], [120, 38, 58], [178, 42, 56]] as const) {
+    for (let y = y0; y <= y1; y++) {
+      const x = cx + (y % 7 === 6 ? 1 : 0)
+      if (grid[y]?.[x] !== undefined && grid[y][x] !== '.') {
+        buildingSet(grid, x, y, y > y0 + 6 ? 'D' : 'd')
+      }
+    }
+  }
+
+  // ---- 7. LINTEL: the stone brow over the mouth, stepped in tone.
+  for (let x = 64; x <= 132; x++) {
+    for (let y = 52; y <= 61; y++) {
+      if (grid[y]?.[x] === '.') continue
+      let ch = 's'
+      if (y === 52) ch = 'A'
+      else if (y === 53) ch = 'S'
+      else if (y >= 60) ch = 'd'
+      buildingSet(grid, x, y, ch)
+    }
+  }
+  // Heat soot bleeding up from the mouth's rim.
+  for (const [sx, len, dir] of [[78, 5, -1], [102, 4, 1], [90, 4, -1], [112, 3, 1]] as const) {
+    for (let i = 0; i < len; i++) {
+      const x = sx + Math.round(i * 0.3 * dir)
+      const y = 51 - i
+      if (grid[y]?.[x] !== undefined && grid[y][x] !== '.') buildingSet(grid, x, y, 'c')
+    }
+  }
+
+  // ---- 8. THE MOUTH: a carved tunnel with its own stone rim.
+  // The rim traces the arch in the lightest rock: 'A' along the upper arc
+  // where light catches the carve, 'S' along the lower arc in shade. Inside,
+  // the tunnel steps down hard: 'n' left wall / 'k' right wall, 'K' ceiling,
+  // then a 'k' floor that the fire owns.
+  const MOUTH_TOP = 62
+  for (let y = MOUTH_TOP; y < H; y++) {
     const span = denMouthSpan(y)
     if (!span) continue
     const [l, r] = span
+    // The carve seam: a near-black cut where the arch was hewn out of the
+    // cliff. Detaching the rim from the face is what makes the rim read as
+    // carved stone set into the rock rather than as part of the wall.
+    for (const sx of [l - 2, l - 1, r + 1, r + 2] as const) {
+      if (grid[y]?.[sx] !== undefined && grid[y][sx] !== '.') buildingSet(grid, sx, y, 'K')
+    }
     for (let x = l; x <= r; x++) {
-      const edge = Math.min(x - l, r - x)
-      let ch = 'K'
-      if (edge < 2) ch = 'n'
-      else if (edge < 5) ch = 'k'
-      if (y < 58) ch = edge < 3 ? 'n' : 'k'
-      buildingSet(grid, x, y, ch)
+      const fl = x - l
+      const fr = r - x
+      // Rim stone: the arch's carved edge, lit on the upper arc.
+      if (fl < 6 || fr < 6) {
+        buildingSet(grid, x, y, y < 90 ? 'A' : 'S')
+        continue
+      }
+      // Inner side walls receding into the tunnel.
+      if (fl < 14) {
+        buildingSet(grid, x, y, 'n')
+        continue
+      }
+      if (fr < 14) {
+        buildingSet(grid, x, y, 'k')
+        continue
+      }
+      // Interior: ceiling vault, back wall, floor. A faint 'n' edge where
+      // the vault meets the back wall keeps the black reading as a curved
+      // ceiling rather than a void.
+      if (y < 80) buildingSet(grid, x, y, 'K')
+      else if (y < 83) buildingSet(grid, x, y, 'n')
+      else if (y < 106) buildingSet(grid, x, y, x < 96 ? 'k' : 'K')
+      else buildingSet(grid, x, y, 'k')
     }
   }
 
-  // ---- Depth streaks and pillars inside the mouth.
-  for (const [sx, len] of [[78, 26], [88, 34], [104, 30], [114, 22]] as const) {
-    for (let i = 0; i < len; i++) {
-      buildingSet(grid, sx, 56 + i, 'K')
-      buildingSet(grid, sx + 1, 56 + i, 'k')
-    }
-  }
-  for (const [px, len] of [[70, 30], [122, 26]] as const) {
-    for (let i = 0; i < len; i++) {
-      buildingSet(grid, px, 70 + i, 'k')
-      buildingSet(grid, px + 1, 70 + i, 'K')
-    }
-  }
-
-  // ---- Fire deep inside: a radial glow with rising tongues.
-  const glowCx = 96
-  const glowCy = 122
-  for (let y = 64; y < H; y++) {
+  // ---- 9. FIRE: a hard-ringed glow pool flooding the tunnel floor and
+  // licking up the back wall, plus rising tongues.
+  for (let y = 97; y < H; y++) {
     const span = denMouthSpan(y)
     if (!span) continue
     const [l, r] = span
     for (let x = l + 3; x <= r - 3; x++) {
-      const dx = (x - glowCx) / 42
-      const dy = (y - glowCy) / 26
+      const dx = (x - 96) / 34
+      const dy = (y - 112) / 15
       const d = Math.sqrt(dx * dx + dy * dy)
-      if (d > 1.1) continue
-      let ch: string | null = null
-      if (d < 0.28) ch = 'y'
-      else if (d < 0.48) ch = 'Y'
-      else if (d < 0.76) ch = 'G'
-      else ch = 'g'
-      if (ch === null) continue
-      buildingSet(grid, x, y, ch)
+      if (d >= 1) continue
+      const cur = grid[y][x]
+      if (cur !== 'k' && cur !== 'K' && cur !== 'n') continue
+      buildingSet(grid, x, y, d < 0.32 ? 'y' : d < 0.58 ? 'Y' : d < 0.9 ? 'G' : 'g')
     }
   }
-  for (const [fx, fh] of [[80, 18], [88, 26], [96, 32], [104, 24], [112, 14]] as const) {
+  for (const [fx, fh] of [[86, 26], [96, 32], [106, 24]] as const) {
     for (let i = 0; i < fh; i++) {
-      const y = 120 - i
-      const w = i < 5 ? 2 : i < 14 ? 1 : 0
-      for (let dx = -w; dx <= w; dx++) {
-        let ch = dx < 0 ? 'Y' : dx > 0 ? 'G' : 'y'
-        if (i > fh - 5) ch = 'G'
-        buildingSet(grid, fx + dx, y, ch)
-      }
-    }
-  }
-  // A hot pool at the threshold.
-  for (let x = 78; x <= 114; x++) {
-    for (let y = 124; y < H; y++) {
+      const y = 118 - i
+      if (y < 88) break
       const span = denMouthSpan(y)
-      if (!span) continue
-      if (x < span[0] + 3 || x > span[1] - 3) continue
-      buildingSet(grid, x, y, cellNoise(x, y, 3) === 0 ? 'Y' : 'y')
-    }
-  }
-
-  // ---- Glow spills onto the threshold rock.
-  for (let y = 116; y < H; y++) {
-    for (let x = 40; x <= 152; x++) {
-      const ch = grid[y]?.[x]
-      if (
-        ch === undefined ||
-        ch === '.' ||
-        ch === 'K' ||
-        ch === 'k' ||
-        ch === 'n' ||
-        ch === 'y' ||
-        ch === 'Y' ||
-        ch === 'G' ||
-        ch === 'g'
-      ) {
-        continue
+      if (!span) break
+      const sway = Math.round(Math.sin(i / 6) * 1)
+      const x = fx + sway
+      if (x < span[0] + 5 || x > span[1] - 5) continue
+      const w = i < 8 ? 1 : 0
+      for (let dx = -w; dx <= w; dx++) {
+        let ch = dx === 0 ? 'y' : 'Y'
+        if (i > fh - 4) ch = 'G'
+        buildingSet(grid, x + dx, y, ch)
       }
-      const dx = (x - glowCx) / 40
-      const dy = (y - glowCy) / 14
-      const d = Math.sqrt(dx * dx + dy * dy)
-      if (d < 0.9) buildingSet(grid, x, y, cellNoise(x, y, 5) === 0 ? 'G' : 'g')
-      else if (d < 1.15) buildingSet(grid, x, y, 'g')
     }
   }
 
-  // ---- Mouth rim: lit on the upper left, shaded on the lower right.
-  for (let y = 54; y < H; y++) {
-    const span = denMouthSpan(y)
-    if (!span) continue
-    const [l, r] = span
-    buildingSet(grid, l - 1, y, y < 76 ? 'S' : 's')
-    buildingSet(grid, l - 2, y, y < 76 ? 's' : 'd')
-    buildingSet(grid, r + 1, y, y < 76 ? 'd' : 'D')
-    buildingSet(grid, r + 2, y, 'D')
-  }
-  for (let x = 82; x <= 110; x++) {
-    buildingSet(grid, x, 53, x < 96 ? 'S' : 's')
-    buildingSet(grid, x, 52, x < 96 ? 's' : 'd')
-  }
-
-  // ---- Soot streaks climbing the lintel beside the skull.
-  for (const [sx, sy, len, dir] of [[74, 52, 18, -1], [80, 50, 14, -1], [112, 50, 14, 1], [118, 52, 18, 1]] as const) {
-    for (let i = 0; i < len; i++) {
-      const x = sx + Math.round(i * 0.35 * dir)
-      const y = sy - i
-      buildingSet(grid, x, y, 'c')
-      buildingSet(grid, x + 1, y, 'C')
+  // ---- 10. BASE: a contact shadow so the mass sits on the ground.
+  for (let x = 0; x < W; x++) {
+    for (let y = H - 6; y < H; y++) {
+      if (grid[y][x] === '.') continue
+      const span = denMouthSpan(y)
+      if (span && x >= span[0] && x <= span[1]) continue
+      buildingSet(grid, x, y, x > 148 || y > H - 6 ? 'D' : 'd')
     }
   }
 
-  // ---- Trophy skull over the arch.
+  // ---- 11. GLOW SPILL: warm bounce on the threshold rock, hard cutoff.
+  for (let y = 108; y < H; y++) {
+    for (let x = 20; x <= 172; x++) {
+      const ch = grid[y]?.[x]
+      if (ch === undefined || ch === '.') continue
+      if (ch === 'K' || ch === 'k' || ch === 'n') continue
+      if (ch === 'y' || ch === 'Y' || ch === 'G' || ch === 'g') continue
+      const dx = (x - 96) / 52
+      const dy = (y - 122) / 16
+      if (dx * dx + dy * dy < 0.5) {
+        buildingSet(grid, x, y, cellNoise(x, y, 41) < 1 ? 'C' : 'g')
+      }
+    }
+  }
+
+  // ---- 12. Trophy skull over the lintel, bones at the threshold.
   drawDenSkull(grid)
-
-  // ---- Bones at the lip: long bones, ribcages, and fragments.
   drawDenBone(grid, 16, 124, 46, 117)
   drawDenBone(grid, 22, 118, 42, 126)
   drawDenBone(grid, 146, 119, 176, 125)
@@ -633,7 +622,6 @@ function composeDragonDen(): PixelFrame {
       buildingSet(grid, cx + dx, y, 'b')
     }
   }
-  // A small skull fragment on the right.
   fillEllipse(grid, 160, 114, 5, 4, 'b')
   fillEllipse(grid, 159, 113, 4, 3, 'B')
   buildingSet(grid, 158, 114, 'K')
@@ -1209,3 +1197,4 @@ export const dragonSprites: Record<string, PixelSprite> = {
   scorchMark: { palette: SCORCH_PALETTE, frames: [SCORCH_MARK], frameMs: 1000 },
   bonePile: { palette: BONE_PILE_PALETTE, frames: [BONE_PILE], frameMs: 1000 }
 }
+
