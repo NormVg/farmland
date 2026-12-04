@@ -1,6 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@pinia/nuxt'],
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
 
@@ -11,15 +10,23 @@ export default defineNuxtConfig({
   // <PixelButton> and <PixelBadge> resolve exactly as written.
   components: [{ path: '~/components', pathPrefix: false }],
 
+  // Sprite data is indexed everywhere by construction; unchecked index
+  // access would demand a non-null assertion on nearly every pixel read.
+  typescript: {
+    tsConfig: { compilerOptions: { noUncheckedIndexedAccess: false, noUnusedLocals: true } }
+  },
+
   app: {
     head: {
-      title: 'Farmland: a cozy pixel forest',
+      title: 'Farmland: a pixel world that lives on its own',
       htmlAttrs: { lang: 'en' },
+      // Edge to edge on notched phones; the HUD pads itself with safe-area insets.
+      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       meta: [
         {
           name: 'description',
           content:
-            'A small, cozy pixel-art forest to wander at your own pace: lantern paths, a quiet pond, and a campfire worth sitting by.'
+            'A hand-built pixel-art continent with day and night, weather and twenty regions to explore, from frozen crags to a smoking volcano. Wander it yourself, or rest and watch it play on its own.'
         },
         { name: 'theme-color', content: '#16211a' }
       ],

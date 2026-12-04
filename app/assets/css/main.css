@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Pixelify Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/pixelify-sans.woff2') format('woff2');
+}
+
 /*
   Farmland - design tokens and the full-screen game shell.
 
@@ -52,6 +60,7 @@
 
   /* Type */
   --pw-font-body: "Avenir Next", "Segoe UI", "Trebuchet MS", ui-sans-serif, system-ui, sans-serif;
+  --pw-font-pixel: 'Pixelify Sans', "SF Mono", ui-monospace, monospace;
   --pw-font-mono: "SF Mono", ui-monospace, "Cascadia Mono", "Menlo", "Consolas", monospace;
 }
 
@@ -217,7 +226,7 @@ body {
   gap: 0.6rem;
   max-width: min(28rem, calc(100vw - 2 * var(--pw-hud-inset)));
   padding: 0.45rem 0.95rem 0.45rem 0.5rem;
-  font-family: var(--pw-font-mono);
+  font-family: var(--pw-font-pixel);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -279,7 +288,7 @@ body {
   display: inline-flex;
   align-items: center;
   padding: 0.3rem 0.65rem;
-  font-family: var(--pw-font-mono);
+  font-family: var(--pw-font-pixel);
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -328,7 +337,7 @@ body {
   display: inline-flex;
   align-items: center;
   padding: 0.3rem 0.65rem;
-  font-family: var(--pw-font-mono);
+  font-family: var(--pw-font-pixel);
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -375,6 +384,335 @@ body {
   }
 }
 
+/* ---------- World HUD: clock, places, banners, title ---------- */
+
+.pw-hud__status {
+  position: absolute;
+  top: calc(var(--pw-hud-inset, 1.2rem) * 0.8 + env(safe-area-inset-top, 0px));
+  left: clamp(0.85rem, 1rem + 1.5vmin, 1.6rem);
+  z-index: 3;
+  display: flex;
+  gap: 0.4rem;
+  font-family: var(--pw-font-pixel);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+}
+
+.pw-hud__clock,
+.pw-hud__places {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  font: inherit;
+  color: var(--pw-ink-900);
+  background: var(--pw-parchment-200);
+  border: 2px solid var(--pw-ink-900);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(255, 252, 240, 0.55), 0 2px 0 0 var(--pw-ink-900);
+}
+
+.pw-hud__clock {
+  min-width: 6.4rem;
+  transition: background-color 600ms linear, color 600ms linear;
+}
+
+.pw-hud__clock--night {
+  color: var(--pw-parchment-100);
+  background: #2a3256;
+}
+
+.pw-hud__clock-icon {
+  font-size: 0.95em;
+}
+
+.pw-hud__places {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pw-hud__places:hover {
+  background: var(--pw-parchment-100);
+}
+
+.pw-hud__banner {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+  color: var(--pw-parchment-100);
+  text-shadow: 0 2px 0 rgba(16, 26, 19, 0.85), 0 0 18px rgba(16, 26, 19, 0.6);
+}
+
+.pw-hud__banner-rule {
+  width: 9rem;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--pw-amber-300), transparent);
+}
+
+.pw-hud__banner-title {
+  font-family: var(--pw-font-pixel);
+  font-size: clamp(1.6rem, 1rem + 2.6vmin, 2.8rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.pw-hud__banner-sub {
+  font-family: var(--pw-font-pixel);
+  font-size: clamp(0.75rem, 0.6rem + 0.6vmin, 1rem);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pw-parchment-300);
+}
+
+.pw-hud__discovery {
+  position: absolute;
+  top: calc(var(--pw-hud-inset, 1.2rem) * 0.8 + 2.6rem);
+  left: clamp(0.85rem, 1rem + 1.5vmin, 1.6rem);
+  z-index: 3;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.45rem 0.8rem;
+  font-family: var(--pw-font-pixel);
+  color: var(--pw-ink-900);
+  background: var(--pw-parchment-100);
+  border: 2px solid var(--pw-ink-900);
+  border-left: 6px solid var(--pw-amber-500);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(255, 252, 240, 0.55), 0 3px 0 0 var(--pw-ink-900);
+  pointer-events: none;
+}
+
+.pw-hud__discovery-kicker,
+.pw-hud__discovery-sub {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pw-ink-700);
+}
+
+.pw-hud__discovery strong {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.pw-hud__subtitle {
+  position: absolute;
+  left: clamp(0.85rem, 1rem + 1.5vmin, 1.6rem);
+  bottom: calc(clamp(0.85rem, 1rem + 1.5vmin, 1.6rem) + 2.4rem + env(safe-area-inset-bottom, 0px));
+  max-width: min(26rem, 40vw);
+  margin: 0;
+  font-family: var(--pw-font-pixel);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--pw-parchment-100);
+  text-shadow: 0 1px 0 #101a13, 0 0 10px rgba(16, 26, 19, 0.75);
+  animation: pw-hud-fade 300ms var(--pw-ease-out) both;
+}
+
+.pw-hud__autopilot-chip--off {
+  color: var(--pw-ink-700);
+  background: var(--pw-cream-300);
+}
+
+.pw-banner-enter-active,
+.pw-banner-leave-active {
+  transition: opacity 500ms var(--pw-ease-out), translate 500ms var(--pw-ease-out);
+}
+
+.pw-banner-enter-from,
+.pw-banner-leave-to {
+  opacity: 0;
+  translate: 0 -0.5rem;
+}
+
+.pw-title {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 45%, rgba(16, 26, 19, 0.55) 0%, rgba(16, 26, 19, 0.8) 80%);
+  cursor: pointer;
+}
+
+.pw-title__card {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  padding: 2rem 2.6rem 1.6rem;
+  text-align: center;
+  color: var(--pw-parchment-100);
+  text-shadow: 0 2px 0 #101a13;
+}
+
+.pw-title__name {
+  margin: 0;
+  font-family: var(--pw-font-pixel);
+  font-size: clamp(3rem, 2rem + 6vmin, 6rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--pw-parchment-100);
+  text-shadow: 0 4px 0 var(--pw-amber-600), 0 8px 0 #101a13, 0 0 40px rgba(16, 26, 19, 0.8);
+}
+
+.pw-title__tag {
+  margin: 0;
+  font-family: var(--pw-font-pixel);
+  font-size: clamp(0.95rem, 0.7rem + 0.8vmin, 1.25rem);
+  letter-spacing: 0.06em;
+  color: var(--pw-parchment-200);
+}
+
+.pw-title__keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1.1rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--pw-font-pixel);
+  font-size: 0.85rem;
+  color: var(--pw-parchment-300);
+}
+
+.pw-title__keys kbd {
+  display: inline-block;
+  margin-right: 0.3rem;
+  padding: 0.05rem 0.35rem;
+  font: inherit;
+  color: var(--pw-ink-900);
+  background: var(--pw-parchment-200);
+  border: 2px solid var(--pw-ink-900);
+  border-radius: 2px;
+  text-shadow: none;
+}
+
+.pw-title__go {
+  margin: 1rem 0 0;
+  font-family: var(--pw-font-pixel);
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pw-amber-300);
+  animation: pw-title-blink 1.6s steps(2, end) infinite;
+}
+
+.pw-title-leave-active {
+  transition: opacity 600ms var(--pw-ease-out);
+}
+
+.pw-title-leave-to {
+  opacity: 0;
+}
+
+@keyframes pw-title-blink {
+  50% { opacity: 0.35; }
+}
+
+/* ---------- Phones and portrait ----------
+   The world canvas already matches the screen's shape; these rules keep
+   the HUD clear of the notch, the minimap and each other on small screens. */
+
+html,
+body {
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+.pw-hud__status,
+.pw-hud__discovery {
+  left: max(clamp(0.85rem, 1rem + 1.5vmin, 1.6rem), env(safe-area-inset-left, 0px));
+}
+
+@media (max-width: 640px), (orientation: portrait) {
+  .pw-hud__banner {
+    top: auto;
+    bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
+    width: max-content;
+    max-width: 92vw;
+  }
+
+  .pw-hud__banner-title {
+    font-size: clamp(1.3rem, 1rem + 3vw, 2rem);
+  }
+
+  .pw-hud__subtitle {
+    max-width: 62vw;
+    font-size: 0.78rem;
+  }
+
+  .pw-hud__status {
+    font-size: 0.75rem;
+  }
+
+  .pw-hud__discovery {
+    max-width: 58vw;
+  }
+
+  .pw-title__card {
+    padding: 1.5rem 1.2rem;
+  }
+
+  .pw-title__keys {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .pw-screen__hud {
+    padding-bottom: calc(var(--pw-hud-inset) + env(safe-area-inset-bottom, 0px) + 4.2rem);
+  }
+
+  .pw-hud__prompt,
+  .pw-hud__toast {
+    max-width: 88vw;
+  }
+}
+
+/* Short landscape phones: keep the banner small and high. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .pw-hud__banner {
+    top: 4%;
+  }
+
+  .pw-hud__banner-title {
+    font-size: 1.4rem;
+  }
+
+  .pw-title__name {
+    font-size: 2.6rem;
+  }
+
+  .pw-title__keys {
+    margin-top: 0.2rem;
+  }
+}
+
+/* Bigger touch targets on coarse pointers. */
+@media (pointer: coarse) {
+  .pw-hud__prompt {
+    min-height: 2.75rem;
+    padding: 0.55rem 1rem 0.55rem 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .pw-hud__autopilot-chip,
+  .pw-hud__map-chip,
+  .pw-hud__places {
+    min-height: 2.25rem;
+  }
+}
+
 /* What the forest says, for screen readers alone. */
 .pw-sr-only {
   position: absolute;
@@ -417,8 +755,16 @@ body {
 
   .pw-hud__toast,
   .pw-hud__prompt,
-  .pw-hud__autopilot-chip {
+  .pw-hud__autopilot-chip,
+  .pw-hud__subtitle,
+  .pw-title__go {
     animation: none;
+  }
+
+  .pw-banner-enter-active,
+  .pw-banner-leave-active,
+  .pw-title-leave-active {
+    transition: none;
   }
 
   .pw-hud__prompt,

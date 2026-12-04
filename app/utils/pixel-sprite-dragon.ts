@@ -172,25 +172,6 @@ function isSolid(grid: string[][], x: number, y: number): boolean {
 /* Dragon den                                                          */
 /* ------------------------------------------------------------------ */
 
-/** Five-step red-rock ramp, lit on the left and shaded on the right. */
-const DEN_ROCK_RAMP = ['A', 'S', 's', 'd', 'D'] as const
-
-/** One rock pixel: deep irregular courses, a lit top edge, shaded joints. */
-function denRockAt(x: number, y: number, edgeLit: boolean): string {
-  const course = Math.floor(y / 10)
-  const row = y % 10
-  const joint = (x + (course % 2) * 9 + cellNoise(course, 1, 7)) % 17
-  let idx = x < 40 ? 1 : x < 96 ? 2 : x < 150 ? 3 : 4
-  if (row === 0) idx = Math.max(0, idx - 1)
-  if (joint === 0) idx = Math.min(4, idx + 1)
-  if (row === 9) idx = Math.min(4, idx + 1)
-  const n = cellNoise(x, y, 13)
-  if (n === 0) idx = Math.max(0, idx - 1)
-  else if (n === 1) idx = Math.min(4, idx + 1)
-  if (edgeLit) idx = Math.max(0, idx - 1)
-  return DEN_ROCK_RAMP[idx] ?? 's'
-}
-
 /** A rolling plateau rim: gentle crests only, so the flat top reads as one broad surface. */
 const DEN_PEAKS: ReadonlyArray<readonly [number, number]> = [
   [40, 11],
@@ -217,56 +198,12 @@ function denCrest(x: number): number {
   return Math.min(127, top + (cellNoise(x, 5, 7) === 0 ? 1 : 0))
 }
 
-/** A large rock mass: irregular rim, lit upper-left, shaded lower-right. */
-function drawDenMass(grid: string[][], bx: number, by: number, brx: number, bry: number, seed: number): void {
-  for (let y = by - bry; y <= by + bry; y++) {
-    for (let x = bx - brx; x <= bx + brx; x++) {
-      const dx = (x - bx) / brx
-      const dy = (y - by) / bry
-      const wobble = 1 + (cellNoise(x, y, seed) - 2) * 0.06
-      if (dx * dx + dy * dy > wobble) continue
-      // Solid rock, not coursed masonry: the mass reads as one boulder.
-      let ch = x < 96 ? 's' : 'd'
-      if (dx < -0.5 && dy < 0.15) ch = 'S'
-      if (dx < -0.72 && dy < -0.2) ch = 'A'
-      if (dx > 0.4 || dy > 0.5) ch = 'D'
-      if (dx > 0.65 && dy > 0.25) ch = 'd'
-      // A lit cap across the top sells the boulder as a rounded 2.5D mass.
-      if (dy < -0.55) ch = 'S'
-      if (dy < -0.78) ch = 'A'
-      const n = cellNoise(x, y, seed)
-      if (n === 0) ch = 'd'
-      else if (n === 1) ch = 'S'
-      buildingSet(grid, x, y, ch)
-    }
-  }
-}
-
 /** The arched mouth: narrow at the lintel, wide at the threshold. */
 function denMouthSpan(y: number): readonly [number, number] | null {
   if (y < 54) return null
   const t = (y - 54) / 73
   const half = 10 + 26 * Math.pow(t, 0.55)
   return [Math.round(96 - half), Math.round(96 + half)]
-}
-
-/** A boulder bump with a lit upper-left and a shaded lower-right. */
-function drawDenBoulder(grid: string[][], bx: number, by: number, brx: number, bry: number): void {
-  for (let y = by - bry; y <= by + bry; y++) {
-    for (let x = bx - brx; x <= bx + brx; x++) {
-      const dx = (x - bx) / brx
-      const dy = (y - by) / bry
-      if (dx * dx + dy * dy > 1) continue
-      let ch = denRockAt(x, y, false)
-      if (dx < -0.35 && dy < 0.25) ch = 'S'
-      if (dx < -0.65 && dy < -0.15) ch = 'A'
-      if (dx > 0.45) ch = 'D'
-      // Lit top, shaded underside: the bump reads as a rounded stone.
-      if (dy < -0.5) ch = 'S'
-      if (dy < -0.75) ch = 'A'
-      buildingSet(grid, x, y, ch)
-    }
-  }
 }
 
 /** A tapered horn: wide at the skull, narrow at the tip. */

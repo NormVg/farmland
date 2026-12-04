@@ -7,6 +7,8 @@ import { castleWallByMask, castleWallMask } from '~/utils/pixel-sprite-castle'
 import { getObjectFootprint, worldMap } from '~/utils/world-map'
 import { WORLD_ANIMATION_SCHEDULES, frameAt } from '~/utils/world-animation'
 import type { AnimationFrameSchedule, WorldAnimationId } from '~/utils/world-animation'
+import { CHUNK_TILES, GroundBaker, hashCoordinates, type Texels } from '~/utils/world-ground-baker'
+import { Atmosphere, LIGHT_SPECS, skyAt, type SkyState, type WorldLight } from '~/utils/world-atmosphere'
 
 /**
  * Canvas renderer for the 2.5D pixel world.
@@ -97,10 +99,7 @@ function actionPoseForEffect(kind: InteractionEffect): PlayerActionPose {
     case 'feed':
       return 'bend-low'
     case 'open':
-    case 'knock':
-    case 'ring':
       return 'raise-hand'
-    case 'draw':
     case 'drink':
     case 'shake':
       return 'pull-back'
@@ -145,6 +144,12 @@ export interface RenderState {
   action?: RenderAction | null
   /** Optional roaming NPCs (knights, the witch); each walks its home area. */
   roamers?: readonly RenderRoamer[] | null
+  /** Time-of-day light; absent means broad daylight. */
+  sky?: SkyState | null
+  /** The region the player stands in, which picks its air and weather. */
+  regionId?: string | null
+  /** Honour prefers-reduced-motion: no particles, no flicker. */
+  reducedMotion?: boolean
 }
 
 /** One roaming NPC's state for a frame. Positions are in world pixels; x/y mark the feet. */
@@ -157,6 +162,8 @@ export interface RenderRoamer {
   frame: number
   /** True while the roamer walks; holds its last frame while idle. */
   moving: boolean
+  /** Facing; a left-facing roamer draws mirrored. */
+  direction?: PlayerDirection
 }
 
 export interface WorldRendererOptions {
@@ -323,7 +330,8 @@ const WATER_WHEEL_HOUSE_SINK_PX = 24
 
 /** Character the map uses for water; also the pond fish live in. */
 const WATER_CHAR = '~'
-const CLIFF_CHAR = 'C'
+/** The blocked cliff massif ('C' is walkable ridge cover, not a cliff). */
+const CLIFF_CHAR = 'X'
 /** River tile the bridge deck crosses: water wearing a timber deck. */
 const BRIDGE_CHAR = 'B'
 /** Stone dam tile: water wearing a walkable crest and a downstream spill. */
@@ -758,17 +766,6 @@ function frameBottomPad(frame: RasterFrame): number {
 /* Deterministic hashing and seeded noise                              */
 /* ------------------------------------------------------------------ */
 
-/** Deterministic 32-bit hash of a tile coordinate pair; never random. */
-function hashCoordinates(x: number, y: number, seed: number): number {
-  let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(seed, 0x9e3779b1)
-  h ^= h >>> 15
-  h = Math.imul(h, 0x2c1b3c6d)
-  h ^= h >>> 12
-  h = Math.imul(h, 0x297a2d39)
-  h ^= h >>> 15
-  return h >>> 0
-}
-
 /** Small deterministic PRNG for building procedural pixel art once. */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0
@@ -1100,42 +1097,6 @@ function buildSpeckleFrames(size: number, tones: GrassTones): RasterSprite {
   return spriteOf(frames)
 }
 
-
-/** Grassy lip drawn where a cliff top meets open ground above it. */
-function buildCliffLip(size: number, tones: GrassTones): RasterSprite {
-  const lipH = Math.max(3, Math.round(size * 0.28))
-  const rows = emptyRows(size, lipH)
-  const palette = { l: tones.light, g: tones.base, G: tones.dark, e: 'rgba(35, 45, 30, 0.5)' }
-  for (let y = 0; y < lipH; y++) {
-    for (let x = 0; x < size; x++) {
-      rows[y][x] = y === 0 ? 'l' : y === lipH - 1 ? 'e' : y === lipH - 2 ? 'G' : 'g'
-    }
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
-/** Dark left edge of a cliff run; the light comes from the top left. */
-function buildCliffEdgeDark(size: number): RasterSprite {
-  const rows = emptyRows(size, size)
-  const palette = { e: 'rgba(40, 28, 18, 0.4)', E: 'rgba(40, 28, 18, 0.2)' }
-  for (let y = 0; y < size; y++) {
-    rows[y][0] = 'e'
-    if (size > 1) rows[y][1] = 'E'
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
-/** Sunlit right edge of a cliff run, one shade lifted. */
-function buildCliffEdgeLight(size: number): RasterSprite {
-  const rows = emptyRows(size, size)
-  const palette = { l: 'rgba(196, 202, 210, 0.35)', L: 'rgba(196, 202, 210, 0.18)' }
-  for (let y = 0; y < size; y++) {
-    rows[y][size - 1] = 'l'
-    if (size > 1) rows[y][size - 2] = 'L'
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
 /** Loose rubble scattered along the base of a cliff that meets ground. */
 function buildCliffRubble(size: number): RasterSprite {
   const rng = mulberry32(0x4b01e)
@@ -1160,25 +1121,6 @@ function buildCliffContact(size: number): RasterSprite {
   return spriteOf([rowsToFrame(rows, palette)])
 }
 
-type CornerId = 'nw' | 'ne' | 'sw' | 'se'
-
-/** Inner (concave) water corner: two land edges meeting pinches the shore. */
-function buildWaterInnerCorner(size: number, corner: CornerId): RasterSprite {
-  const radius = Math.max(3, Math.round(size * 0.38))
-  const rows = emptyRows(size, size)
-  const palette = { s: 'rgba(38, 80, 158, 0.5)', c: 'rgba(174, 232, 242, 0.35)' }
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = corner === 'nw' || corner === 'ne' ? x : size - 1 - x
-      const dy = corner === 'nw' || corner === 'sw' ? y : size - 1 - y
-      if (dx * dx + dy * dy <= radius * radius) {
-        rows[y][x] = dx + dy <= radius * 0.55 ? 'c' : 's'
-      }
-    }
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
 /** Shadow a cliff face casts onto the ground tile below it. */
 function buildCliffCastShadow(size: number): RasterSprite {
   const rows = emptyRows(size, size)
@@ -1187,68 +1129,6 @@ function buildCliffCastShadow(size: number): RasterSprite {
   for (let y = 0; y < depth; y++) {
     const tone = y < depth * 0.4 ? 'a' : y < depth * 0.75 ? 'b' : 'c'
     for (let x = 0; x < size; x++) rows[y][x] = tone
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
-/** The pond's sunken inner wall: columns of varied depth, some missing
- * entirely, so the band reads as an irregular sunken rim, never a bar. */
-function buildWaterInnerFace(size: number): RasterSprite {
-  const palette = { h: 'rgba(174, 232, 242, 0.5)', s: 'rgba(38, 80, 158, 0.45)' }
-  const frames: RasterFrame[] = []
-  for (let f = 0; f < 4; f++) {
-    const rng = mulberry32(0x7ace + f * 3301)
-    const rows = emptyRows(size, size)
-    for (let x = 0; x < size; x++) {
-      if (rng() < 0.22) continue // gaps: the rim breaks for whole columns
-      const columnH = 2 + Math.floor(rng() * Math.max(2, size * 0.16))
-      for (let y = 0; y < columnH && y < size; y++) {
-        rows[y][x] = y < columnH - 1 ? 'h' : 's'
-      }
-    }
-    frames.push(rowsToFrame(rows, palette))
-  }
-  return spriteOf(frames)
-}
-
-/** Vertical reflection smear below the near bank, tying the rim to the water. */
-function buildWaterSmear(size: number): RasterSprite {
-  const rng = mulberry32(0x5ae41)
-  const rows = emptyRows(size, size)
-  const palette = { m: 'rgba(233, 255, 250, 0.16)', w: 'rgba(174, 232, 242, 0.1)' }
-  const top = Math.round(size * 0.28)
-  for (let i = 0; i < Math.max(3, Math.floor(size * 0.3)); i++) {
-    const x = Math.floor(rng() * size)
-    const height = Math.max(2, Math.floor(rng() * (size - top)))
-    for (let y = top; y < Math.min(size, top + height); y++) {
-      rows[y][x] = rng() < 0.4 ? 'w' : 'm'
-    }
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
-/** Outer (convex) water corner: a land tip pokes into the pond. */
-function buildWaterOuterCorner(size: number, corner: CornerId): RasterSprite {
-  const rows = emptyRows(size, size)
-  const palette = { h: 'rgba(174, 232, 242, 0.55)', k: 'rgba(230, 250, 255, 0.4)' }
-  const reach = Math.max(4, Math.round(size * 0.34))
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = corner === 'nw' || corner === 'ne' ? x : size - 1 - x
-      const dy = corner === 'nw' || corner === 'sw' ? y : size - 1 - y
-      // A rounded, slightly squashed quarter-ellipse whose rim wobbles
-      // deterministically and dissolves in a checker dither, so the shore
-      // tip reads worn and natural, never as a hard 45-degree triangle.
-      const wobble = reach * (0.88 + (((x * 13 + y * 7) % 7) / 7) * 0.24)
-      const d = Math.hypot(dx, dy * 1.25)
-      if (d <= wobble * 0.66) {
-        rows[y][x] = 'k'
-      } else if (d <= wobble) {
-        if ((x + y) % 3 !== 0) rows[y][x] = 'h'
-      } else if (d <= wobble * 1.16 && (x + y) % 2 === 0) {
-        rows[y][x] = 'h'
-      }
-    }
   }
   return spriteOf([rowsToFrame(rows, palette)])
 }
@@ -1603,78 +1483,6 @@ function buildShoreFoam(size: number, side: ShoreSide): RasterSprite {
   return spriteOf([rowsToFrame(rows, palette)])
 }
 
-/** A 1-2px translucent shallows tint that fades water into a sand bank. */
-function buildShallowsTint(size: number, side: ShoreSide): RasterSprite {
-  const rows = emptyRows(size, size)
-  const palette = {
-    t: 'rgba(214, 196, 158, 0.2)',
-    u: 'rgba(214, 196, 158, 0.1)'
-  }
-  for (let along = 0; along < size; along++) {
-    const wobble = ((along * 5 + side.charCodeAt(0) * 11) % 4) / 4
-    const depth = 1 + Math.round(wobble)
-    for (let d = 0; d <= depth; d++) {
-      const [x, y] = shorePoint(side, along, d, size)
-      if (x < 0 || x >= size || y < 0 || y >= size) continue
-      if (d === 0) rows[y][x] = 't'
-      else if ((along + d) % 2 === 0) rows[y][x] = 'u'
-    }
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
-/**
- * A wide, soft sand-to-water band: a 3px translucent shallows fade, a broken
- * foam lip, and two large 3-4px crescents. It replaces the bank's hard edge
- * band on sand seams, so the beach never speckles or ends on a straight line.
- */
-function buildSandShoreBand(size: number, side: ShoreSide): RasterSprite {
-  const rows = emptyRows(size, size)
-  const palette = {
-    t: 'rgba(214, 196, 158, 0.24)',
-    u: 'rgba(214, 196, 158, 0.12)',
-    f: 'rgba(240, 255, 255, 0.5)',
-    s: 'rgba(214, 248, 255, 0.28)'
-  }
-  for (let along = 0; along < size; along++) {
-    const wobble = ((along * 7 + side.charCodeAt(0) * 13) % 7) / 7
-    // 3px translucent shallows band.
-    for (let d = 0; d <= 2; d++) {
-      const [x, y] = shorePoint(side, along, d, size)
-      if (x < 0 || x >= size || y < 0 || y >= size) continue
-      if (d === 0) rows[y][x] = 't'
-      else if (d === 1) rows[y][x] = 'u'
-      else if ((along + d) % 2 === 0) rows[y][x] = 'u'
-    }
-    // A broken 1-2px foam lip, no isolated pixels.
-    if ((along + Math.round(wobble * 3)) % 9 < 4) {
-      const [x, y] = shorePoint(side, along, 0, size)
-      if (x >= 0 && x < size && y >= 0 && y < size) rows[y][x] = 'f'
-      const [x2, y2] = shorePoint(side, along, 1, size)
-      if (x2 >= 0 && x2 < size && y2 >= 0 && y2 < size) rows[y2][x2] = 's'
-    }
-  }
-  // Two large 3-4px crescents per tile, soft and wide.
-  const reach = Math.max(7, Math.round(size * 0.38))
-  for (let i = 0; i < 2; i++) {
-    const offset = Math.round(size * (0.26 + i * 0.42))
-    const radius = reach - i * 2
-    for (let a = 0; a <= 20; a++) {
-      const angle = Math.PI * (0.06 + (a / 20) * 0.88)
-      const along = offset + Math.round(Math.cos(angle) * radius)
-      const depth = Math.round(Math.sin(angle) * radius * 0.6)
-      for (let thick = 0; thick < 3; thick++) {
-        const [x, y] = shorePoint(side, along, depth + thick, size)
-        if (x < 0 || x >= size || y < 0 || y >= size) continue
-        if (thick === 0) rows[y][x] = a % 5 === 0 ? 's' : 'f'
-        else if (thick === 1) rows[y][x] = 's'
-        else if (a % 2 === 0) rows[y][x] = 's'
-      }
-    }
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
 type MouthVariant = 'left' | 'right' | 'middle'
 
 /**
@@ -1749,195 +1557,6 @@ function buildShoreStone(size: number, side: ShoreSide): RasterSprite {
   return spriteOf([rowsToFrame(rows, palette)])
 }
 
-/** A soft foam arc that rounds a water/land corner instead of a hard 90°. */
-function buildSoftCorner(size: number, corner: CornerId): RasterSprite {
-  const rows = emptyRows(size, size)
-  const palette = {
-    f: 'rgba(240, 255, 255, 0.55)',
-    s: 'rgba(214, 248, 255, 0.32)',
-    t: 'rgba(214, 196, 158, 0.12)'
-  }
-  const radius = Math.max(5, Math.round(size * 0.46))
-  for (let a = 0; a <= 20; a++) {
-    const angle = (Math.PI / 2) * (a / 20)
-    const wobble = 1 + (((a * 7) % 5) / 5) * 0.06
-    const r = radius * wobble
-    const dx = Math.round(Math.cos(angle) * r)
-    const dy = Math.round(Math.sin(angle) * r)
-    const x = corner === 'nw' || corner === 'sw' ? dx : size - 1 - dx
-    const y = corner === 'nw' || corner === 'ne' ? dy : size - 1 - dy
-    if (x >= 0 && x < size && y >= 0 && y < size) rows[y][x] = a % 4 === 0 ? 's' : 'f'
-    const ix = corner === 'nw' || corner === 'sw' ? dx - 1 : size - dx
-    const iy = corner === 'nw' || corner === 'ne' ? dy - 1 : size - dy
-    if (ix >= 0 && ix < size && iy >= 0 && iy < size && a % 2 === 0) rows[iy][ix] = 's'
-  }
-  // A faint tint inside the arc covers the right-angle step underneath.
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = corner === 'nw' || corner === 'sw' ? x : size - 1 - x
-      const dy = corner === 'nw' || corner === 'ne' ? y : size - 1 - y
-      if (Math.hypot(dx, dy) < radius * 0.8 && (x + y) % 2 === 0) rows[y][x] = 't'
-    }
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
-/**
- * Static current garnish for the river channel and its pools: sinuous light
- * streaks, hooked eddies and foam flecks per frame. `bend` curves the
- * streaks toward the open water beside a bank; `calm` thins the density for
- * the widened pool. Every frame is mostly transparent so the water base and
- * its shoreline edges show through; the ground pass picks one frame per
- * tile by hash, so the river never animates.
- */
-function buildRiverFlow(size: number, bend: number, calm: boolean): RasterSprite {
-  const palette = {
-    s: 'rgba(214, 248, 255, 0.35)', // streak / eddy
-    f: 'rgba(240, 255, 255, 0.5)'   // foam fleck
-  }
-  // Per frame: three streaks with their own base, amplitude, wavelength
-  // and phase, so no two frames repeat the same curve.
-  const streaks: ReadonlyArray<ReadonlyArray<{ base: number; amp: number; wavelength: number; phase: number }>> = [
-    [
-      { base: 0.24, amp: 3, wavelength: 12, phase: 0.0 },
-      { base: 0.52, amp: 2, wavelength: 9, phase: 2.1 },
-      { base: 0.78, amp: 4, wavelength: 14, phase: 4.2 }
-    ],
-    [
-      { base: 0.31, amp: 2, wavelength: 10, phase: 1.3 },
-      { base: 0.59, amp: 4, wavelength: 13, phase: 3.4 },
-      { base: 0.84, amp: 3, wavelength: 8, phase: 5.0 }
-    ],
-    [
-      { base: 0.19, amp: 4, wavelength: 11, phase: 2.6 },
-      { base: 0.47, amp: 3, wavelength: 14, phase: 0.7 },
-      { base: 0.75, amp: 2, wavelength: 9, phase: 4.8 }
-    ],
-    [
-      { base: 0.28, amp: 3, wavelength: 13, phase: 3.9 },
-      { base: 0.56, amp: 2, wavelength: 8, phase: 1.8 },
-      { base: 0.81, amp: 4, wavelength: 12, phase: 5.7 }
-    ]
-  ]
-  // Two eddy centres per frame, shifting so the swirls never sit still.
-  const eddies: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
-    [[0.34, 0.28], [0.72, 0.70]],
-    [[0.44, 0.38], [0.80, 0.58]],
-    [[0.26, 0.62], [0.62, 0.22]],
-    [[0.38, 0.76], [0.76, 0.34]]
-  ]
-  const frames: RasterFrame[] = []
-  const streakCount = calm ? 2 : 3
-  const eddyCount = calm ? 1 : 2
-  const foamCount = calm ? 3 : 5
-  for (let f = 0; f < 4; f++) {
-    const rows = emptyRows(size, size)
-    const specs = streaks[f].slice(0, streakCount)
-    for (let i = 0; i < specs.length; i++) {
-      const spec = specs[i]
-      const baseX = Math.round(size * spec.base)
-      const startY = 2 + (i % 2)
-      const endY = size - 3 - ((i + f) % 2)
-      let prevX = -1
-      for (let y = startY; y <= endY; y++) {
-        const wave = Math.sin((2 * Math.PI * y) / spec.wavelength + spec.phase)
-        // The bend drifts the streak toward the open water beside a bank,
-        // so the current visibly follows the meander instead of a rail.
-        const drift = bend * (2 + (y / size) * 3)
-        const x = clampNumber(Math.round(baseX + spec.amp * wave + drift), 1, size - 2)
-        // Keep the 1px line connected when the sine steps sideways.
-        if (prevX >= 0 && Math.abs(x - prevX) > 1) {
-          const lo = Math.min(prevX, x)
-          const hi = Math.max(prevX, x)
-          for (let px = lo; px <= hi; px++) rows[y][px] = 's'
-        } else {
-          rows[y][x] = 's'
-        }
-        prevX = x
-      }
-    }
-
-    // A tiny spiral that hooks back on itself, two pixels thick.
-    for (const [ex, ey] of eddies[f].slice(0, eddyCount)) {
-      const cx = Math.round(size * ex)
-      const cy = Math.round(size * ey)
-      const steps = 14
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps
-        const angle = -Math.PI * 0.6 + t * Math.PI * 1.8
-        const radius = 3.2 - t * 1.8
-        for (const r of [radius, radius - 1]) {
-          const x = Math.round(cx + Math.cos(angle) * r)
-          const y = Math.round(cy + Math.sin(angle) * r)
-          if (x >= 1 && x < size - 1 && y >= 1 && y < size - 1) rows[y][x] = 's'
-        }
-      }
-    }
-
-    // Foam flecks scattered near the streaks, deterministic per frame.
-    const rng = mulberry32(0xf10a + f * 977)
-    for (let i = 0; i < foamCount; i++) {
-      const spec = specs[i % specs.length]
-      const baseX = Math.round(size * spec.base)
-      const fx = clampNumber(baseX + Math.round((rng() - 0.5) * 6), 1, size - 2)
-      const fy = clampNumber(2 + Math.round(rng() * (size - 5)), 1, size - 2)
-      rows[fy][fx] = 'f'
-    }
-    frames.push(rowsToFrame(rows, palette))
-  }
-  return spriteOf(frames)
-}
-
-/**
- * The open sea's lazy swell: two wide, slow arcs per frame and a few soft
- * foam crest flecks. Four frames at a long cadence, so the sea rolls rather
- * than flickers. The overlay is mostly transparent; the static water base
- * and its shoreline bands show through.
- */
-function buildSeaSwell(size: number): RasterSprite {
-  const palette = {
-    b: 'rgba(40, 97, 143, 0.18)',   // calm base wash
-    w: 'rgba(174, 232, 242, 0.16)', // wide wash
-    s: 'rgba(214, 248, 255, 0.28)', // swell crest
-    f: 'rgba(240, 255, 255, 0.42)'  // foam fleck
-  }
-  const frames: RasterFrame[] = []
-  for (let f = 0; f < 4; f++) {
-    const rows = emptyRows(size, size)
-    // A low-alpha wash mutes the base tile's diagonal texture, so the sea
-    // reads as open water rather than a repeating pattern.
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) rows[y][x] = 'b'
-    }
-    // Two wide arcs, rolling north a pixel or two per frame.
-    for (let i = 0; i < 2; i++) {
-      const baseY = Math.round(size * (0.3 + i * 0.34)) - f
-      const phase = f * 0.9 + i * 2.4
-      for (let x = 1; x < size - 1; x++) {
-        const y = baseY + Math.round(Math.sin((x / size) * Math.PI * 2 + phase) * 1.6)
-        if (y < 1 || y >= size - 1) continue
-        rows[y][x] = (x + f) % 7 === 0 ? 'f' : 's'
-        if (y + 1 < size - 1) rows[y + 1][x] = 'w'
-      }
-    }
-    // Sparse foam crest flecks: 2px dashes that drift a few pixels.
-    const flecks: ReadonlyArray<readonly [number, number]> = [
-      [Math.round(size * 0.18) + f * 2, Math.round(size * 0.26)],
-      [Math.round(size * 0.58) - f, Math.round(size * 0.62)],
-      [Math.round(size * 0.82) + f, Math.round(size * 0.44)]
-    ]
-    for (const [fx, fy] of flecks) {
-      for (let dx = 0; dx < 2; dx++) {
-        const x = clampNumber(fx + dx, 1, size - 2)
-        const y = clampNumber(fy, 1, size - 2)
-        rows[y][x] = dx === 0 ? 'f' : 's'
-      }
-    }
-    frames.push(rowsToFrame(rows, palette))
-  }
-  return spriteOf(frames, 2400)
-}
-
 /* ------------------------------------------------------------------ */
 /* The renderer                                                        */
 /* ------------------------------------------------------------------ */
@@ -1946,8 +1565,8 @@ function buildSeaSwell(size: number): RasterSprite {
 const canvasCache = new Map<string, HTMLCanvasElement>()
 
 export class WorldRenderer {
-  private readonly viewWidth: number
-  private readonly viewHeight: number
+  private viewWidth: number
+  private viewHeight: number
   private readonly ambient: boolean
   private readonly tileSize: number
   private readonly worldWidth: number
@@ -1956,9 +1575,6 @@ export class WorldRenderer {
   private readonly worldPxHeight: number
   /** Rows that are mostly water: the open sea, excluded from river flow. */
   private readonly seaRows: ReadonlySet<number>
-  /** Water tiles per map row and column, for channel-mouth corner detection. */
-  private readonly rowWaterCounts: readonly number[]
-  private readonly columnWaterCounts: readonly number[]
   /** Pixel scale from sprite-bank space to world space (bank 16px -> 32px world = 2). */
   private readonly spriteScale: number
   private readonly cullMargin: number
@@ -1975,9 +1591,7 @@ export class WorldRenderer {
   private readonly butterflies: readonly ButterflyMotion[]
   private readonly grassTones: GrassTones
   private readonly groundStyles = new Map<string, GroundStyle>()
-  private readonly terrainCache = new Map<string, RasterSprite | null>()
   private readonly grassVariants: readonly RasterSprite[]
-  private readonly edgeCache = new Map<string, RasterSprite | null>()
   private readonly propCache = new Map<string, RasterSprite>()
   private readonly playerCache = new Map<string, RasterSprite>()
   private readonly catCache = new Map<string, RasterSprite>()
@@ -1989,6 +1603,13 @@ export class WorldRenderer {
   private vignette: CanvasGradient | null = null
   private vignetteCtx: CanvasRenderingContext2D | null = null
   private fringe: HTMLCanvasElement | null = null
+  /** Bakes the floor in chunks with organic seams; built on first render. */
+  private groundBaker: GroundBaker | null = null
+  private readonly texelCache = new WeakMap<RasterFrame, Texels>()
+  /** Light, weather and drifting air over the finished frame. */
+  readonly atmosphere: Atmosphere
+  private readonly lightScratch: WorldLight[] = []
+  private readonly lavaScratch: Array<readonly [number, number]> = []
 
   constructor(options: WorldRendererOptions) {
     this.viewWidth = options.viewWidth ?? DEFAULT_VIEW_WIDTH
@@ -2000,25 +1621,22 @@ export class WorldRenderer {
     this.worldPxWidth = this.worldWidth * this.tileSize
     this.worldPxHeight = this.worldHeight * this.tileSize
     this.cullMargin = Math.max(64, this.tileSize * 2)
+    this.atmosphere = new Atmosphere(this.viewWidth, this.viewHeight, this.tileSize)
 
     // A row that is mostly water is the open sea, not the river; the flow
     // garnish stays off it so the sea keeps its own calm surface. The same
     // pass caches per-row and per-column water counts for channel mouths.
     const seaRows = new Set<number>()
     const rowWaterCounts = new Array<number>(this.worldHeight).fill(0)
-    const columnWaterCounts = new Array<number>(this.worldWidth).fill(0)
     for (let y = 0; y < this.worldHeight; y++) {
       const row = worldMap.ground[y] ?? ''
       for (let x = 0; x < this.worldWidth; x++) {
         if (!isWaterChar(row.charAt(x))) continue
         rowWaterCounts[y]++
-        columnWaterCounts[x]++
       }
       if (rowWaterCounts[y] >= this.worldWidth * 0.7) seaRows.add(y)
     }
     this.seaRows = seaRows
-    this.rowWaterCounts = rowWaterCounts
-    this.columnWaterCounts = columnWaterCounts
 
     // The grass tile defines the sprite bank's native pixel size; everything
     // rasterized is scaled from that into world space.
@@ -2207,8 +1825,62 @@ export class WorldRenderer {
     this.drawAction(ctx, state.action ?? null, camX, camY, time)
     this.drawButterflies(ctx, camX, camY, time)
     this.drawEffects(ctx, state.effects ?? [], camX, camY, time)
+    this.drawAtmosphere(ctx, state, camX, camY, time)
     if (this.ambient) this.drawVignette(ctx)
     this.drawFringe(ctx)
+  }
+
+  /** Sky grade, cloud shadows, light sources and the region's air. */
+  private drawAtmosphere(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
+    const sky = state.sky ?? skyAt(12)
+    // Gather the lights in view from the visible scene rows.
+    const lights = this.lightScratch
+    lights.length = 0
+    const lava = this.lavaScratch
+    lava.length = 0
+    if (sky.darkness > 0.02 || this.atmosphere.rainLevel() > 0.02) {
+      const margin = this.tileSize * 6
+      for (const row of this.sceneRowsForFrame(camY)) {
+        for (const entry of row) {
+          const spec = LIGHT_SPECS[entry.type]
+          if (!spec || this.hiddenKeys.has(entry.key)) continue
+          const x = entry.x + entry.width / 2
+          const y = entry.baseY - (entry.height - entry.basePad) * spec.lift
+          if (x < camX - margin || x > camX + this.viewWidth + margin) continue
+          if (y < camY - margin || y > camY + this.viewHeight + margin) continue
+          lights.push({ x, y, spec, seed: (entry.x * 7 + entry.baseY * 13) % 997 })
+        }
+      }
+      const tx0 = Math.max(0, Math.floor(camX / this.tileSize) - 2)
+      const ty0 = Math.max(0, Math.floor(camY / this.tileSize) - 2)
+      const tx1 = Math.min(this.worldWidth - 1, Math.ceil((camX + this.viewWidth) / this.tileSize) + 2)
+      const ty1 = Math.min(this.worldHeight - 1, Math.ceil((camY + this.viewHeight) / this.tileSize) + 2)
+      for (let ty = ty0; ty <= ty1; ty++) {
+        const row = worldMap.ground[ty]
+        if (!row || row.indexOf('v') < 0) continue
+        for (let tx = tx0; tx <= tx1; tx++) {
+          // Only lava with dry ground nearby: a whole lake of glows is noise.
+          if (row.charAt(tx) === 'v' && (tx + ty) % 2 === 0) lava.push([tx, ty])
+        }
+      }
+    }
+    const frame = {
+      now: time,
+      camX,
+      camY,
+      sky,
+      regionId: state.regionId ?? null,
+      playerX: state.player.x,
+      playerY: state.player.y,
+      lights,
+      lavaTiles: lava,
+      reducedMotion: state.reducedMotion === true
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    this.atmosphere.update(frame)
+    this.atmosphere.drawCloudShadows(ctx, frame)
+    this.atmosphere.drawLighting(ctx, frame)
+    this.atmosphere.drawParticles(ctx, frame)
   }
 
   /** World x to screen x under the ¾-view tilt (matches the ground transform). */
@@ -2312,40 +1984,30 @@ export class WorldRenderer {
     const endX = Math.ceil((camX + this.viewWidth + SHEAR_PX_PER_TILE * rowsVisible) / ts) + 1 + margin
     const endY = Math.ceil((camY + this.viewHeight / ROW_COMPRESS) / ts) + 1 + margin
 
+    // The floor itself comes from baked chunks: organic seams, seam shading
+    // and broad tinting, a few drawImage calls for the whole view.
+    this.drawGroundChunks(ctx, startX, startY, endX, endY, camX, camY)
+
     for (let ty = startY; ty < endY; ty++) {
-      // Outside the map, sample the nearest edge row/column and draw that
-      // tile's art at the real screen position, so the border bleeds.
+      // Outside the map, sample the nearest edge row/column so overlays
+      // still bleed into the margin.
       const sampleY = clampNumber(ty, 0, this.worldHeight - 1)
       const row = worldMap.ground[sampleY]
       for (let tx = startX; tx < endX; tx++) {
         const sampleX = clampNumber(tx, 0, this.worldWidth - 1)
         const char = row?.charAt(sampleX) ?? '.'
         const style = this.groundStyle(char)
+        // Only tiles that carry overlays need any further work.
+        if (style.kind !== 'water' && style.kind !== 'cliff' &&
+          this.groundChar(tx, ty - 1) !== CLIFF_CHAR) continue
         const hash = hashCoordinates(sampleX, sampleY, char.charCodeAt(0) * 17 + 3)
         const sx = tx * ts - camX
         const sy = ty * ts - camY
-        const sprite = style.variants[hash % style.variants.length]
-        // Floor tiles never animate: each holds one hash-chosen frame, so
-        // the terrain still varies organically tile to tile while the
-        // ground plane stays perfectly calm. (A moving floor reads as
-        // visual noise before it ever reads as water or wind.)
-        let frame: number
-        if (style.kind === 'crop') {
-          // Fields keep coherent stages instead: the young rows stay young
-          // and the wheat rows ripen together.
-          frame = char === 'w' ? sprite.frames.length - 1 : Math.min(1, sprite.frames.length - 1)
-        } else {
-          frame = hash % sprite.frames.length
-        }
-        const canvas = this.frameCanvas('terrain', char, sprite, frame)
-        if (canvas) ctx.drawImage(canvas, sx, sy)
 
         // Shoreline and cliff treatments only make sense inside the map;
         // the bleed margin is the edge tile's base art.
         const inMap = tx >= 0 && ty >= 0 && tx < this.worldWidth && ty < this.worldHeight
-        if (style.kind === 'grass') this.drawGrassLife(ctx, sx, sy, hash)
-        else if (style.kind === 'water' && inMap) {
-          this.drawWaterEdges(ctx, tx, ty, camX, camY)
+        if (style.kind === 'water' && inMap) {
           // A dam tile is river water wearing a structure: the base and
           // shoreline overlays land first, then the stone rides on top.
           // Bridge tiles (A/B runs) stay bare here - the span pass draws
@@ -2373,38 +2035,20 @@ export class WorldRenderer {
             // The open sea gets its own lazy swell: wide arcs and sparse
             // foam, animated only in this overlay. The water base stays
             // static, so the ground plane never moves.
-            if (this.seaRows.has(ty)) {
-              const swell = this.overlaySprite('seaSwell', () => buildSeaSwell(this.nativeTile()))
-              const swellFrame = (Math.floor(time / 2400) + hash) % swell.frames.length
-              const swellCanvas = this.frameCanvas('overlay', 'seaSwell', swell, swellFrame)
-              if (swellCanvas) ctx.drawImage(swellCanvas, sx, sy)
-              // The river mouth gets a delta overlay on top of the swell:
-              // a shallows tint and foam arcs curling into the sea.
-              if (this.isMouthTile(tx, ty)) {
-                const variant = this.mouthVariant(tx, ty)
-                const key = `mouthDelta:${variant}`
-                const delta = this.overlaySprite(key, () => buildMouthDelta(this.nativeTile(), variant))
-                const deltaCanvas = this.frameCanvas('overlay', key, delta, 0)
-                if (deltaCanvas) ctx.drawImage(deltaCanvas, sx, sy)
-              }
-            } else {
-              // Static current garnish on river and pool tiles; the frame is
-              // hash-chosen per tile, so the pattern varies but never moves.
-              const variant = this.riverFlowVariant(tx, ty)
-              if (variant) {
-                const key = `riverFlow:${variant.bend}:${variant.calm ? 'c' : 'n'}`
-                const flow = this.overlaySprite(key, () =>
-                  buildRiverFlow(this.nativeTile(), variant.bend, variant.calm)
-                )
-                const flowCanvas = this.frameCanvas('overlay', key, flow, hash % flow.frames.length)
-                if (flowCanvas) ctx.drawImage(flowCanvas, sx, sy)
-              }
+            // Open water is baked; only a few glints twinkle on top, each
+            // fading in and out on its own slow clock.
+            if (char === WATER_CHAR && !this.isCoastTile(tx, ty)) this.drawWaterGlints(ctx, sx, sy, hash, time)
+            if (this.seaRows.has(ty) && this.isMouthTile(tx, ty)) {
+              const variant = this.mouthVariant(tx, ty)
+              const key = `mouthDelta:${variant}`
+              const delta = this.overlaySprite(key, () => buildMouthDelta(this.nativeTile(), variant))
+              const deltaCanvas = this.frameCanvas('overlay', key, delta, 0)
+              if (deltaCanvas) ctx.drawImage(deltaCanvas, sx, sy)
             }
           }
           // Reeds, foam and stones break the long waterlines.
           this.drawShoreGarnish(ctx, tx, ty, sx, sy)
         } else if (style.kind === 'cliff' && inMap) this.drawCliffDepth(ctx, tx, ty, sx, sy)
-        else if (style.kind === 'sand' && inMap) this.drawLandShoreGarnish(ctx, tx, ty, sx, sy)
         // A cliff casts a soft shadow onto whatever ground lies below it.
         if (inMap && style.kind !== 'cliff' && this.groundChar(tx, ty - 1) === CLIFF_CHAR) {
           const cast = this.overlaySprite('cliffCast', () => buildCliffCastShadow(this.nativeTile()))
@@ -2580,24 +2224,139 @@ export class WorldRenderer {
     ctx.restore()
   }
 
-  /** Hash-chosen speckle dabs, per tile: static detail, no motion. */
-  private drawGrassLife(ctx: CanvasRenderingContext2D, sx: number, sy: number, hash: number): void {
-    const speckles = this.overlaySprite('speckles', () => buildSpeckleFrames(this.nativeTile(), this.grassTones))
-    const speckle = this.frameCanvas(
-      'overlay',
-      'speckles',
-      speckles,
-      hash % speckles.frames.length,
-      (hash >>> 7) % 2 === 1
-    )
-    if (speckle) ctx.drawImage(speckle, sx, sy)
+  /** Two or three short light dashes per tile that slowly breathe. */
+  private drawWaterGlints(ctx: CanvasRenderingContext2D, sx: number, sy: number, hash: number, time: number): void {
+    const ts = this.tileSize
+    const px = this.spriteScale
+    for (let i = 0; i < 2; i++) {
+      const h = hashCoordinates(hash, i, 0x6c1)
+      const phase = (h % 1000) / 1000
+      const wave = Math.sin((time / (2600 + (h % 1400)) + phase) * Math.PI * 2)
+      if (wave < 0.35) continue
+      const alpha = (wave - 0.35) * 0.9
+      const gx = sx + ((h >>> 10) % (ts - px * 4))
+      const gy = sy + ((h >>> 20) % (ts - px * 2))
+      const length = px * (2 + ((h >>> 5) % 3))
+      ctx.fillStyle = `rgba(235, 248, 255, ${alpha.toFixed(2)})`
+      ctx.fillRect(Math.round(gx), Math.round(gy), length, px)
+    }
+  }
+
+  /** A water tile with land on any of its eight sides. */
+  private isCoastTile(tx: number, ty: number): boolean {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if ((dx !== 0 || dy !== 0) && !isWaterChar(this.groundChar(tx + dx, ty + dy))) return true
+      }
+    }
+    return false
+  }
+
+  /** The sprite and frame a floor tile shows: hash-chosen, never animated. */
+  private tileFrame(char: string, tx: number, ty: number): RasterFrame | null {
+    const style = this.groundStyle(char)
+    const hash = hashCoordinates(tx, ty, char.charCodeAt(0) * 17 + 3)
+    const sprite = style.variants[hash % style.variants.length]
+    if (!sprite) return null
+    // Fields keep coherent stages: young rows stay young, wheat ripens together.
+    const frame = style.kind === 'crop'
+      ? (char === 'w' ? sprite.frames.length - 1 : Math.min(1, sprite.frames.length - 1))
+      : hash % sprite.frames.length
+    return sprite.frames[frame] ?? sprite.frames[0] ?? null
+  }
+
+  /** Raw RGBA for a raster frame, decoded once per frame. */
+  private texelsOf(frame: RasterFrame, mirror = false): Texels {
+    const cached = mirror ? null : this.texelCache.get(frame)
+    if (cached) return cached
+    const data = new Uint8ClampedArray(frame.width * frame.height * 4)
+    const colors = new Map<string, Rgb | null>()
+    for (let y = 0; y < frame.height; y++) {
+      const row = frame.rows[y] ?? ''
+      for (let x = 0; x < frame.width; x++) {
+        const key = row.charAt(x)
+        let rgb = colors.get(key)
+        if (rgb === undefined) {
+          const color = frame.palette[key]
+          rgb = color ? parseHexColor(color) : null
+          colors.set(key, rgb)
+        }
+        if (!rgb) continue
+        const i = (y * frame.width + (mirror ? frame.width - 1 - x : x)) * 4
+        data[i] = rgb.r
+        data[i + 1] = rgb.g
+        data[i + 2] = rgb.b
+        data[i + 3] = 255
+      }
+    }
+    const texels = { width: frame.width, height: frame.height, data }
+    if (!mirror) this.texelCache.set(frame, texels)
+    return texels
+  }
+
+  private ensureGroundBaker(): GroundBaker {
+    if (this.groundBaker) return this.groundBaker
+    const speckleTexels: Texels[] = []
+    this.groundBaker = new GroundBaker({
+      width: this.worldWidth,
+      height: this.worldHeight,
+      native: this.nativeTile(),
+      charAt: (tx, ty) => this.groundChar(tx, ty),
+      kindOf: (char) => CHAR_KINDS[char] ?? 'flat',
+      texels: (char, tx, ty) => {
+        const frame = this.tileFrame(char, tx, ty)
+        return frame ? this.texelsOf(frame) : null
+      },
+      speckles: (tx, ty) => {
+        if (speckleTexels.length === 0) {
+          const sprite = this.overlaySprite('speckles', () => buildSpeckleFrames(this.nativeTile(), this.grassTones))
+          for (const frame of sprite.frames) {
+            speckleTexels.push(this.texelsOf(frame), this.texelsOf(frame, true))
+          }
+        }
+        const hash = hashCoordinates(tx, ty, 46 * 17 + 3)
+        const frames = speckleTexels.length / 2
+        return speckleTexels[(hash % frames) * 2 + ((hash >>> 7) % 2)] ?? null
+      }
+    })
+    return this.groundBaker
+  }
+
+  /** Blit the baked floor chunks covering the tile window, baking as needed. */
+  private drawGroundChunks(
+    ctx: CanvasRenderingContext2D,
+    startX: number,
+    startY: number,
+    endX: number,
+    endY: number,
+    camX: number,
+    camY: number
+  ): void {
+    const baker = this.ensureGroundBaker()
+    const chunkPx = CHUNK_TILES * this.tileSize
+    const c0x = Math.floor(startX / CHUNK_TILES)
+    const c0y = Math.floor(startY / CHUNK_TILES)
+    const c1x = Math.floor((endX - 1) / CHUNK_TILES)
+    const c1y = Math.floor((endY - 1) / CHUNK_TILES)
+    for (let cy = c0y; cy <= c1y; cy++) {
+      for (let cx = c0x; cx <= c1x; cx++) {
+        const canvas = baker.chunk(cx, cy)
+        if (canvas) ctx.drawImage(canvas, cx * chunkPx - camX, cy * chunkPx - camY, chunkPx, chunkPx)
+      }
+    }
+    // Warm one chunk of the ring just outside the view per frame, so walking
+    // into new ground rarely pays for a bake on the frame it appears.
+    for (let cy = c0y - 1; cy <= c1y + 1; cy++) {
+      for (let cx = c0x - 1; cx <= c1x + 1; cx++) {
+        if (!baker.has(cx, cy)) { baker.chunk(cx, cy); return }
+      }
+    }
   }
 
   /** Cliff face treatment: lip, strata, rubble, contact band and run side edges. */
   private drawCliffDepth(ctx: CanvasRenderingContext2D, tx: number, ty: number, sx: number, sy: number): void {
     const n = this.nativeTile()
     const belowIsCliff = this.groundChar(tx, ty + 1) === CLIFF_CHAR
-    const aboveIsCliff = this.groundChar(tx, ty - 1) === CLIFF_CHAR
     const drawOverlay = (name: string, sprite: RasterSprite, dy: number): void => {
       const canvas = this.frameCanvas('overlay', name, sprite, 0)
       if (canvas) ctx.drawImage(canvas, sx, sy + dy)
@@ -2606,215 +2365,12 @@ export class WorldRenderer {
     // sprite's own organic rock masses down the middle, and rubble plus a
     // contact shadow where it meets the ground. No horizontal strata band:
     // the face is grey stone, not stacked timber.
-    if (!aboveIsCliff) {
-      drawOverlay('cliffLip', this.overlaySprite('cliffLip', () => buildCliffLip(n, this.grassTones)), 0)
-    }
+    // The baker paints the massif itself (plateau, rim and face); only the
+    // rubble and contact band at the foot remain as overlays.
     if (!belowIsCliff) {
       drawOverlay('cliffRubble', this.overlaySprite('cliffRubble', () => buildCliffRubble(n)), 0)
       drawOverlay('cliffContact', this.overlaySprite('cliffContact', () => buildCliffContact(n)), 0)
     }
-    // Side edges give the face volume; light comes from the top left.
-    if (this.groundChar(tx - 1, ty) !== CLIFF_CHAR) {
-      drawOverlay('cliffEdgeL', this.overlaySprite('cliffEdgeL', () => buildCliffEdgeDark(n)), 0)
-    }
-    if (this.groundChar(tx + 1, ty) !== CLIFF_CHAR) {
-      drawOverlay('cliffEdgeR', this.overlaySprite('cliffEdgeR', () => buildCliffEdgeLight(n)), 0)
-    }
-  }
-
-  /** Shoreline bands plus inner and outer corners around this water tile. */
-  private drawWaterEdges(ctx: CanvasRenderingContext2D, tx: number, ty: number, camX: number, camY: number): void {
-    const ts = this.tileSize
-    const sx = tx * ts - camX
-    const sy = ty * ts - camY
-    const north = isWaterChar(this.groundChar(tx, ty - 1))
-    const south = isWaterChar(this.groundChar(tx, ty + 1))
-    const west = isWaterChar(this.groundChar(tx - 1, ty))
-    const east = isWaterChar(this.groundChar(tx + 1, ty))
-    const n = this.nativeTile()
-    const tileHash = hashCoordinates(tx, ty, 99)
-    const drawOverlayFrame = (name: string, sprite: RasterSprite, index = 0): void => {
-      const canvas = this.frameCanvas('overlay', name, sprite, index)
-      if (canvas) ctx.drawImage(canvas, sx, sy)
-    }
-    const corner = (id: string): void => {
-      const sprite = this.edgeSprite(id)
-      if (!sprite) return
-      const canvas = this.frameCanvas('overlay', id, sprite, 0)
-      if (canvas) ctx.drawImage(canvas, sx, sy)
-    }
-    // A foam arc over the bank corner rounds the junction instead of
-    // leaving a hard 90-degree pinch, especially at sea corners and bends.
-    const softCorner = (id: CornerId): void => {
-      const key = `softCorner:${id}`
-      const sprite = this.overlaySprite(key, () => buildSoftCorner(n, id))
-      const canvas = this.frameCanvas('overlay', key, sprite, 0)
-      if (canvas) ctx.drawImage(canvas, sx, sy)
-    }
-    // A wide, soft sand band replaces the bank's hard edge band on sand
-    // seams, so the beach fades into the water without speckles.
-    const sandBand = (side: ShoreSide): void => {
-      const key = `sandBand:${side}`
-      const sprite = this.overlaySprite(key, () => buildSandShoreBand(n, side))
-      const canvas = this.frameCanvas('overlay', key, sprite, 0)
-      if (canvas) ctx.drawImage(canvas, sx, sy)
-    }
-
-    // Shore bands vary per tile (the art carries a second foam frame) and
-    // the waterline itself wobbles a pixel or two in and out of the bank,
-    // so no straight, constant-depth outline survives a whole run.
-    const drawBand = (name: string): void => {
-      const sprite = this.edgeSprite(name)
-      if (!sprite) return
-      const frame = tileHash % sprite.frames.length
-      const canvas = this.frameCanvas('terrain', name, sprite, frame)
-      if (!canvas) return
-      // Perpendicular inset: north/west bands slide into the water,
-      // south/east bands slide back toward their land edge.
-      const inset = (tileHash >>> 8) % 3
-      if (name === 'waterEdgeN') ctx.drawImage(canvas, sx, sy + inset)
-      else if (name === 'waterEdgeS') ctx.drawImage(canvas, sx, sy - inset)
-      else if (name === 'waterEdgeW') ctx.drawImage(canvas, sx + inset, sy)
-      else ctx.drawImage(canvas, sx - inset, sy)
-    }
-    const northChar = this.groundChar(tx, ty - 1)
-    const southChar = this.groundChar(tx, ty + 1)
-    const westChar = this.groundChar(tx - 1, ty)
-    const eastChar = this.groundChar(tx + 1, ty)
-    if (!north) {
-      if (northChar === 's') sandBand('n')
-      else drawBand('waterEdgeN')
-    }
-    if (!south) {
-      if (southChar === 's') sandBand('s')
-      else drawBand('waterEdgeS')
-    }
-    if (!west) {
-      if (westChar === 's') sandBand('w')
-      else drawBand('waterEdgeW')
-    }
-    if (!east) {
-      if (eastChar === 's') sandBand('e')
-      else drawBand('waterEdgeE')
-    }
-
-    // A north bank reads as sunken: inner wall face plus a vertical smear
-    // of the rim reflecting into the water below it. A sand beach is a
-    // gentle slope, not a sunken wall, so it gets the soft sand band instead.
-    if (!north && northChar !== 's') {
-      const face = this.overlaySprite('waterInnerFace', () => buildWaterInnerFace(n))
-      drawOverlayFrame('waterInnerFace', face, tileHash % face.frames.length)
-      const smear = this.overlaySprite('waterSmear', () => buildWaterSmear(n))
-      drawOverlayFrame('waterSmear', smear)
-    }
-
-    // Inner corners: two land edges meet and pinch the shore.
-    if (!north && !west) {
-      corner('waterCornerNW')
-      softCorner('nw')
-    }
-    if (!north && !east) {
-      corner('waterCornerNE')
-      softCorner('ne')
-    }
-    if (!south && !west) {
-      corner('waterCornerSW')
-      softCorner('sw')
-    }
-    if (!south && !east) {
-      corner('waterCornerSE')
-      softCorner('se')
-    }
-    // Outer corners: the diagonal is land while both orthogonal sides are water.
-    if (north && west && !isWaterChar(this.groundChar(tx - 1, ty - 1))) {
-      corner('waterNotchNW')
-      softCorner('nw')
-    }
-    if (north && east && !isWaterChar(this.groundChar(tx + 1, ty - 1))) {
-      corner('waterNotchNE')
-      softCorner('ne')
-    }
-    if (south && west && !isWaterChar(this.groundChar(tx - 1, ty + 1))) {
-      corner('waterNotchSW')
-      softCorner('sw')
-    }
-    if (south && east && !isWaterChar(this.groundChar(tx + 1, ty + 1))) {
-      corner('waterNotchSE')
-      softCorner('se')
-    }
-
-    // Mouth lips: where the sand shore meets the river mouth, round the
-    // corner so the delta has soft lips instead of a right-angle T.
-    const neDiag = this.groundChar(tx + 1, ty - 1)
-    const nwDiag = this.groundChar(tx - 1, ty - 1)
-    if (!north && east && isWaterChar(neDiag) && !this.seaRows.has(ty - 1)) softCorner('ne')
-    if (!north && west && isWaterChar(nwDiag) && !this.seaRows.has(ty - 1)) softCorner('nw')
-
-    // Wide non-sea water bodies (the mountain lake and pond) get a soft
-    // corner at both ends of every land side, so the rim reads organic
-    // instead of a tile staircase.
-    if (this.isWideWater(tx, ty)) {
-      if (!north) {
-        softCorner('nw')
-        softCorner('ne')
-      }
-      if (!south) {
-        softCorner('sw')
-        softCorner('se')
-      }
-      if (!west) {
-        softCorner('nw')
-        softCorner('sw')
-      }
-      if (!east) {
-        softCorner('ne')
-        softCorner('se')
-      }
-    }
-
-    // Channel mouths: where a narrow run meets a wider body, round the two
-    // land-side corners so the river mouth, lake inlet and pond outlet never
-    // leave a right-angle step at the seam.
-    const rowWater = this.waterInRow(ty)
-    if (north && south && this.waterInRow(ty - 1) >= rowWater + 3) {
-      if (!west) softCorner('nw')
-      if (!east) softCorner('ne')
-    }
-    if (north && south && this.waterInRow(ty + 1) >= rowWater + 3) {
-      if (!west) softCorner('sw')
-      if (!east) softCorner('se')
-    }
-    if (west && east) {
-      const colWater = this.waterInColumn(tx)
-      if (this.waterInColumn(tx - 1) >= colWater + 3) {
-        if (!north) softCorner('nw')
-        if (!south) softCorner('sw')
-      }
-      if (this.waterInColumn(tx + 1) >= colWater + 3) {
-        if (!north) softCorner('ne')
-        if (!south) softCorner('se')
-      }
-    }
-    // The dam's foot is a hard stone lip; a foam arc at each corner blends
-    // the spill into the river below it.
-    if (northChar === DAM_CHAR) {
-      softCorner('nw')
-      softCorner('ne')
-    }
-  }
-
-  /**
-   * A water tile in a narrow north-south channel: water or bridge above and
-   * below, and land pressing in from one side. This selects the river run
-   * (including the mouth) while leaving the open sea alone. Tiles outside
-   * the map do not count as land, so the sea's outer columns stay clear.
-   */
-  private isNarrowChannel(tx: number, ty: number): boolean {
-    const north = isWaterChar(this.groundChar(tx, ty - 1))
-    const south = isWaterChar(this.groundChar(tx, ty + 1))
-    const westLand = this.isLandTile(tx - 1, ty)
-    const eastLand = this.isLandTile(tx + 1, ty)
-    return north && south && (westLand || eastLand)
   }
 
   private isLandTile(tx: number, ty: number): boolean {
@@ -2854,35 +2410,6 @@ export class WorldRenderer {
     return 'middle'
   }
 
-  /** Water tiles in one map row, used to spot a channel widening into a body. */
-  private waterInRow(ty: number): number {
-    return this.rowWaterCounts[ty] ?? 0
-  }
-
-  /** Water tiles in one map column, for east-west channel mouths. */
-  private waterInColumn(tx: number): number {
-    return this.columnWaterCounts[tx] ?? 0
-  }
-
-  /**
-   * The flow variant for a river or pool tile: `bend` curves the streaks
-   * toward the open water beside a bank, `calm` thins them for the widened
-   * pool. The open sea is excluded by its mostly-water rows.
-   */
-  private riverFlowVariant(tx: number, ty: number): { bend: number; calm: boolean } | null {
-    if (this.seaRows.has(ty)) return null
-    const north = isWaterChar(this.groundChar(tx, ty - 1))
-    const south = isWaterChar(this.groundChar(tx, ty + 1))
-    const west = isWaterChar(this.groundChar(tx - 1, ty))
-    const east = isWaterChar(this.groundChar(tx + 1, ty))
-    const waterCount = (north ? 1 : 0) + (south ? 1 : 0) + (west ? 1 : 0) + (east ? 1 : 0)
-    if (waterCount < 2) return null
-    const westLand = this.isLandTile(tx - 1, ty)
-    const eastLand = this.isLandTile(tx + 1, ty)
-    const bend = westLand && !eastLand ? 1 : eastLand && !westLand ? -1 : 0
-    return { bend, calm: waterCount >= 3 }
-  }
-
   /**
    * Hash-gated shore garnish on plain water tiles: reeds over grass banks,
    * foam arcs over sand banks, and the occasional stone. This breaks the
@@ -2911,7 +2438,6 @@ export class WorldRenderer {
     const garnishGate = wide ? 2 : 4
     for (const { side, land } of sides) {
       const sideHash = hashCoordinates(tx, ty, side.charCodeAt(0) * 31 + 7)
-      const isSand = land === 's'
       const isGrass = land === '.' || land === 'f' || land === 't'
       const isDam = land === 'D'
       // Shift toward the bank so reeds and foam overlap the land's own
@@ -2926,11 +2452,6 @@ export class WorldRenderer {
         const sprite = this.overlaySprite(key, () => buildShoreReeds(this.nativeTile(), side))
         const canvas = this.frameCanvas('overlay', key, sprite, 0)
         if (canvas) ctx.drawImage(canvas, sx + dx, sy + dy)
-      } else if (isSand && sideHash % garnishGate === 0) {
-        const key = `shoreFoam:${side}`
-        const sprite = this.overlaySprite(key, () => buildShoreFoam(this.nativeTile(), side))
-        const canvas = this.frameCanvas('overlay', key, sprite, 0)
-        if (canvas) ctx.drawImage(canvas, sx + fdx, sy + fdy)
       } else if (isDam) {
         // The dam's foot is a stone lip; a soft foam lip blends the spill
         // into the river without a hard horizontal seam.
@@ -2948,34 +2469,6 @@ export class WorldRenderer {
     }
   }
 
-  /**
-   * Foam wash on the land side of a sand/water seam. The sand tile's own
-   * bottom edge is the dark line the user sees; drawing the wash here
-   * covers it instead of only painting the water side.
-   */
-  private drawLandShoreGarnish(
-    ctx: CanvasRenderingContext2D,
-    tx: number,
-    ty: number,
-    sx: number,
-    sy: number
-  ): void {
-    if (this.groundChar(tx, ty) !== 's') return
-    const sides: ShoreSide[] = []
-    if (isWaterChar(this.groundChar(tx, ty - 1))) sides.push('n')
-    if (isWaterChar(this.groundChar(tx, ty + 1))) sides.push('s')
-    if (isWaterChar(this.groundChar(tx - 1, ty))) sides.push('w')
-    if (isWaterChar(this.groundChar(tx + 1, ty))) sides.push('e')
-    for (const side of sides) {
-      const sideHash = hashCoordinates(tx, ty, side.charCodeAt(0) * 53 + 11)
-      if (sideHash % 3 !== 0) continue
-      const key = `shoreFoamLand:${side}`
-      const sprite = this.overlaySprite(key, () => buildShoreFoam(this.nativeTile(), side))
-      const canvas = this.frameCanvas('overlay', key, sprite, 0)
-      if (canvas) ctx.drawImage(canvas, sx, sy)
-    }
-  }
-
   /** Lazily build (once) and cache a procedural overlay sprite by key. */
   private overlaySprite(key: string, build: () => RasterSprite): RasterSprite {
     const cached = this.overlayCache.get(key)
@@ -2987,27 +2480,6 @@ export class WorldRenderer {
 
   private nativeTile(): number {
     return Math.max(8, Math.round(this.tileSize / this.spriteScale))
-  }
-
-  private edgeSprite(name: string): RasterSprite | null {
-    const cached = this.edgeCache.get(name)
-    if (cached !== undefined) return cached
-    const bank = terrainSprites as unknown as Record<string, unknown>
-    let sprite = normalizeSprite(bank[name])
-    if (!sprite) {
-      // Corners are renderer-owned; the straight bands may come from the bank.
-      const n = this.nativeTile()
-      if (name === 'waterCornerNW') sprite = buildWaterInnerCorner(n, 'nw')
-      else if (name === 'waterCornerNE') sprite = buildWaterInnerCorner(n, 'ne')
-      else if (name === 'waterCornerSW') sprite = buildWaterInnerCorner(n, 'sw')
-      else if (name === 'waterCornerSE') sprite = buildWaterInnerCorner(n, 'se')
-      else if (name === 'waterNotchNW') sprite = buildWaterOuterCorner(n, 'nw')
-      else if (name === 'waterNotchNE') sprite = buildWaterOuterCorner(n, 'ne')
-      else if (name === 'waterNotchSW') sprite = buildWaterOuterCorner(n, 'sw')
-      else if (name === 'waterNotchSE') sprite = buildWaterOuterCorner(n, 'se')
-    }
-    this.edgeCache.set(name, sprite)
-    return sprite
   }
 
   /** Ground character at a tile; anything outside the map reads as land. */
@@ -3251,7 +2723,7 @@ export class WorldRenderer {
     const cached = this.playerCache.get(cacheKey)
     if (cached) return cached
     const directional = direction === 'down' ? 'down' : direction === 'up' ? 'up' : 'side'
-    const source: SpriteSource = actionPose
+    const source: unknown = actionPose
       ? playerActionSprites[directional][actionPose]
       : playerSprites[directional]
     const native = this.nativeTile()
@@ -3359,7 +2831,7 @@ export class WorldRenderer {
   /** Bucket every scene entry by its base tile row, once. */
   private ensureSceneRows(): void {
     if (this.sceneRowBuckets) return
-    const buckets: (readonly SceneEntry[])[] = []
+    const buckets: SceneEntry[][] = []
     for (const entry of this.staticScene) {
       const row = Math.floor(entry.depth / this.tileSize)
       const bucket = buckets[row] ?? (buckets[row] = [])
@@ -3567,7 +3039,7 @@ export class WorldRenderer {
     const waterReacting = activeAction !== null && WATER_ACTION_TYPES.has(entry.type)
     const waterBob = waterReacting ? Math.round(Math.sin(actionProgress * Math.PI)) : 0
     const buildingNudge = activeAction && BUILDING_ACTION_TYPES.has(entry.type) &&
-      (activeAction.kind === 'open' || activeAction.kind === 'knock') &&
+      activeAction.kind === 'open' &&
       actionProgress > 0 && actionProgress < 0.35
       ? 1
       : 0
@@ -3822,14 +3294,22 @@ export class WorldRenderer {
     const cy = Math.round(this.projectY(roamer.y, camY))
     const sprite = this.propSprite(roamer.type)
     if (!sprite || sprite.frames.length === 0) return
-    const frameIndex = roamer.frame % sprite.frames.length
-    const canvas = this.frameCanvas('prop', roamer.type, sprite, frameIndex)
+    const frameIndex = ((roamer.frame % sprite.frames.length) + sprite.frames.length) % sprite.frames.length
+    const frame = sprite.frames[frameIndex]
+    if (!frame) return
+    const mirror = roamer.direction === 'left'
+    const canvas = this.frameCanvas('prop', roamer.type, sprite, frameIndex, mirror)
     if (!canvas) return
     const w = canvas.width
     const h = canvas.height
     if (cx + w < -this.cullMargin || cx - w > this.viewWidth + this.cullMargin) return
     if (cy + h < -this.cullMargin || cy - h > this.viewHeight + this.cullMargin) return
-    ctx.drawImage(canvas, Math.round(cx - w / 2), Math.round(cy - h))
+    // Feet on the ground: drop the sprite's transparent bottom rows, and
+    // bob a pixel on alternate steps so a single-frame sprite still walks.
+    const pad = frameBottomPad(frame) * this.spriteScale
+    const bob = roamer.moving && Math.floor(roamer.frame) % 2 === 1 ? -this.spriteScale : 0
+    this.drawStructureShadow(ctx, cx, cy, w * 0.8, roamer.type)
+    ctx.drawImage(canvas, Math.round(cx - w / 2), Math.round(cy - h + pad + bob))
   }
 
   private drawCompanion(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
@@ -4598,7 +4078,7 @@ export class WorldRenderer {
       ctx.fillRect(cx - unit, cy - radius, unit, radius * 2)
       ctx.fillStyle = '#fff0bd'
       ctx.fillRect(cx - unit, cy - unit, unit, unit)
-    } else if ((action.kind === 'draw' || action.kind === 'drink') && WATER_ACTION_TYPES.has(action.targetType)) {
+    } else if (action.kind === 'drink' && WATER_ACTION_TYPES.has(action.targetType)) {
       const target = this.staticScene.find((entry) => entry.key === action.targetKey)
       const waterY = cy - Math.round((target?.height ?? 8) * this.spriteScale * 0.55)
       const radius = (4 + 3 * punch) * unit
@@ -4659,6 +4139,19 @@ export class WorldRenderer {
     ctx.ellipse(cx, cy, radius, radius * ROW_COMPRESS, 0, 0, Math.PI * 2)
     ctx.fill()
     ctx.restore()
+  }
+
+  /**
+   * Change the viewport size, e.g. on rotation or a window resize. Caches
+   * that depend on the view (vignette, fringe, light map) are rebuilt.
+   */
+  resize(viewWidth: number, viewHeight: number): void {
+    if (viewWidth === this.viewWidth && viewHeight === this.viewHeight) return
+    this.viewWidth = viewWidth
+    this.viewHeight = viewHeight
+    this.vignette = null
+    this.fringe = null
+    this.atmosphere.resize(viewWidth, viewHeight)
   }
 
   /** Soft warm light in the middle, gentle dusk in the corners. Built once per context. */

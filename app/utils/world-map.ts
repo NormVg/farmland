@@ -1,4 +1,5 @@
 import worldMapData from './world-map.json'
+import worldRules from './world-rules.json'
 
 /**
  * A prop or critter placed on the world grid.
@@ -43,119 +44,12 @@ interface WorldMapData {
 export const worldMap: WorldMapData = worldMapData
 
 /** Object types the player cannot walk through. */
-export const solidObjectTypes: Set<string> = new Set([
-  'cottage',
-  'pine',
-  'bush',
-  'rock',
-  'campfire',
-  'lamp',
-  'sign',
-  'fence',
-  'barn',
-  'scarecrow',
-  'haybale',
-  'trough',
-  'oak',
-  'willow',
-  'crate',
-  'rowboat',
-  'driftwood',
-  'store',
-  'windmill',
-  'cow',
-  'bull',
-  'horse',
-  'goat',
-  'pig',
-  'bench',
-  'mailbox',
-  'beeSkep',
-  'stoneWall',
-  'stonePost',
-  'house',
-  'hut',
-  'mudHut',
-  'waterWheelHouse',
-  'well',
-  'waterWheel',
-  'witchHouse',
-  'witchWell',
-  'hauntedHouse',
-  'castle',
-  'castleWall',
-  'tower',
-  'keep',
-  'princessTower',
-  'dragonDen',
-  'dragonDenBig',
-  'deadTree',
-  'gravestone',
-  'crystalCluster',
-  'magicMushroom',
-  'potionPot',
-  'iceCave',
-  'glacier',
-  'snowman',
-  'snowPine',
-  'iceShard',
-  'volcanoCone',
-  'volcanoBig',
-  'lavaFlow',
-  'fireVent',
-  'obsidian',
-  'charredTree',
-  'cactus',
-  'palm',
-  'tent',
-  'bones',
-  'cherryTree',
-  'teaHouse',
-  'stoneLantern',
-  'blossomArch',
-  'brokenTemple',
-  'pillar',
-  'mossyStatue',
-  'vineArch',
-  'mountainShrine',
-  'mineEntrance',
-  'cairn',
-  'gemVein',
-  // 256x200 continent additions.
-  'hauntedTree',
-  'hauntedBush',
-  'hangingVines',
-  'skullPile',
-  'basaltColumn',
-  'lavaPool',
-  'emberVent',
-  'burntTree',
-  'ashMound',
-  'volcanicRock',
-  'lavaFall',
-  'steamVent',
-  'chapel',
-  'stable',
-  'banner',
-  'brazier',
-  'hoard',
-  'bonePile',
-  'frozenFalls',
-  'waterfall',
-  'ropeBridge',
-  'volcanoMassif',
-  'knight',
-  'cannon',
-  'weaponRack'
-])
+export const solidObjectTypes: Set<string> = new Set(worldRules.solidObjectTypes)
 
 /** Walkable ground: ridge cover ('C') is traversable; 'X' is the blocked cliff.
  *  The southern floors (crystal 'k', fae 'e', moor 'h') are walkable too —
  *  they are open ground, not walls, and the assembler treats them as such. */
-const walkableGroundChars = new Set([
-  '.', '-', 's', 'f', 't', 'd', 'c', 'w', 'n', 'C', 'B', 'D', 'A',
-  'a', 'j', 'm', 'g', 'i', 'p', 'r', 'k', 'e', 'h'
-])
+const walkableGroundChars = new Set(worldRules.walkableGround)
 
 /** True when the ground character can be walked on. Water and cliffs are not walkable. */
 export function isWalkableTile(tile: string): boolean {

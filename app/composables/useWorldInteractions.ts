@@ -66,6 +66,10 @@ export interface WorldAction {
 export interface UseWorldInteractionsOptions {
   tileSize: number
   objects: readonly WorldObject[]
+  /** Types whose placed objects walk around; their static tile is ignored. */
+  movingTypes?: ReadonlySet<string>
+  /** Live positions (feet, world px) of the walking objects, keyed like placed ones. */
+  movingTargets?: () => readonly { key: string; type: string; x: number; y: number }[]
   onPetCat?: (now: number) => void
   onHarvest?: (key: string, harvested: boolean) => void
   onSit?: (sitting: boolean) => void
@@ -145,6 +149,25 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
   const cooldowns = new Map<string, number>()
   const harvestedSprouts = new Map<string, number>()
 
+  // Spatial grid: every interactable object listed in each cell its
+  // footprint touches, so a frame only checks the few cells near the player.
+  const CELL = 8
+  const cells = new Map<number, WorldObject[]>()
+  for (const object of options.objects) {
+    if (options.movingTypes?.has(object.type) || !interactionFor(object.type)) continue
+    const width = Math.max(1, Math.floor(object.width ?? 1))
+    const height = Math.max(1, Math.floor(object.height ?? 1))
+    for (let cy = Math.floor(object.y / CELL); cy <= Math.floor((object.y + height - 1) / CELL); cy++) {
+      for (let cx = Math.floor(object.x / CELL); cx <= Math.floor((object.x + width - 1) / CELL); cx++) {
+        const id = cy * 4096 + cx
+        let list = cells.get(id)
+        if (!list) cells.set(id, (list = []))
+        list.push(object)
+      }
+    }
+  }
+  const seen = new Set<WorldObject>()
+
   function update(now: number, playerX: number, playerY: number, catX: number, catY: number): void {
     const tileSize = options.tileSize
     const tileX = Math.floor(playerX / tileSize)
@@ -158,14 +181,16 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
       }
     }
 
-    let best: Candidate | null = null
-    for (const object of options.objects) {
+    let best = null as Candidate | null
+    const consider = (object: WorldObject): void => {
+      if (seen.has(object)) return
+      seen.add(object)
       const spec = interactionFor(object.type)
-      if (!spec) continue
+      if (!spec) return
       const key = objectKey(object)
-      if (harvestedSprouts.has(key)) continue
+      if (harvestedSprouts.has(key)) return
       const distance = footprintDistance(object, tileX, tileY)
-      if (distance > INTERACTION_RANGE_TILES) continue
+      if (distance > INTERACTION_RANGE_TILES) return
       const width = Math.max(1, Math.floor(object.width ?? 1))
       const height = Math.max(1, Math.floor(object.height ?? 1))
       best = betterCandidate(best, {
@@ -175,6 +200,36 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
           message: object.message, distance,
           worldX: (object.x + width / 2) * tileSize,
           worldY: (object.y + height / 2) * tileSize
+        }
+      })
+    }
+    seen.clear()
+    const reach = INTERACTION_RANGE_TILES
+    for (let cy = Math.floor((tileY - reach) / CELL); cy <= Math.floor((tileY + reach) / CELL); cy++) {
+      for (let cx = Math.floor((tileX - reach) / CELL); cx <= Math.floor((tileX + reach) / CELL); cx++) {
+        for (const object of cells.get(cy * 4096 + cx) ?? []) consider(object)
+      }
+    }
+
+    // Walkers answer where they stand now, not where they were placed.
+    for (const mover of options.movingTargets?.() ?? []) {
+      const spec = interactionFor(mover.type)
+      if (!spec) continue
+      const moverTileX = Math.floor(mover.x / tileSize)
+      const moverTileY = Math.floor(mover.y / tileSize)
+      const distance = Math.max(Math.abs(moverTileX - tileX), Math.abs(moverTileY - tileY))
+      if (distance > INTERACTION_RANGE_TILES) continue
+      const placed = mover.key.split(':')
+      best = betterCandidate(best, {
+        rank: targetRank(mover.type),
+        target: {
+          key: mover.key, type: mover.type,
+          x: Number(placed[1]), y: Number(placed[2]), width: 1, height: 1,
+          spec, distance,
+          // Tile-snapped, so the prompt only changes when the walker
+          // crosses a tile, not on every frame of its stroll.
+          worldX: (moverTileX + 0.5) * tileSize,
+          worldY: (moverTileY + 0.5) * tileSize
         }
       })
     }
@@ -263,7 +318,7 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
         target.worldY,
         spec.knockback.tiles,
         600,
-        spec.knockback.toward === 'target' ? 'toward' : 'away'
+        'toward' in spec.knockback ? 'toward' : 'away'
       )
     }
 

@@ -894,7 +894,6 @@ const WATER_WHEEL_CY = 24
 const WATER_WHEEL_R = 18
 const WATER_WHEEL_RIM = 14
 const WATER_WHEEL_PADDLE_R = 19.5
-const WATER_WHEEL_WATERLINE = 42
 
 /** One-pixel Bresenham line for grain and iron detail. */
 function waterWheelLine(grid: string[][], x0: number, y0: number, x1: number, y1: number, ch: string): void {

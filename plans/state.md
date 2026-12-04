@@ -1,58 +1,53 @@
 # Live state tracker
 
-Updated by the main thread after every work burst. This file is the single
-source of truth for where the build stands.
+The single source of truth for where the build stands. Update it after
+every work burst.
 
-## Done
+## Where it stands (branch `upgrade/next-level`)
 
-- Interaction wave committed and pushed as 9f27c96: registry, composable,
-  HUD, renderer effects, sounds, tests. Verified on screen.
-- Project renamed to Farmland everywhere, including the GitHub repository:
-  origin is now https://github.com/NormVg/farmland.git.
-- The map is expanded twice and assembled: 96x76, 492 objects, 27
-  landmarks, 980 fluid tiles in one connected body, every landmark
-  reachable from spawn. The mountain band carries Shepherd's Hollow, Bell
-  Vale, and Delve Hollow, with the shepherd stream tied through the dunes
-  into the oasis.
-- The map suite is 30/30 green: dimensions 96x76, snow and lava, the
-  causeway rule, the 27-landmark roster, solid types for every new prop,
-  the six-region coverage test, the mountain band test, and the paddock
-  herd count scoped to inside the ring now that goats also live in the
-  mountains.
-- Landed and verified on disk: the pathfinder (world-pathfinding.ts),
-  the jobs and story catalog (world-jobs.json, world-jobs.ts), the
-  interaction registry grown by 42 specs with its test updated, sprite
-  modules magic, volcano, desert, ruins, and mountains, the autopilot
-  PixelWorld integration, the autopilot HUD (index.vue, main.css), and
-  the whole-map preview tool (scripts/render-map-preview.mjs).
+- **World**: 256x300 tiles in twenty regions (`world-regions.json`),
+  ~4,600 objects, 57 landmarks, assembled by `scripts/assemble-world.mjs`.
+  Collision rules live in `app/utils/world-rules.json`, shared by the
+  game, the assembler and the tests.
+- **Floor**: baked in 8x8-tile chunks by `world-ground-baker.ts`, with
+  organic seams, elevation shading, painted water, and procedural
+  flagstones, gravel, ash, lava and cliff massifs.
+- **Atmosphere**: `world-atmosphere.ts` runs an eight-minute day, a light
+  map lit by every lamp, fire, lava pool, crystal and lit window, cloud
+  shadows, showers in wet regions, and particles that fit each region.
+  It costs about 1–2 ms per frame.
+- **Engines**: heap A* with multi-goal search and line-of-sight smoothing
+  (worst job plan ~7 ms); the autopilot has a stuck watch and a real
+  on/off switch; the roamers (knights, the witch) walk their home ground
+  and stop to face the player; interactions use a spatial grid.
+- **HUD**: clock, places-found counter, region banners, discovery cards,
+  an autopilot subtitle and three-state chip, a title card on the first
+  visit, a smaller minimap, and a full world map on `M`. A journal
+  (position, hour, discoveries) is saved in localStorage.
+- **Checks**: `pnpm test` passes 41/41; `pnpm typecheck` (vue-tsc) is clean.
+  Walking holds 60 fps with at most one dropped frame per five seconds over
+  the heaviest ground.
 
-## In flight (1 agent)
+## URL switches for checking
 
-- expansion_wiring (Kimi): bank, renderer, world-map.ts registration for
-  every new module; reminded to add cairn and gemVein to the solid types.
+`?time=H`, `?rain=1|0`, `?at=x,y` (skips the title card), `?new` (fresh journal).
 
-## Blocked
+## Known rough edges
 
-Nothing. Everything else has landed and been verified: all eight sprite
-modules, the pathfinder, the jobs suite (30/30 green with a mutation
-check), the sounds gates for every new water (build green), the
-whole-map preview tool, the autopilot brain (strict typecheck plus a
-full chapter-loop harness, real-map smoke check on all 23 job targets),
-the autopilot PixelWorld integration, the autopilot HUD, the first
-schematic design critique with the oasis and stream composition fixes
-applied, and the meander-aware suite at 30/30.
+- Big sprite props such as `lavaFall` still draw a hard dark frame.
+- The ridge cover floor (`C`, tall grass) has a strong row pattern in its
+  tile art.
+- Cliff massifs keep square outlines, because their edges are exact
+  collision.
+- The assembler needs its region fragments in `/tmp`, so it cannot be
+  re-run from a clean checkout.
 
-## Next, in order
+## Next
 
-1. On wiring report: resolve any build break from in-flight sprites, run
-   pnpm build, and green the whole suite.
-2. Render the whole map with scripts/render-map-preview.mjs and critique
-   every region against the plans/06 rulebook before calling them done;
-   fix what the critique names.
-3. Full verification per plans/05: suite, build, every region on screen
-   through the headed browser, the interaction HUD, and the autopilot
-   live run.
-4. Commits A and B per plans/05, then push to
-   https://github.com/NormVg/farmland.git.
-5. After the living world lands: the giant-file refactor wave per
-   plans/07-code-health.md.
+1. Redraw the props that still frame themselves (lava falls, a few
+   southern structures).
+2. Give ridge cover a procedural painter like the other floors.
+3. Ambient sound that follows the new weather and the time of day: rain
+   on wet regions, crickets at night.
+4. Commit the region fragments under `scripts/fragments/`, so the world can
+   be reassembled from the repository.

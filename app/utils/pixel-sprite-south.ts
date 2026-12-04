@@ -865,7 +865,6 @@ function composeFloatingIsland(): PixelFrame {
 
   // Waterfall spilling off the right edge and fading into mist.
   for (let y = 30; y <= 74; y++) {
-    const t = (y - 30) / 44
     const left = 104 + Math.round(Math.sin(y * 0.35) * 1)
     const right = 112 + Math.round(Math.sin(y * 0.28 + 1) * 1)
     for (let x = left; x <= right; x++) {

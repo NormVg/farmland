@@ -1,10 +1,14 @@
 import { readonly, ref } from 'vue'
 import { JOB_CHAPTERS, jobsForChapter, type StoryJob } from '~/utils/world-jobs'
-import { nearestReachableTarget, prunePath, type PathNode } from '~/utils/world-pathfinding'
+import { nearestReachableTarget, smoothPath, type PathNode } from '~/utils/world-pathfinding'
 import type { Landmark, WorldObject } from '~/utils/world-map'
 /** What the HUD needs to narrate the autopilot's current beat. */
 export interface AutopilotStatus {
-  active: boolean; mode: 'idle' | 'traveling' | 'acting'
+  /** True while the autopilot is driving the player right now. */
+  active: boolean
+  /** True while the autopilot may take over after an idle spell. */
+  enabled: boolean
+  mode: 'idle' | 'traveling' | 'acting'
   chapterTitle: string; jobTitle: string; line: string | null
 }
 type AutopilotOptions = {
@@ -13,6 +17,8 @@ type AutopilotOptions = {
 }
 const DEFAULT_IDLE_MS = 9000, CHAPTER_PAUSE_MS = 2600, CALM_PACE = 0.55, ARRIVE_TILES = 0.15
 const RETRY_MS = 300, MAX_INTERACT_ATTEMPTS = 6, NO_AXIS = { x: 0, y: 0 }
+/** No progress toward the next waypoint for this long means a replan. */
+const STUCK_MS = 1800, MAX_REPLANS = 3
 function addGoal(
   candidates: Array<{ goal: PathNode; key: string }>, seen: Set<string>, blocked: readonly boolean[][],
   x: number, y: number, key: string
@@ -25,7 +31,7 @@ function addGoal(
   candidates.push({ goal: { x, y }, key })
 }
 function sameStatus(a: AutopilotStatus, b: AutopilotStatus): boolean {
-  return a.active === b.active && a.mode === b.mode && a.chapterTitle === b.chapterTitle &&
+  return a.active === b.active && a.enabled === b.enabled && a.mode === b.mode && a.chapterTitle === b.chapterTitle &&
     a.jobTitle === b.jobTitle && a.line === b.line
 }
 /** The world plays itself when the user is idle and yields the moment they drive. */
@@ -34,7 +40,7 @@ export function useAutopilot(options: AutopilotOptions) {
   const enabled = ref(true)
   const firstChapter = JOB_CHAPTERS[0]
   let currentJobs: readonly StoryJob[] = firstChapter ? jobsForChapter(firstChapter) : []
-  const status = ref<AutopilotStatus>({ active: false, mode: 'idle', chapterTitle: firstChapter?.title ?? '', jobTitle: currentJobs[0]?.title ?? '', line: null })
+  const status = ref<AutopilotStatus>({ active: false, enabled: true, mode: 'idle', chapterTitle: firstChapter?.title ?? '', jobTitle: currentJobs[0]?.title ?? '', line: null })
 
   let chapterIndex = 0, jobIndex = 0, completions = 0, waypoint = 0, attempts = 0
   let phase: 'chapter-intro' | 'job-travel' | 'job-act' | 'job-linger' | 'chapter-outro' = 'chapter-intro'
@@ -44,13 +50,17 @@ export function useAutopilot(options: AutopilotOptions) {
   let usedTargets = new Set<string>()
   let needsPlan = true, started = false, engaged = false, disposed = false, published = false
   let lastInputAt: number | null = null
+  /** Stuck watch: best distance to the current waypoint and when it improved. */
+  let bestGap = Infinity, progressAt = 0, replans = 0
+  /** Set by `setEnabled(true)`: take over on the next tick, not after idling. */
+  let engageNow = false
 
-  function resetPath(): void { path = []; waypoint = 0; targetKey = null; needsPlan = true }
+  function resetPath(): void { path = []; waypoint = 0; targetKey = null; needsPlan = true; bestGap = Infinity }
 
   function publish(): void {
     const chapter = JOB_CHAPTERS[chapterIndex]
     const job = currentJobs[Math.min(jobIndex, currentJobs.length - 1)]
-    const next: AutopilotStatus = { active: engaged, mode: engaged ? (phase === 'job-travel' ? 'traveling' : 'acting') : 'idle', chapterTitle: chapter?.title ?? '', jobTitle: job?.title ?? '', line }
+    const next: AutopilotStatus = { active: engaged, enabled: enabled.value, mode: engaged ? (phase === 'job-travel' ? 'traveling' : 'acting') : 'idle', chapterTitle: chapter?.title ?? '', jobTitle: job?.title ?? '', line }
     if (!published || !sameStatus(status.value, next)) { status.value = next; published = true }
   }
 
@@ -122,21 +132,16 @@ export function useAutopilot(options: AutopilotOptions) {
     if (!job) return false
     const blocked = options.blocked()
     const start: PathNode = { x: Math.floor(x / options.tileSize), y: Math.floor(y / options.tileSize) }
+    // One Dijkstra pass over every unused target's ring finds the nearest
+    // reachable one; a second pass allows repeats once the fresh ones run out.
     for (const allowUsed of [false, true]) {
       const candidates = collectObjectGoals(job, blocked, allowUsed)
       if (candidates.length === 0) continue
-      const nearest = candidates.slice().sort((a, b) =>
-        Math.abs(a.goal.x - start.x) + Math.abs(a.goal.y - start.y) -
-        Math.abs(b.goal.x - start.x) - Math.abs(b.goal.y - start.y)
-      ).slice(0, 24)
-      let best = nearestReachableTarget(blocked, start, nearest.map((entry) => entry.goal))
-      if (!best && nearest.length < candidates.length) {
-        best = nearestReachableTarget(blocked, start, candidates.map((entry) => entry.goal))
-      }
+      const best = nearestReachableTarget(blocked, start, candidates.map((entry) => entry.goal))
       if (!best) continue
       const match = candidates.find((entry) => entry.goal.x === best.goal.x && entry.goal.y === best.goal.y)
       targetKey = match?.key ?? null
-      path = prunePath(best.path)
+      path = smoothPath(blocked, start, best.path)
       waypoint = 0
       return true
     }
@@ -145,7 +150,7 @@ export function useAutopilot(options: AutopilotOptions) {
     const best = nearestReachableTarget(blocked, start, [{ x: landmark.x, y: landmark.y }])
     if (!best) return false
     targetKey = `landmark:${landmark.id}`
-    path = prunePath(best.path)
+    path = smoothPath(blocked, start, best.path)
     waypoint = 0
     return true
   }
@@ -158,15 +163,23 @@ export function useAutopilot(options: AutopilotOptions) {
       const dy = (node.y + 0.5) * options.tileSize - y
       if (Math.hypot(dx, dy) > radius) return false
       waypoint += 1
+      bestGap = Infinity
     }
     return true
   }
+  /**
+   * Turn the autopilot on or off. Turning it on hands it the controls at
+   * once; turning it off stops it now and keeps it off until switched on.
+   */
   function setEnabled(value: boolean): void {
     enabled.value = value
-    if (!value) { engaged = false; resetPath(); publish() }
+    engageNow = value
+    if (!value) { engaged = false; resetPath(); if (phase === 'job-act') phase = 'job-travel' }
+    publish()
   }
   function noteUserInput(now: number): void {
     lastInputAt = now
+    engageNow = false
     if (!engaged) return
     engaged = false; resetPath()
     if (phase === 'job-act') phase = 'job-travel'
@@ -185,7 +198,7 @@ export function useAutopilot(options: AutopilotOptions) {
   function update(now: number, x: number, y: number): void {
     if (disposed) return
     if (lastInputAt === null) lastInputAt = now
-    const shouldEngage = enabled.value && now - lastInputAt >= idleMs
+    const shouldEngage = enabled.value && (engageNow || now - lastInputAt >= idleMs)
     if (shouldEngage !== engaged) {
       engaged = shouldEngage
       if (engaged) { resetPath(); if (phase === 'job-act') phase = 'job-travel' }
@@ -203,8 +216,25 @@ export function useAutopilot(options: AutopilotOptions) {
         if (needsPlan) {
           if (!plan(x, y)) { advanceJob(now); break }
           needsPlan = false
+          progressAt = now
+          bestGap = Infinity
         }
-        if (!advanceWaypoints(x, y)) break
+        if (!advanceWaypoints(x, y)) {
+          // Stuck watch: a shove, a roaming knight or a tight corner can pin
+          // the walker. No progress for a while means plan again from here.
+          const node = path[waypoint]
+          if (node) {
+            const gap = Math.hypot((node.x + 0.5) * options.tileSize - x, (node.y + 0.5) * options.tileSize - y)
+            if (gap < bestGap - 1) { bestGap = gap; progressAt = now }
+            else if (now - progressAt > STUCK_MS) {
+              replans += 1
+              if (replans > MAX_REPLANS) { replans = 0; advanceJob(now) }
+              else { const keep = targetKey; resetPath(); targetKey = keep }
+            }
+          }
+          break
+        }
+        replans = 0
         phase = 'job-act'
         attempts = 0
         retryAt = now
@@ -252,7 +282,7 @@ export function useAutopilot(options: AutopilotOptions) {
     resetPath()
     usedTargets.clear()
     line = null
-    status.value = { active: false, mode: 'idle', chapterTitle: '', jobTitle: '', line: null }
+    status.value = { active: false, enabled: false, mode: 'idle', chapterTitle: '', jobTitle: '', line: null }
   }
 
   return { status: readonly(status), enabled: readonly(enabled), setEnabled, noteUserInput, axis, update, dispose }

@@ -29,7 +29,6 @@ import { rockSprite } from '~/utils/pixel-sprite-tree-rock'
 import { legacyPropSprites } from '~/utils/pixel-sprites'
 import { magicSprites } from '~/utils/pixel-sprite-magic'
 import { magicCreatureSprites } from '~/utils/pixel-sprite-magic-creatures'
-import { princessSprites } from '~/utils/pixel-sprite-princess'
 import { winterSprites } from '~/utils/pixel-sprite-winter'
 import { volcanoSprites } from '~/utils/pixel-sprite-volcano'
 import { desertSprites } from '~/utils/pixel-sprite-desert'
@@ -178,7 +177,6 @@ export const propSprites = {
   gatehouse: castleSprites.gatehouse,
   tower: castleSprites.tower,
   keep: castleSprites.keep,
-  princessTower: princessSprites.princessTower,
 
   // Region-scale monuments (re-authored for the 256x200 continent).
   dragonDenBig: dragonSprites.dragonDenBig,
@@ -240,7 +238,6 @@ export const propSprites = {
   bat: magicCreatureSprites.bat,
 
   // Frozen Crags.
-  iceCave: winterSprites.iceCave,
   snowman: winterSprites.snowman,
   snowPine: winterSprites.snowPine,
   penguin: winterSprites.penguin,
@@ -253,22 +250,15 @@ export const propSprites = {
   charredTree: volcanoSprites.charredTree,
 
   // Sunscar Dunes.
-  cactus: desertSprites.cactus,
-  palm: desertSprites.palm,
-  tent: desertSprites.tent,
   bones: desertSprites.bones,
   scarab: desertSprites.scarab,
 
   // Cherry Grove.
-  cherryTree: blossomSprites.cherryTree,
-  teaHouse: blossomSprites.teaHouse,
   stoneLantern: blossomSprites.stoneLantern,
   blossomArch: blossomSprites.blossomArch,
   bunny: blossomSprites.bunny,
 
   // Sunken Ruins.
-  brokenTemple: ruinsSprites.brokenTemple,
-  pillar: ruinsSprites.pillar,
   mossyStatue: ruinsSprites.mossyStatue,
   vineArch: ruinsSprites.vineArch,
   owl: ruinsSprites.owl,
