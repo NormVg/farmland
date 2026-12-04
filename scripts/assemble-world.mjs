@@ -24,37 +24,16 @@ const WIDTH = regions.width
 const HEIGHT = regions.height
 const SPAWN = regions.spawn
 
-const WALKABLE = new Set(['.', '-', 's', 'f', 't', 'n', 'C', 'B', 'D', 'A', 'a', 'j', 'm', 'g', 'i', 'p', 'r', 'k', 'e', 'h'])
-const BLOCKED = new Set(['~', 'v', 'X'])
+const RULES = JSON.parse(readFileSync(new URL('../app/utils/world-rules.json', import.meta.url), 'utf8'))
+const WALKABLE = new Set(RULES.walkableGround)
+const BLOCKED = new Set(RULES.blockedGround)
 const FLUID = new Set(['~', 'B', 'D', 'A'])
 const FORBIDDEN_FOOTPRINT = new Set(['~', 'X', 'v', 'B', 'D', 'A', '-'])
 const WATER_DWELLERS = new Set(['koi', 'bass', 'minnow', 'lily', 'crocodile', 'seaSerpent', 'glowCoral', 'buoy'])
 const SHORE_DWELLERS = new Set(['gull'])
 const WATER_STRUCTURES = new Set(['waterWheelHouse'])
 
-const SOLID_TYPES = new Set([
-  'cottage', 'pine', 'bush', 'rock', 'campfire', 'lamp', 'sign', 'fence', 'barn', 'scarecrow',
-  'haybale', 'trough', 'oak', 'willow', 'crate', 'rowboat', 'driftwood', 'store', 'windmill',
-  'cow', 'bull', 'horse', 'goat', 'pig', 'bench', 'mailbox', 'beeSkep', 'stoneWall', 'stonePost',
-  'house', 'hut', 'mudHut', 'waterWheelHouse', 'well', 'waterWheel', 'witchHouse', 'witchWell',
-  'hauntedHouse', 'castle', 'castleWall', 'tower', 'keep', 'princessTower', 'dragonDen',
-  'dragonDenBig', 'deadTree', 'gravestone', 'crystalCluster', 'magicMushroom', 'potionPot',
-  'iceCave', 'glacier', 'snowman', 'snowPine', 'iceShard', 'volcanoCone', 'volcanoBig', 'lavaFlow',
-  'fireVent', 'obsidian', 'charredTree', 'cactus', 'palm', 'tent', 'bones', 'cherryTree', 'teaHouse',
-  'stoneLantern', 'blossomArch', 'brokenTemple', 'pillar', 'mossyStatue', 'vineArch',
-  'mountainShrine', 'mineEntrance', 'cairn', 'gemVein',
-  // New world types from the redesign.
-  'hauntedTree', 'hauntedBush', 'hangingVines', 'skullPile', 'basaltColumn', 'lavaPool',
-  'emberVent', 'burntTree', 'ashMound', 'volcanicRock', 'lavaFall', 'steamVent', 'chapel',
-  'stable', 'banner', 'brazier', 'hoard', 'scorchMark', 'bonePile', 'frozenFalls',
-  'waterfall', 'ropeBridge', 'volcanoMassif', 'knight', 'cannon', 'weaponRack',
-  // Southern expansion: fantasy creatures and structures (deliberately never
-  // solid: willOWisp, faeRing, floatingIsland, moonPetal, glowCoral, buoy).
-  'griffin', 'golem', 'phoenix', 'seaSerpent', 'treant', 'unicorn',
-  'wizardTower', 'crystalSpire', 'dragonRoost', 'obelisk', 'lighthouse',
-  'bridgeTroll', 'runeStone', 'seaStack', 'wreckBow', 'mythrilVein',
-  'starShard', 'emberGlass', 'spellBook'
-])
+const SOLID_TYPES = new Set(RULES.solidObjectTypes)
 
 function fail(message) {
   console.error('ASSEMBLY FAILED: ' + message)

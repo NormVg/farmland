@@ -5,40 +5,19 @@ import test from 'node:test'
 const mapPath = new URL('../app/utils/world-map.json', import.meta.url)
 const regionsPath = new URL('../app/utils/world-regions.json', import.meta.url)
 const world = JSON.parse(readFileSync(mapPath, 'utf8'))
+// Shared with app/utils/world-map.ts and the assembler.
+const rules = JSON.parse(readFileSync(new URL('../app/utils/world-rules.json', import.meta.url), 'utf8'))
 const regionData = JSON.parse(readFileSync(regionsPath, 'utf8'))
 
-// Mirrors app/utils/world-map.ts: ground the player can walk on.
-const walkableGround = new Set([
-  '.', '-', 's', 'f', 't', 'n', 'C', 'B', 'D', 'A',
-  'a', 'j', 'm', 'g', 'i', 'p', 'r', 'k', 'e', 'h'
-])
+// From world-rules.json: ground the player can walk on.
+const walkableGround = new Set(rules.walkableGround)
 // Blocked ground: water, lava, and the true cliff.
-const blockedGround = new Set(['~', 'v', 'X'])
+const blockedGround = new Set(rules.blockedGround)
 const allowedGround = new Set([...walkableGround, ...blockedGround])
 const fluidChars = new Set(['~', 'B', 'D', 'A'])
 
-// Mirrors app/utils/world-map.ts: object types the player cannot walk through.
-const solidTypes = new Set([
-  'cottage', 'pine', 'bush', 'rock', 'campfire', 'lamp', 'sign', 'fence', 'barn', 'scarecrow',
-  'haybale', 'trough', 'oak', 'willow', 'crate', 'rowboat', 'driftwood', 'store', 'windmill',
-  'cow', 'bull', 'horse', 'goat', 'pig', 'bench', 'mailbox', 'beeSkep', 'stoneWall', 'stonePost',
-  'house', 'hut', 'mudHut', 'waterWheelHouse', 'well', 'waterWheel', 'witchHouse', 'witchWell',
-  'hauntedHouse', 'castle', 'castleWall', 'tower', 'keep', 'princessTower', 'dragonDen',
-  'dragonDenBig', 'deadTree', 'gravestone', 'crystalCluster', 'magicMushroom', 'potionPot',
-  'iceCave', 'glacier', 'snowman', 'snowPine', 'iceShard', 'volcanoCone', 'volcanoBig', 'lavaFlow',
-  'fireVent', 'obsidian', 'charredTree', 'cactus', 'palm', 'tent', 'bones', 'cherryTree', 'teaHouse',
-  'stoneLantern', 'blossomArch', 'brokenTemple', 'pillar', 'mossyStatue', 'vineArch',
-  'mountainShrine', 'mineEntrance', 'cairn', 'gemVein',
-  'hauntedTree', 'hauntedBush', 'hangingVines', 'skullPile', 'basaltColumn', 'lavaPool',
-  'emberVent', 'burntTree', 'ashMound', 'volcanicRock', 'lavaFall', 'steamVent',
-  'chapel', 'stable', 'banner', 'brazier', 'hoard', 'bonePile',
-  'frozenFalls', 'waterfall', 'ropeBridge', 'volcanoMassif',
-  // Southern expansion: fantasy creatures and structures.
-  'griffin', 'golem', 'phoenix', 'seaSerpent', 'treant', 'unicorn',
-  'wizardTower', 'crystalSpire', 'dragonRoost', 'obelisk', 'lighthouse',
-  'bridgeTroll', 'runeStone', 'seaStack', 'wreckBow', 'mythrilVein',
-  'starShard', 'emberGlass', 'spellBook'
-])
+// From world-rules.json: object types the player cannot walk through.
+const solidTypes = new Set(rules.solidObjectTypes)
 
 const objectsOf = (type) => world.objects.filter((object) => object.type === type)
 const objectOf = (type) => objectsOf(type)[0]
@@ -431,15 +410,14 @@ test('every ground character in the map is classified, and the game walkability 
   for (const ch of seen) {
     assert.equal(allowedGround.has(ch), true, `ground "${ch}" is neither walkable nor blocked`)
   }
-  // The southern floors are open ground, not walls: the game's walkability
-  // set must agree with the map's classification.
+  // The game reads the same rules file; make sure world-map.ts still does.
   const source = readFileSync(new URL('../app/utils/world-map.ts', import.meta.url), 'utf8')
-  const match = source.match(/const walkableGroundChars = new Set\(\[([\s\S]*?)\]\)/)
-  assert.ok(match, 'walkableGroundChars set not found in world-map.ts')
-  const gameWalkable = new Set(match[1].match(/'[^']'/g).map((token) => token[1]))
+  assert.match(source, /new Set\(worldRules\.walkableGround\)/, 'world-map.ts builds walkability from world-rules.json')
+  assert.match(source, /new Set\(worldRules\.solidObjectTypes\)/, 'world-map.ts builds solidity from world-rules.json')
   for (const ch of seen) {
+    for (const other of rules.blockedGround) assert.equal(walkableGround.has(other), false, `"${other}" is both walkable and blocked`)
     if (blockedGround.has(ch)) continue
-    assert.equal(gameWalkable.has(ch), true, `game walkability is missing ground "${ch}"`)
+    assert.equal(walkableGround.has(ch), true, `game walkability is missing ground "${ch}"`)
   }
 })
 

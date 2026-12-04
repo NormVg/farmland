@@ -313,7 +313,11 @@ export class GroundBaker {
   /** Per tile: the host floor an isolated speck sits in, or '' if not a speck. */
   private speckHost: string[] | null = null
 
-  constructor(private readonly source: GroundBakerSource) {}
+  private readonly source: GroundBakerSource
+
+  constructor(source: GroundBakerSource) {
+    this.source = source
+  }
 
   /** Forget every baked chunk (the map or palette changed). */
   clear(): void {
