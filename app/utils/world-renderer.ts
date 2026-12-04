@@ -330,7 +330,8 @@ const WATER_WHEEL_HOUSE_SINK_PX = 24
 
 /** Character the map uses for water; also the pond fish live in. */
 const WATER_CHAR = '~'
-const CLIFF_CHAR = 'C'
+/** The blocked cliff massif ('C' is walkable ridge cover, not a cliff). */
+const CLIFF_CHAR = 'X'
 /** River tile the bridge deck crosses: water wearing a timber deck. */
 const BRIDGE_CHAR = 'B'
 /** Stone dam tile: water wearing a walkable crest and a downstream spill. */
@@ -1096,41 +1097,6 @@ function buildSpeckleFrames(size: number, tones: GrassTones): RasterSprite {
   return spriteOf(frames)
 }
 
-/** Grassy lip drawn where a cliff top meets open ground above it. */
-function buildCliffLip(size: number, tones: GrassTones): RasterSprite {
-  const lipH = Math.max(3, Math.round(size * 0.28))
-  const rows = emptyRows(size, lipH)
-  const palette = { l: tones.light, g: tones.base, G: tones.dark, e: 'rgba(35, 45, 30, 0.5)' }
-  for (let y = 0; y < lipH; y++) {
-    for (let x = 0; x < size; x++) {
-      rows[y][x] = y === 0 ? 'l' : y === lipH - 1 ? 'e' : y === lipH - 2 ? 'G' : 'g'
-    }
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
-/** Dark left edge of a cliff run; the light comes from the top left. */
-function buildCliffEdgeDark(size: number): RasterSprite {
-  const rows = emptyRows(size, size)
-  const palette = { e: 'rgba(40, 28, 18, 0.4)', E: 'rgba(40, 28, 18, 0.2)' }
-  for (let y = 0; y < size; y++) {
-    rows[y][0] = 'e'
-    if (size > 1) rows[y][1] = 'E'
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
-/** Sunlit right edge of a cliff run, one shade lifted. */
-function buildCliffEdgeLight(size: number): RasterSprite {
-  const rows = emptyRows(size, size)
-  const palette = { l: 'rgba(196, 202, 210, 0.35)', L: 'rgba(196, 202, 210, 0.18)' }
-  for (let y = 0; y < size; y++) {
-    rows[y][size - 1] = 'l'
-    if (size > 1) rows[y][size - 2] = 'L'
-  }
-  return spriteOf([rowsToFrame(rows, palette)])
-}
-
 /** Loose rubble scattered along the base of a cliff that meets ground. */
 function buildCliffRubble(size: number): RasterSprite {
   const rng = mulberry32(0x4b01e)
@@ -1154,7 +1120,6 @@ function buildCliffContact(size: number): RasterSprite {
   }
   return spriteOf([rowsToFrame(rows, palette)])
 }
-
 
 /** Shadow a cliff face casts onto the ground tile below it. */
 function buildCliffCastShadow(size: number): RasterSprite {
@@ -2392,7 +2357,6 @@ export class WorldRenderer {
   private drawCliffDepth(ctx: CanvasRenderingContext2D, tx: number, ty: number, sx: number, sy: number): void {
     const n = this.nativeTile()
     const belowIsCliff = this.groundChar(tx, ty + 1) === CLIFF_CHAR
-    const aboveIsCliff = this.groundChar(tx, ty - 1) === CLIFF_CHAR
     const drawOverlay = (name: string, sprite: RasterSprite, dy: number): void => {
       const canvas = this.frameCanvas('overlay', name, sprite, 0)
       if (canvas) ctx.drawImage(canvas, sx, sy + dy)
@@ -2401,19 +2365,11 @@ export class WorldRenderer {
     // sprite's own organic rock masses down the middle, and rubble plus a
     // contact shadow where it meets the ground. No horizontal strata band:
     // the face is grey stone, not stacked timber.
-    if (!aboveIsCliff) {
-      drawOverlay('cliffLip', this.overlaySprite('cliffLip', () => buildCliffLip(n, this.grassTones)), 0)
-    }
+    // The baker paints the massif itself (plateau, rim and face); only the
+    // rubble and contact band at the foot remain as overlays.
     if (!belowIsCliff) {
       drawOverlay('cliffRubble', this.overlaySprite('cliffRubble', () => buildCliffRubble(n)), 0)
       drawOverlay('cliffContact', this.overlaySprite('cliffContact', () => buildCliffContact(n)), 0)
-    }
-    // Side edges give the face volume; light comes from the top left.
-    if (this.groundChar(tx - 1, ty) !== CLIFF_CHAR) {
-      drawOverlay('cliffEdgeL', this.overlaySprite('cliffEdgeL', () => buildCliffEdgeDark(n)), 0)
-    }
-    if (this.groundChar(tx + 1, ty) !== CLIFF_CHAR) {
-      drawOverlay('cliffEdgeR', this.overlaySprite('cliffEdgeR', () => buildCliffEdgeLight(n)), 0)
     }
   }
 

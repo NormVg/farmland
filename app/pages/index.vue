@@ -266,7 +266,8 @@ const minimapChipLabel = computed<string>(() => (
 ))
 
 onMounted(() => {
-  if (!loadJournal()?.started) {
+  // Deep links (?at=x,y) go straight into the world.
+  if (!loadJournal()?.started && !new URLSearchParams(window.location.search).has('at')) {
     titleOpen.value = true
     window.addEventListener('keydown', closeTitle)
   }

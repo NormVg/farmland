@@ -43,6 +43,207 @@ export function valueNoise(x: number, y: number, seed: number): number {
 }
 
 /** A tile texture as raw RGBA. */
+/* ---------------- Procedural floors ----------------
+   Paving and gravel are painted in world texel space instead of stamped from
+   a 16px tile, so a courtyard is one laid floor of irregular flagstones and a
+   gravel yard is loose pebbles, never a repeating brick grid. */
+
+type Rgb3 = [number, number, number]
+
+interface Cell {
+  /** Distance to the nearest feature point, and the margin to the next. */
+  d1: number
+  gap: number
+  /** Hash of the owning cell: its stable identity. */
+  owner: number
+  /** Offset from the owning feature point, in cells. */
+  dx: number
+  dy: number
+}
+
+const cellScratch: Cell = { d1: 0, gap: 0, owner: 0, dx: 0, dy: 0 }
+
+/** Jittered Voronoi lookup at (fx, fy) in cell units. Reuses one scratch object. */
+function voronoi(fx: number, fy: number, seed: number): Cell {
+  const ix = Math.floor(fx)
+  const iy = Math.floor(fy)
+  let d1 = 99
+  let d2 = 99
+  let owner = 0
+  let ox = 0
+  let oy = 0
+  for (let j = -1; j <= 1; j++) {
+    for (let i = -1; i <= 1; i++) {
+      const cx = ix + i
+      const cy = iy + j
+      const h = hashCoordinates(cx, cy, seed)
+      const px = cx + 0.1 + ((h % 1000) / 1000) * 0.8
+      const py = cy + 0.1 + (((h >>> 10) % 1000) / 1000) * 0.8
+      const d = (px - fx) * (px - fx) + (py - fy) * (py - fy)
+      if (d < d1) {
+        d2 = d1
+        d1 = d
+        owner = h
+        ox = fx - px
+        oy = fy - py
+      } else if (d < d2) d2 = d
+    }
+  }
+  cellScratch.d1 = Math.sqrt(d1)
+  cellScratch.gap = Math.sqrt(d2) - cellScratch.d1
+  cellScratch.owner = owner
+  cellScratch.dx = ox
+  cellScratch.dy = oy
+  return cellScratch
+}
+
+const FLAG_CELL = 9
+
+/** Laid flagstones: irregular slabs with mortar joints, bevels and wear. */
+export function paintPaving(wx: number, wy: number): Rgb3 {
+  // A gentle warp keeps the joints from looking computed.
+  const warp = valueNoise(wx / 7, wy / 7, 0x1d) * 0.9
+  const cell = voronoi(wx / FLAG_CELL + warp * 0.12, wy / FLAG_CELL - warp * 0.12, 0x3f1)
+  const grain = (hashCoordinates(wx, wy, 0x5a5) % 9) - 4
+  const joint = 1.4 / FLAG_CELL
+  if (cell.gap < joint) {
+    if (hashCoordinates(wx, wy, 0x77) % 19 === 0) return [88, 116, 64]
+    return [86 + grain, 82 + grain, 76 + grain]
+  }
+  const h = cell.owner
+  const tone = (h % 27) - 13
+  const warm = ((h >>> 5) % 9) - 4
+  let r = 160 + tone + warm
+  let g = 154 + tone
+  let b = 142 + tone - warm
+  // Bevel along the joint: the north-west lip catches light, the far lip shades.
+  if (cell.gap < joint * 2.2) {
+    if (cell.dy < 0 || cell.dx < -0.2) { r += 14; g += 14; b += 12 } else { r -= 16; g -= 16; b -= 14 }
+  }
+  const wear = valueNoise(wx / 6, wy / 6, 0x41 + (h % 13))
+  return [r + wear * 9 + grain, g + wear * 9 + grain, b + wear * 8 + grain]
+}
+
+const PEBBLE_CELL = 3.6
+
+/** Loose pebbles bedded in packed earth: a jittered Voronoi of small stones. */
+export function paintGravel(wx: number, wy: number): Rgb3 {
+  const cell = voronoi(wx / PEBBLE_CELL, wy / PEBBLE_CELL, 0x6e1)
+  const grain = (hashCoordinates(wx, wy, 0x5a6) % 7) - 3
+  const owner = cell.owner
+  if (cell.gap < 0.22 || (owner >>> 20) % 6 === 0) {
+    // Earth between the stones (and where a stone is missing).
+    return [112 + grain, 98 + grain, 80 + grain]
+  }
+  const tone = (owner % 31) - 15
+  const hue = (owner >>> 7) % 4
+  let r = 150 + tone
+  let g = 146 + tone
+  let b = 138 + tone
+  if (hue === 0) { r += 10; g += 4; b -= 6 } else if (hue === 1) { r -= 6; g -= 2; b += 6 }
+  // A highlight on the top of each pebble, a shade under it.
+  if (cell.dy < -0.18 && cell.gap > 0.4) { r += 18; g += 18; b += 16 } else if (cell.dy > 0.25) { r -= 16; g -= 16; b -= 14 }
+  return [r + grain, g + grain, b + grain]
+}
+
+/**
+ * A cliff massif, painted per texel. `fromBase` counts texels up from the
+ * massif's south edge; `fromTop` counts down from its north edge (large when
+ * the massif continues north). The bottom ~1.2 tiles are the sheer face;
+ * everything above is the rocky plateau top.
+ */
+export function paintCliff(wx: number, wy: number, n: number, fromBase: number, fromTop: number): Rgb3 {
+  const grain = (hashCoordinates(wx, wy, 0x7c1) % 9) - 4
+  const faceHeight = n * 1.2 + valueNoise(wx / 5, 0.5, 0x2c) * n * 0.3
+  if (fromBase < faceHeight) {
+    // The face: tall rock columns split by dark cracks, lit at the crown and
+    // falling into shadow toward the foot.
+    const t = fromBase / faceHeight
+    const cell = voronoi(wx / 5, wy / 16, 0x4a7)
+    const tone = (cell.owner % 19) - 9
+    const light = 0.62 + t * 0.4
+    let r = (118 + tone) * light
+    let g = (110 + tone) * light
+    let b = (102 + tone) * light
+    if (cell.gap < 0.12) { r *= 0.62; g *= 0.62; b *= 0.66 } else if (cell.dx < -0.25) { r *= 1.1; g *= 1.1; b *= 1.08 }
+    // A bright rim where the plateau breaks into the face.
+    if (faceHeight - fromBase < 1.5) { r = 176; g = 168; b = 150 }
+    return [r + grain, g + grain, b + grain]
+  }
+  // The plateau: weathered slabs and boulders with moss in the hollows.
+  const cell = voronoi(wx / 7, wy / 6, 0x4b9)
+  const tone = (cell.owner % 23) - 11
+  let r = 132 + tone
+  let g = 126 + tone
+  let b = 114 + tone
+  if (cell.gap < 0.1) { r -= 26; g -= 24; b -= 22 } else if (cell.dy < -0.2) { r += 12; g += 12; b += 10 }
+  const moss = valueNoise(wx / 14, wy / 14, 0x61) + valueNoise(wx / 4, wy / 4, 0x62) * 0.35
+  if (moss > 0.25) {
+    const m = Math.min(1, (moss - 0.25) * 2.5)
+    r += (92 - r) * m * 0.7
+    g += (124 - g) * m * 0.7
+    b += (70 - b) * m * 0.7
+  }
+  // The north rim catches the light.
+  if (fromTop < 2) { r += 22; g += 22; b += 18 }
+  return [r + grain, g + grain, b + grain]
+}
+
+/** Volcanic ash: dark basalt grit with pale dust drifts and rare ember cracks. */
+export function paintAsh(wx: number, wy: number): Rgb3 {
+  const grain = (hashCoordinates(wx, wy, 0x3a1) % 11) - 5
+  const dust = valueNoise(wx / 18, wy / 18, 0x3a2) + valueNoise(wx / 6, wy / 6, 0x3a3) * 0.3
+  let r = 62
+  let g = 57
+  let b = 58
+  if (dust > 0.15) {
+    const d = Math.min(1, (dust - 0.15) * 2)
+    r += 34 * d
+    g += 32 * d
+    b += 30 * d
+  }
+  const cell = voronoi(wx / 5, wy / 5, 0x3a4)
+  if (cell.gap > 0.5 && (cell.owner % 5) === 0) { r -= 14; g -= 14; b -= 12 }
+  // Thin glowing fissures, sparse and meandering.
+  const crack = Math.abs(valueNoise(wx / 16, wy / 16, 0x3a5))
+  if (crack < 0.016 && valueNoise(wx / 40, wy / 40, 0x3a6) > 0.35) return [236, 104 + grain * 2, 36]
+  if (crack < 0.035 && valueNoise(wx / 40, wy / 40, 0x3a6) > 0.35) { r += 40; g += 10 }
+  return [r + grain, g + grain, b + grain]
+}
+
+/** Lava: cooling crust plates floating on bright molten seams. */
+export function paintLava(wx: number, wy: number): Rgb3 {
+  const warp = valueNoise(wx / 9, wy / 9, 0x5b1)
+  const cell = voronoi(wx / 7 + warp * 0.3, wy / 6 - warp * 0.3, 0x5b2)
+  const grain = (hashCoordinates(wx, wy, 0x5b3) % 9) - 4
+  if (cell.gap < 0.08) {
+    const t = cell.gap / 0.08
+    return [255, 226 - t * 90 + grain, 110 - t * 80]
+  }
+  if (cell.gap < 0.17) return [236 + grain, 96 + grain, 28]
+  const heat = Math.max(0, 1 - (cell.gap - 0.17) / 0.35)
+  const tone = (cell.owner % 15) - 7
+  return [
+    78 + tone + heat * 90 + grain,
+    34 + tone * 0.5 + heat * 22 + grain,
+    28 + tone * 0.5 + grain
+  ]
+}
+
+/** Floors painted procedurally, by kind name. */
+const PAINTERS: Readonly<Record<string, (wx: number, wy: number) => Rgb3>> = {
+  paving: paintPaving,
+  gravel: paintGravel,
+  ash: paintAsh,
+  lava: paintLava
+}
+
+/** Organic floors that may also turn a quarter per tile (square art only). */
+const TURNABLE: ReadonlySet<string> = new Set([
+  'grass', 'tallGrass', 'flower', 'sand', 'snow', 'ash', 'jungle', 'marsh',
+  'ice', 'redRock', 'crystal', 'fae', 'moor'
+])
+
 export interface Texels {
   width: number
   height: number
@@ -66,7 +267,7 @@ export interface GroundBakerSource {
 }
 
 /** Floors whose edges must stay on the tile grid. */
-const HARD_KINDS: ReadonlySet<string> = new Set(['cliff', 'lava', 'crop'])
+const HARD_KINDS: ReadonlySet<string> = new Set(['cliff', 'crop'])
 /** Water whose edge may wander a little; crossings and the dam never move. */
 const OPEN_WATER = '~'
 
@@ -462,6 +663,11 @@ export class GroundBaker {
     let memoY = -1
     let memoTex: Texels | null = null
     let memoDabs: Texels | null = null
+    let memoPaint: ((wx: number, wy: number) => Rgb3) | null = null
+    let memoTurn = false
+    let memoCliff = false
+    let cliffBelow = 0
+    let cliffAbove = 0
 
     for (let y = 0; y < size; y++) {
       const wy = cy * size + y
@@ -483,6 +689,17 @@ export class GroundBaker {
           memoX = sampleX
           memoY = sampleY
           memoTex = this.source.texels(this.charList[id]!, sampleX, sampleY)
+          memoPaint = PAINTERS[this.traitKind[id] ?? ''] ?? null
+          memoTurn = TURNABLE.has(this.traitKind[id] ?? '')
+          memoCliff = this.traitKind[id] === 'cliff'
+          if (memoCliff) {
+            // How far the massif runs south and north of this tile.
+            const self = this.charList[id]!
+            cliffBelow = 0
+            while (cliffBelow < 3 && this.clampedChar(sampleX, sampleY + cliffBelow + 1) === self) cliffBelow++
+            cliffAbove = 0
+            while (cliffAbove < 3 && this.clampedChar(sampleX, sampleY - cliffAbove - 1) === self) cliffAbove++
+          }
           memoDabs = this.traitGrass[id] === 1 ? this.source.speckles(sampleX, sampleY) : null
         }
         let r = 110, g = 170, b = 90
@@ -493,14 +710,20 @@ export class GroundBaker {
           if (!isHard) {
             // A borrowed texture skips its outer 1px ring: some tile art draws
             // a faint frame there, and a frame inside a curved seam reads as grid.
-            if (id !== tileIds[(ty - t0y) * tw + tx - t0x]) {
-              su = su === 0 ? 1 : su === tex.width - 1 ? tex.width - 2 : su
-              sv = sv === 0 ? 1 : sv === tex.height - 1 ? tex.height - 2 : sv
-            }
-            // Soft floors flip per tile, so one texture never stamps a grid.
+            // Many floor tiles also frame themselves, which stamps a grid on
+            // a wide field, so soft floors skip the ring everywhere.
+            su = su === 0 ? 1 : su === tex.width - 1 ? tex.width - 2 : su
+            sv = sv === 0 ? 1 : sv === tex.height - 1 ? tex.height - 2 : sv
+            // Soft floors flip (and organic ones turn) per tile, so one
+            // texture never stamps a grid.
             const flip = hashCoordinates(sampleX, sampleY, 0x51f1)
             if (flip & 1) su = tex.width - 1 - su
             if (flip & 2) sv = tex.height - 1 - sv
+            if (flip & 4 && memoTurn && tex.width === tex.height) {
+              const t = su
+              su = sv
+              sv = t
+            }
           }
           const ti = (sv * tex.width + su) * 4
           if (tex.data[ti + 3]! > 0) {
@@ -508,6 +731,17 @@ export class GroundBaker {
             g = tex.data[ti + 1]!
             b = tex.data[ti + 2]!
           }
+        }
+        if (memoCliff) {
+          const painted = paintCliff(wx, wy, n, cliffBelow * n + (n - 1 - v), cliffAbove * n + v)
+          r = painted[0]
+          g = painted[1]
+          b = painted[2]
+        } else if (memoPaint) {
+          const painted = memoPaint(wx, wy)
+          r = painted[0]
+          g = painted[1]
+          b = painted[2]
         }
         if (memoDabs) {
           const dabs = memoDabs
