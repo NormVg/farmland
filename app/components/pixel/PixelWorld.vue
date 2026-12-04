@@ -51,8 +51,21 @@ const canvasEl = ref<HTMLCanvasElement | null>(null)
 const controls = usePlayerControls(rootEl)
 
 const tileSize = worldMap.tileSize > 0 ? worldMap.tileSize : 16
-const VIEW_W = VIEW_TILES_W * tileSize
-const VIEW_H = VIEW_TILES_H * tileSize
+/**
+ * The view follows the screen's own shape, so a phone held upright gets a
+ * tall view instead of a cropped strip of a wide one. Small screens show
+ * fewer tiles (bigger sprites); a desktop shows the classic 24x15.
+ */
+function fitView(cssW: number, cssH: number): { w: number; h: number } {
+  const aspect = Math.min(3, Math.max(0.3, cssW / Math.max(1, cssH)))
+  const area = Math.min(VIEW_TILES_W * VIEW_TILES_H, Math.max(130, (cssW * cssH) / (40 * 40)))
+  const w = Math.round(Math.sqrt(area * aspect) * tileSize)
+  return { w, h: Math.round(w / aspect) }
+}
+// Server and first client render agree on the classic size; onMounted refits.
+let VIEW_W = VIEW_TILES_W * tileSize
+let VIEW_H = VIEW_TILES_H * tileSize
+const viewSize = ref({ w: VIEW_W, h: VIEW_H })
 const MOVE_SPEED = MOVE_TILES_PER_SEC * tileSize
 /** Feet box: a quarter tile wide and three-sixteenths of a tile tall. */
 const PLAYER_HALF_W = Math.round(tileSize / 4)
@@ -60,7 +73,7 @@ const PLAYER_HALF_H = Math.round((tileSize * 3) / 16)
 const collisionGrid = createCollisionGrid()
 const renderer = new WorldRenderer({ viewWidth: VIEW_W, viewHeight: VIEW_H })
 /** Aspect ratio carried into the CSS so the frame always matches the canvas. */
-const frameStyle = { aspectRatio: `${VIEW_W} / ${VIEW_H}` }
+const frameStyle = computed(() => ({ aspectRatio: `${viewSize.value.w} / ${viewSize.value.h}` }))
 const ariaLabel = computed(() => {
   if (props.label) return props.label
   const spots = worldMap.landmarks.map((landmark) => landmark.label.toLowerCase()).join(', ')
@@ -1245,11 +1258,14 @@ onMounted(() => {
   else if (journal && !params.has('time')) clock.setHour(performance.now(), journal.hour)
   emit('discovery', { id: null, label: null, count: discovered.size, total: worldMap.landmarks.length })
   window.addEventListener('pagehide', onPageHide)
+  window.addEventListener('resize', onViewportChange)
+  window.addEventListener('orientationchange', onViewportChange)
   // Dev-only handle for poking at live state from the console or a test.
   if (import.meta.dev) Object.assign(window, { __pw: { autopilot, player, cat, roamers, controls, clock, renderer } })
   window.addEventListener('keydown', onInteractionKey)
   const canvas = canvasEl.value
   if (!canvas) return
+  applyViewport()
   ctx2d = canvas.getContext('2d')
   buildMinimapBase()
   const target = cameraTarget()
@@ -1264,6 +1280,24 @@ onMounted(() => {
   rafId = requestAnimationFrame(tick)
 })
 
+/** Refit the view after a rotation or resize, keeping the camera on the player. */
+let resizeTimer: ReturnType<typeof setTimeout> | null = null
+function applyViewport(): void {
+  const next = fitView(window.innerWidth, window.innerHeight)
+  if (next.w === VIEW_W && next.h === VIEW_H) return
+  VIEW_W = next.w
+  VIEW_H = next.h
+  renderer.resize(VIEW_W, VIEW_H)
+  viewSize.value = next
+  const target = cameraTarget()
+  camera.x = target.x
+  camera.y = target.y
+}
+function onViewportChange(): void {
+  if (resizeTimer) clearTimeout(resizeTimer)
+  resizeTimer = setTimeout(applyViewport, 120)
+}
+
 function onPageHide(): void {
   persist(performance.now())
 }
@@ -1271,6 +1305,9 @@ function onPageHide(): void {
 onBeforeUnmount(() => {
   persist(performance.now())
   window.removeEventListener('pagehide', onPageHide)
+  window.removeEventListener('resize', onViewportChange)
+  window.removeEventListener('orientationchange', onViewportChange)
+  if (resizeTimer) clearTimeout(resizeTimer)
   window.removeEventListener('keydown', onInteractionKey)
   interactions.dispose()
   autopilot.dispose()
@@ -1299,8 +1336,8 @@ defineExpose({
     <canvas
       ref="canvasEl"
       class="pixel-world__canvas"
-      :width="VIEW_W"
-      :height="VIEW_H"
+      :width="viewSize.w"
+      :height="viewSize.h"
       tabindex="0"
       role="img"
       :aria-label="ariaLabel"
@@ -1329,7 +1366,7 @@ defineExpose({
         </template>
       </div>
       <p v-if="mapOpen" class="pixel-world__map-caption">
-        {{ discoveredCount }} / {{ worldMap.landmarks.length }} places found · M or Esc to close
+        {{ discoveredCount }} / {{ worldMap.landmarks.length }} places found · tap or press M to close
       </p>
     </div>
   </div>
@@ -1361,10 +1398,11 @@ defineExpose({
 /* The corner minimap; the same box grows into the full world map on M. */
 .pixel-world__map {
   position: absolute;
-  top: 2.5%;
-  right: 1.8%;
+  top: max(2.5%, env(safe-area-inset-top, 0px));
+  right: max(1.8%, env(safe-area-inset-right, 0px));
   width: 17%;
-  min-width: 120px;
+  min-width: 96px;
+  max-width: 260px;
   pointer-events: none;
   z-index: 3;
 }
@@ -1395,6 +1433,8 @@ defineExpose({
   top: 0;
   right: 0;
   width: auto;
+  min-width: 0;
+  max-width: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1408,7 +1448,8 @@ defineExpose({
 }
 
 .pixel-world__map--open .pixel-world__map-box {
-  height: 84%;
+  /* As tall as fits, but never wider than the screen (portrait phones). */
+  height: min(84%, calc(94vw * 300 / 256));
   border-width: 3px;
 }
 
@@ -1439,5 +1480,19 @@ defineExpose({
 @keyframes pw-map-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@media (orientation: portrait) {
+  .pixel-world__map:not(.pixel-world__map--open) {
+    width: 26%;
+  }
+}
+
+/* Short landscape screens: size the corner map by height, not width. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .pixel-world__map:not(.pixel-world__map--open) {
+    width: calc(34vh * 256 / 300);
+    min-width: 0;
+  }
 }
 </style>

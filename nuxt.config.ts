@@ -20,6 +20,8 @@ export default defineNuxtConfig({
     head: {
       title: 'Farmland: a pixel world that lives on its own',
       htmlAttrs: { lang: 'en' },
+      // Edge to edge on notched phones; the HUD pads itself with safe-area insets.
+      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       meta: [
         {
           name: 'description',

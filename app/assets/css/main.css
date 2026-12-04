@@ -619,6 +619,100 @@ body {
   50% { opacity: 0.35; }
 }
 
+/* ---------- Phones and portrait ----------
+   The world canvas already matches the screen's shape; these rules keep
+   the HUD clear of the notch, the minimap and each other on small screens. */
+
+html,
+body {
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+.pw-hud__status,
+.pw-hud__discovery {
+  left: max(clamp(0.85rem, 1rem + 1.5vmin, 1.6rem), env(safe-area-inset-left, 0px));
+}
+
+@media (max-width: 640px), (orientation: portrait) {
+  .pw-hud__banner {
+    top: auto;
+    bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
+    width: max-content;
+    max-width: 92vw;
+  }
+
+  .pw-hud__banner-title {
+    font-size: clamp(1.3rem, 1rem + 3vw, 2rem);
+  }
+
+  .pw-hud__subtitle {
+    max-width: 62vw;
+    font-size: 0.78rem;
+  }
+
+  .pw-hud__status {
+    font-size: 0.75rem;
+  }
+
+  .pw-hud__discovery {
+    max-width: 58vw;
+  }
+
+  .pw-title__card {
+    padding: 1.5rem 1.2rem;
+  }
+
+  .pw-title__keys {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .pw-screen__hud {
+    padding-bottom: calc(var(--pw-hud-inset) + env(safe-area-inset-bottom, 0px) + 4.2rem);
+  }
+
+  .pw-hud__prompt,
+  .pw-hud__toast {
+    max-width: 88vw;
+  }
+}
+
+/* Short landscape phones: keep the banner small and high. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .pw-hud__banner {
+    top: 4%;
+  }
+
+  .pw-hud__banner-title {
+    font-size: 1.4rem;
+  }
+
+  .pw-title__name {
+    font-size: 2.6rem;
+  }
+
+  .pw-title__keys {
+    margin-top: 0.2rem;
+  }
+}
+
+/* Bigger touch targets on coarse pointers. */
+@media (pointer: coarse) {
+  .pw-hud__prompt {
+    min-height: 2.75rem;
+    padding: 0.55rem 1rem 0.55rem 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .pw-hud__autopilot-chip,
+  .pw-hud__map-chip,
+  .pw-hud__places {
+    min-height: 2.25rem;
+  }
+}
+
 /* What the forest says, for screen readers alone. */
 .pw-sr-only {
   position: absolute;

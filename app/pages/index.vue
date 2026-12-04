@@ -252,6 +252,8 @@ function onMapOpen (value: boolean | undefined): void {
 
 /** The title card greets first-time visitors; the world plays behind it. */
 const titleOpen = ref(false)
+/** Touch screens get touch hints instead of key caps. */
+const isTouch = ref(false)
 
 function closeTitle (): void {
   if (!titleOpen.value) return
@@ -266,6 +268,7 @@ const minimapChipLabel = computed<string>(() => (
 ))
 
 onMounted(() => {
+  isTouch.value = window.matchMedia?.('(pointer: coarse)').matches === true || navigator.maxTouchPoints > 0
   // Deep links (?at=x,y) go straight into the world.
   if (!loadJournal()?.started && !new URLSearchParams(window.location.search).has('at')) {
     titleOpen.value = true
@@ -332,7 +335,7 @@ onBeforeUnmount(() => {
 
     <!-- Where you are, announced as you cross into a new land. -->
     <Transition name="pw-banner">
-      <div v-if="regionBanner && !titleOpen" :key="regionBanner.key" class="pw-hud__banner" role="status">
+      <div v-if="regionBanner && !titleOpen && !mapOpen" :key="regionBanner.key" class="pw-hud__banner" role="status">
         <span class="pw-hud__banner-rule" aria-hidden="true"></span>
         <strong class="pw-hud__banner-title">{{ regionBanner.title }}</strong>
         <span class="pw-hud__banner-sub">{{ regionBanner.subtitle }}</span>
@@ -340,7 +343,7 @@ onBeforeUnmount(() => {
     </Transition>
 
     <Transition name="pw-banner">
-      <div v-if="discoveryToast && !titleOpen" :key="discoveryToast.key" class="pw-hud__discovery" role="status">
+      <div v-if="discoveryToast && !titleOpen && !mapOpen" :key="discoveryToast.key" class="pw-hud__discovery" role="status">
         <span class="pw-hud__discovery-kicker">Discovered</span>
         <strong>{{ discoveryToast.title }}</strong>
         <span class="pw-hud__discovery-sub">{{ discoveryToast.subtitle }}</span>
@@ -353,13 +356,19 @@ onBeforeUnmount(() => {
         <div class="pw-title__card">
           <h1 class="pw-title__name">Farmland</h1>
           <p class="pw-title__tag">A pixel world that lives on its own.</p>
-          <ul class="pw-title__keys">
+          <ul v-if="isTouch" class="pw-title__keys">
+            <li><kbd>drag</kbd> walk</li>
+            <li><kbd>tap</kbd> the prompt to interact</li>
+            <li><kbd>◆</kbd> world map</li>
+            <li>rest, and he walks on his own</li>
+          </ul>
+          <ul v-else class="pw-title__keys">
             <li><kbd>WASD</kbd> walk</li>
             <li><kbd>E</kbd> interact</li>
             <li><kbd>M</kbd> world map</li>
             <li>rest, and he walks on his own</li>
           </ul>
-          <p class="pw-title__go">Press any key or tap to begin</p>
+          <p class="pw-title__go">{{ isTouch ? 'Tap to begin' : 'Press any key or tap to begin' }}</p>
         </div>
       </div>
     </Transition>

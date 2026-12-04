@@ -1565,8 +1565,8 @@ function buildShoreStone(size: number, side: ShoreSide): RasterSprite {
 const canvasCache = new Map<string, HTMLCanvasElement>()
 
 export class WorldRenderer {
-  private readonly viewWidth: number
-  private readonly viewHeight: number
+  private viewWidth: number
+  private viewHeight: number
   private readonly ambient: boolean
   private readonly tileSize: number
   private readonly worldWidth: number
@@ -4139,6 +4139,19 @@ export class WorldRenderer {
     ctx.ellipse(cx, cy, radius, radius * ROW_COMPRESS, 0, 0, Math.PI * 2)
     ctx.fill()
     ctx.restore()
+  }
+
+  /**
+   * Change the viewport size, e.g. on rotation or a window resize. Caches
+   * that depend on the view (vignette, fringe, light map) are rebuilt.
+   */
+  resize(viewWidth: number, viewHeight: number): void {
+    if (viewWidth === this.viewWidth && viewHeight === this.viewHeight) return
+    this.viewWidth = viewWidth
+    this.viewHeight = viewHeight
+    this.vignette = null
+    this.fringe = null
+    this.atmosphere.resize(viewWidth, viewHeight)
   }
 
   /** Soft warm light in the middle, gentle dusk in the corners. Built once per context. */

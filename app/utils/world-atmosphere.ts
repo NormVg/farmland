@@ -265,8 +265,8 @@ export interface AtmosphereFrame {
 }
 
 export class Atmosphere {
-  private readonly viewW: number
-  private readonly viewH: number
+  private viewW: number
+  private viewH: number
   private readonly tile: number
   private lightCanvas: HTMLCanvasElement | null = null
   private lightCtx: CanvasRenderingContext2D | null = null
@@ -283,6 +283,14 @@ export class Atmosphere {
     this.viewW = viewW
     this.viewH = viewH
     this.tile = tileSize
+  }
+
+  /** Follow a viewport resize; the light map is rebuilt at the new size. */
+  resize(viewW: number, viewH: number): void {
+    this.viewW = viewW
+    this.viewH = viewH
+    this.lightCanvas = null
+    this.lightCtx = null
   }
 
   /** Force a shower on or off (debug and URL control). */
