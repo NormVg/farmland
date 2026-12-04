@@ -18,13 +18,13 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'Farmland: a cozy pixel forest',
+      title: 'Farmland: a pixel world that lives on its own',
       htmlAttrs: { lang: 'en' },
       meta: [
         {
           name: 'description',
           content:
-            'A small, cozy pixel-art forest to wander at your own pace: lantern paths, a quiet pond, and a campfire worth sitting by.'
+            'A hand-built pixel-art continent with day and night, weather and twenty regions to explore, from frozen crags to a smoking volcano. Wander it yourself, or rest and watch it play on its own.'
         },
         { name: 'theme-color', content: '#16211a' }
       ],
