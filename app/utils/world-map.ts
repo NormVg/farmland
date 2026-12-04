@@ -144,7 +144,6 @@ export const solidObjectTypes: Set<string> = new Set([
   'waterfall',
   'ropeBridge',
   'volcanoMassif',
-  'knight',
   'cannon',
   'weaponRack'
 ])

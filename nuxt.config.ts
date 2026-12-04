@@ -1,6 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@pinia/nuxt'],
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
 
@@ -10,6 +9,12 @@ export default defineNuxtConfig({
   // Register components by file name so <PixelWorld>, <PixelPanel>,
   // <PixelButton> and <PixelBadge> resolve exactly as written.
   components: [{ path: '~/components', pathPrefix: false }],
+
+  // Sprite data is indexed everywhere by construction; unchecked index
+  // access would demand a non-null assertion on nearly every pixel read.
+  typescript: {
+    tsConfig: { compilerOptions: { noUncheckedIndexedAccess: false, noUnusedLocals: true } }
+  },
 
   app: {
     head: {

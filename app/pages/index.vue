@@ -147,6 +147,7 @@ function onAutopilotStatus (value: AutopilotStatus | null | undefined): void {
 
   autopilotStatus.value = {
     active: value.active === true,
+    enabled: value.enabled !== false,
     mode,
     chapterTitle: typeof value.chapterTitle === 'string' ? value.chapterTitle : '',
     jobTitle: typeof value.jobTitle === 'string' ? value.jobTitle : '',

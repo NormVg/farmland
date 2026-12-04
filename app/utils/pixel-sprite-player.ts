@@ -1007,6 +1007,8 @@ export type PlayerActionPose =
   | 'stand-neutral'
 
 type ActionDirection = 'down' | 'up' | 'side'
+/** Action frames are painted in place, so their rows stay mutable. */
+type PixelSpriteFrame = string[]
 type ActionFrameBank = Record<PlayerActionPose, PixelSpriteFrame>
 type ActionSpriteBank = Record<PlayerActionPose, PixelSprite>
 

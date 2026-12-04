@@ -3,10 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAutopilot, type AutopilotStatus } from '~/composables/useAutopilot'
 import { usePlayerControls } from '~/composables/usePlayerControls'
 import { useWorldInteractions } from '~/composables/useWorldInteractions'
-import { useWorldRoamers, type Roamer } from '~/composables/useWorldRoamers'
+import { useWorldRoamers } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
 import { createCollisionGrid, getLandmarkAt, worldMap, type WorldObject } from '~/utils/world-map'
-import { WorldRenderer, type PlayerDirection, type RenderCompanionState, type RenderRoamer, type RenderState } from '~/utils/world-renderer'
+import { WorldRenderer, type PlayerDirection, type RenderCompanionState, type RenderState } from '~/utils/world-renderer'
 
 /**
  * Gameplay is defined in tiles, not pixels, so it follows the map's own tile
@@ -625,9 +625,14 @@ cat.aimY = cat.y
 /* World interactions                                                  */
 /* ------------------------------------------------------------------ */
 
+/** Object types that walk around instead of standing on their placed tile. */
+const ROAMER_TYPES = new Set(['knight', 'witch'])
+
 const interactions = useWorldInteractions({
   tileSize,
   objects: worldMap.objects,
+  movingTypes: ROAMER_TYPES,
+  movingTargets: () => roamers,
   onPetCat: (now: number) => {
     cat.mode = 'sit'
     cat.modeUntil = now + CAT_PET_SIT_MS
@@ -793,30 +798,26 @@ const companionState: RenderCompanionState = {
 /* ------------------------------------------------------------------ */
 
 /** A roamer spawns from a placed map object and walks its home area. */
-const ROAMER_TYPES = new Set(['knight', 'witch'])
 const roamerSpawns = worldMap.objects
   .filter((object) => ROAMER_TYPES.has(object.type))
   .map((object) => ({
     type: object.type,
+    key: `${object.type}:${object.x}:${object.y}`,
     x: object.x * tileSize + tileSize / 2,
-    y: (object.y + (object.height ?? 1)) * tileSize - 1
+    y: (object.y + (object.height ?? 1)) * tileSize - PLAYER_HALF_H - 1
   }))
 const { roamers, update: updateRoamers } = useWorldRoamers(roamerSpawns, boxBlocked, tileSize)
 
 // Hide the static entries for every roaming object: the roamer's animated
 // position draws in the scene pass, so the anchor sprite must go.
-for (const object of worldMap.objects) {
-  if (ROAMER_TYPES.has(object.type)) {
-    renderer.setObjectHidden(`${object.type}:${object.x}:${object.y}`, true)
-  }
-}
+for (const spawn of roamerSpawns) renderer.setObjectHidden(spawn.key, true)
 
 const renderState: RenderState = {
   player: { x: 0, y: 0, direction: 'down', frame: 0, moving: false },
   camera: { x: 0, y: 0 },
   activeLandmarkId: null,
   companion: companionState,
-  roamers: []
+  roamers
 }
 
 /** Tile distance from (tileX, tileY) to the object's whole footprint, so a
@@ -828,6 +829,9 @@ function footprintDistance(object: WorldObject, tileX: number, tileY: number): n
   const dy = Math.max(object.y - tileY, 0, tileY - (object.y + height - 1))
   return Math.max(dx, dy)
 }
+
+/** Only objects that carry a message can speak; scanned on tile change. */
+const messageObjects = worldMap.objects.filter((object) => object.message)
 
 function updateNearby(tileX: number, tileY: number): void {
   if (tileX === lastTileX && tileY === lastTileY) return
@@ -847,10 +851,9 @@ function updateNearby(tileX: number, tileY: number): void {
   }
 
   let message: string | null = null
-  for (const object of worldMap.objects) {
-    if (!object.message) continue
+  for (const object of messageObjects) {
     if (footprintDistance(object, tileX, tileY) <= MESSAGE_RANGE) {
-      message = object.message
+      message = object.message ?? null
       break
     }
   }
@@ -923,7 +926,7 @@ function tick(now: number): void {
 
   dispatchPlayerMoveCue(now)
   updateCat(now, dt)
-  updateRoamers(now, dt)
+  updateRoamers(now, dt, player.x, player.y)
 
   const target = cameraTarget()
   const follow = 1 - Math.exp(-CAMERA_LERP * dt)
@@ -953,13 +956,6 @@ function tick(now: number): void {
     companionState.staring = cat.staring
     companionState.frame = cat.frame
     companionState.direction = cat.direction
-    renderState.roamers = roamers.value.map((roamer) => ({
-      type: roamer.type,
-      x: roamer.x,
-      y: roamer.y,
-      frame: roamer.frame,
-      moving: roamer.moving
-    }))
     renderer.render(ctx2d, renderState, now)
   }
   drawMinimap(now)
@@ -1119,6 +1115,8 @@ function onInteractionKey(event: KeyboardEvent): void {
 }
 
 onMounted(() => {
+  // Dev-only handle for poking at live state from the console or a test.
+  if (import.meta.dev) Object.assign(window, { __pw: { autopilot, player, cat, roamers, controls } })
   window.addEventListener('keydown', onInteractionKey)
   const canvas = canvasEl.value
   if (!canvas) return

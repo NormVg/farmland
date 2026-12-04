@@ -8,14 +8,17 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "test": "node --test test/*.test.mjs",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxi typecheck"
   },
   "dependencies": {
-    "@pinia/nuxt": "1.0.3",
     "@thenormvg/web-have-sounds": "^1.6.3",
     "nuxt": "^4.6.4",
-    "pinia": "^4.1.0",
     "vue": "^3.5.45",
     "vue-router": "^5.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.3.14"
   }
 }
