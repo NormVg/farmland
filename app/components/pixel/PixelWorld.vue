@@ -6,6 +6,9 @@ import { useWorldInteractions } from '~/composables/useWorldInteractions'
 import { useWorldRoamers } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
 import { createCollisionGrid, getLandmarkAt, worldMap, type WorldObject } from '~/utils/world-map'
+import { WorldClock, formatHour, regionAt, skyAt, type RegionBox } from '~/utils/world-atmosphere'
+import worldRegions from '~/utils/world-regions.json'
+import { clearJournal, loadJournal, saveJournal } from '~/utils/world-save'
 import { WorldRenderer, type PlayerDirection, type RenderCompanionState, type RenderState } from '~/utils/world-renderer'
 
 /**
@@ -33,6 +36,14 @@ const emit = defineEmits<{
   'interaction-toast': [toast: string | null]
   'autopilot-status': [status: AutopilotStatus]
   'minimap-visibility': [visible: boolean]
+  /** The region underfoot changed. */
+  'region-change': [region: { id: string; label: string; biome: string } | null]
+  /** The in-game clock ticked over a ten-minute mark. */
+  'clock-change': [clock: { hour: number; label: string; night: boolean }]
+  /** A landmark was found for the first time (or the journal loaded, with id null). */
+  'discovery': [found: { id: string | null; label: string | null; count: number; total: number }]
+  /** The full-screen world map opened or closed. */
+  'map-open': [open: boolean]
 }>()
 
 const rootEl = ref<HTMLElement | null>(null)
@@ -64,6 +75,16 @@ const player = {
   moving: false
 }
 
+/* ------------------------------------------------------------------ */
+/* Time, weather and region                                            */
+/* ------------------------------------------------------------------ */
+
+const clock = new WorldClock()
+const regions: readonly RegionBox[] = worldRegions.regions
+let activeRegionId: string | null = null
+let lastClockStep = -1
+const reducedMotion = import.meta.client && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+
 /** Dev aid: `?at=x,y` starts the player on that tile, for checking any region. */
 if (import.meta.client) {
   const at = new URLSearchParams(window.location.search).get('at')?.split(',').map(Number)
@@ -71,6 +92,25 @@ if (import.meta.client) {
     player.x = at[0]! * tileSize + tileSize / 2
     player.y = (at[1]! + 1) * tileSize - PLAYER_HALF_H - 1
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Journal: position, hour and discoveries survive a reload             */
+/* ------------------------------------------------------------------ */
+
+/** Landmarks count as found once the player comes within this many tiles. */
+const DISCOVER_RANGE = 6
+const SAVE_EVERY_MS = 4000
+// `?new` starts a fresh journal: no saved spot, nothing discovered.
+if (import.meta.client && new URLSearchParams(window.location.search).has('new')) clearJournal()
+const journal = import.meta.client ? loadJournal() : null
+/** Set once the player has dismissed the title card; the page tells us. */
+let titleSeen = journal?.started === true
+const discovered = new Set<string>(journal?.discovered ?? [])
+let nextSaveAt = 0
+if (journal && import.meta.client && !new URLSearchParams(window.location.search).has('at')) {
+  player.x = journal.tileX * tileSize + tileSize / 2
+  player.y = (journal.tileY + 1) * tileSize - PLAYER_HALF_H - 1
 }
 
 /** A collision-safe shove from a provoked interaction; it overrides movement while live. */
@@ -817,7 +857,10 @@ const renderState: RenderState = {
   camera: { x: 0, y: 0 },
   activeLandmarkId: null,
   companion: companionState,
-  roamers
+  roamers,
+  sky: null,
+  regionId: null,
+  reducedMotion
 }
 
 /** Tile distance from (tileX, tileY) to the object's whole footprint, so a
@@ -828,6 +871,29 @@ function footprintDistance(object: WorldObject, tileX: number, tileY: number): n
   const dx = Math.max(object.x - tileX, 0, tileX - (object.x + width - 1))
   const dy = Math.max(object.y - tileY, 0, tileY - (object.y + height - 1))
   return Math.max(dx, dy)
+}
+
+/** Mark every landmark within reach as found, announcing each new one. */
+function discoverNear(tileX: number, tileY: number): void {
+  for (const landmark of worldMap.landmarks) {
+    if (discovered.has(landmark.id)) continue
+    if (Math.abs(landmark.x - tileX) > DISCOVER_RANGE || Math.abs(landmark.y - tileY) > DISCOVER_RANGE) continue
+    discovered.add(landmark.id)
+    emit('discovery', { id: landmark.id, label: landmark.label, count: discovered.size, total: worldMap.landmarks.length })
+    drawMinimap(performance.now(), true)
+    persist(performance.now())
+  }
+}
+
+/** Write the journal now; the tick calls it on a slow cadence too. */
+function persist(now: number): void {
+  if (!import.meta.client) return
+  nextSaveAt = now + SAVE_EVERY_MS
+  const tileX = Math.floor(player.x / tileSize)
+  const tileY = Math.floor(player.y / tileSize)
+  // Only remember ground the player can actually stand on.
+  if (boxBlocked(player.x, player.y)) return
+  saveJournal({ tileX, tileY, hour: clock.hourAt(now), discovered: [...discovered], started: titleSeen })
 }
 
 /** Only objects that carry a message can speak; scanned on tile change. */
@@ -849,6 +915,8 @@ function updateNearby(tileX: number, tileY: number): void {
     activeLandmarkId = null
     emit('location-change', null)
   }
+
+  discoverNear(tileX, tileY)
 
   let message: string | null = null
   for (const object of messageObjects) {
@@ -934,6 +1002,8 @@ function tick(now: number): void {
   camera.y += (target.y - camera.y) * follow
 
   updateNearby(Math.floor(player.x / tileSize), Math.floor(player.y / tileSize))
+  updateWorldTime(now)
+  if (now >= nextSaveAt) persist(now)
 
   if (ctx2d) {
     renderState.player.x = player.x
@@ -971,6 +1041,18 @@ let minimapBase: HTMLCanvasElement | null = null
 let minimapNextAt = 0
 /** The M key folds the minimap away and brings it back. */
 const minimapVisible = ref(true)
+/** The M key opens the whole continent as a full-screen map. */
+const mapOpen = ref(false)
+/** Region names laid over the open map, in percent of the map box. */
+const mapLabels = regions
+  .filter((region) => region.x1 - region.x0 >= 30)
+  .map((region) => ({
+    id: region.id,
+    label: region.label.replace(/^The /, ''),
+    left: `${(((region.x0 + region.x1 + 1) / 2) / worldMap.width) * 100}%`,
+    top: `${(((region.y0 + region.y1 + 1) / 2) / worldMap.height) * 100}%`
+  }))
+const discoveredCount = ref(discovered.size)
 
 /** Biome floors, one pixel per tile; the same palette as the preview script. */
 const MINIMAP_GROUND: Readonly<Record<string, string>> = {
@@ -1053,18 +1135,33 @@ function toggleMinimap(): void {
   emit('minimap-visibility', minimapVisible.value)
 }
 
+function toggleMap(open = !mapOpen.value): void {
+  if (open === mapOpen.value) return
+  mapOpen.value = open
+  if (open) drawMinimap(performance.now(), true)
+  emit('map-open', open)
+}
+
 function drawMinimap(now: number, force = false): void {
   if (!minimapCtx || !minimapBase) return
-  if (!minimapVisible.value) return
+  if (!minimapVisible.value && !mapOpen.value) return
   if (!force && now < minimapNextAt) return
   minimapNextAt = now + 90
   const ctx = minimapCtx
   ctx.clearRect(0, 0, worldMap.width, worldMap.height)
   ctx.drawImage(minimapBase, 0, 0)
-  // Landmarks as gold specks, so every named place is findable.
-  ctx.fillStyle = '#ffd700'
+  // Found landmarks are gold pins; the rest are faint, waiting to be found.
+  discoveredCount.value = discovered.size
   for (const landmark of worldMap.landmarks) {
-    ctx.fillRect(landmark.x, landmark.y, 1, 1)
+    if (discovered.has(landmark.id)) {
+      ctx.fillStyle = '#2c2416'
+      ctx.fillRect(landmark.x - 2, landmark.y - 2, 5, 5)
+      ctx.fillStyle = '#ffd700'
+      ctx.fillRect(landmark.x - 1, landmark.y - 1, 3, 3)
+    } else {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
+      ctx.fillRect(landmark.x, landmark.y, 1, 1)
+    }
   }
   // The camera frame: what the main canvas is showing right now.
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
@@ -1105,7 +1202,12 @@ function onInteractionKey(event: KeyboardEvent): void {
   if (event.code === 'KeyM') {
     if (!ownsEventTarget(event)) return
     event.preventDefault()
-    toggleMinimap()
+    toggleMap()
+    return
+  }
+  if (event.code === 'Escape' && mapOpen.value) {
+    event.preventDefault()
+    toggleMap(false)
     return
   }
   if (event.code !== 'KeyE' && event.code !== 'Space') return
@@ -1114,9 +1216,37 @@ function onInteractionKey(event: KeyboardEvent): void {
   interactions.interact(performance.now())
 }
 
+/** Region and clock bookkeeping, once per frame; emits only on change. */
+function updateWorldTime(now: number): void {
+  const tileX = Math.floor(player.x / tileSize)
+  const tileY = Math.floor(player.y / tileSize)
+  const region = regionAt(regions, tileX, tileY)
+  const regionId = region?.id ?? null
+  if (regionId !== activeRegionId) {
+    activeRegionId = regionId
+    emit('region-change', region ? { id: region.id, label: region.label, biome: region.biome } : null)
+  }
+  const hour = clock.hourAt(now)
+  const step = Math.floor(hour * 6)
+  if (step !== lastClockStep) {
+    lastClockStep = step
+    emit('clock-change', { hour, label: formatHour(hour), night: hour >= 20 || hour < 5.5 })
+  }
+  renderState.sky = skyAt(hour)
+  renderState.regionId = regionId
+}
+
 onMounted(() => {
+  // URL controls for checking any hour or weather: ?time=21&rain=1
+  const params = new URLSearchParams(window.location.search)
+  const startHour = Number(params.get('time'))
+  if (params.has('time') && Number.isFinite(startHour)) clock.setHour(performance.now(), startHour)
+  if (params.has('rain')) renderer.atmosphere.setRain(params.get('rain') !== '0', performance.now())
+  else if (journal && !params.has('time')) clock.setHour(performance.now(), journal.hour)
+  emit('discovery', { id: null, label: null, count: discovered.size, total: worldMap.landmarks.length })
+  window.addEventListener('pagehide', onPageHide)
   // Dev-only handle for poking at live state from the console or a test.
-  if (import.meta.dev) Object.assign(window, { __pw: { autopilot, player, cat, roamers, controls } })
+  if (import.meta.dev) Object.assign(window, { __pw: { autopilot, player, cat, roamers, controls, clock, renderer } })
   window.addEventListener('keydown', onInteractionKey)
   const canvas = canvasEl.value
   if (!canvas) return
@@ -1134,7 +1264,13 @@ onMounted(() => {
   rafId = requestAnimationFrame(tick)
 })
 
+function onPageHide(): void {
+  persist(performance.now())
+}
+
 onBeforeUnmount(() => {
+  persist(performance.now())
+  window.removeEventListener('pagehide', onPageHide)
   window.removeEventListener('keydown', onInteractionKey)
   interactions.dispose()
   autopilot.dispose()
@@ -1146,7 +1282,15 @@ defineExpose({
   focus,
   interact: () => interactions.interact(performance.now()),
   setAutopilot: (value: boolean) => autopilot.setEnabled(value),
-  toggleMinimap
+  toggleMinimap,
+  toggleMap,
+  /** Jump the in-game clock, e.g. from a HUD control. */
+  setHour: (hour: number) => clock.setHour(performance.now(), hour),
+  /** The title card was dismissed: remember it in the journal. */
+  markStarted: () => {
+    titleSeen = true
+    persist(performance.now())
+  }
 })
 </script>
 
@@ -1161,14 +1305,33 @@ defineExpose({
       role="img"
       :aria-label="ariaLabel"
     />
-    <canvas
-      v-show="minimapVisible"
-      ref="minimapEl"
-      class="pixel-world__minimap"
-      :width="worldMap.width"
-      :height="worldMap.height"
-      aria-hidden="true"
-    />
+    <div
+      v-show="minimapVisible || mapOpen"
+      class="pixel-world__map"
+      :class="{ 'pixel-world__map--open': mapOpen }"
+      @click="mapOpen && toggleMap(false)"
+    >
+      <div class="pixel-world__map-box">
+        <canvas
+          ref="minimapEl"
+          class="pixel-world__minimap"
+          :width="worldMap.width"
+          :height="worldMap.height"
+          aria-hidden="true"
+        />
+        <template v-if="mapOpen">
+          <span
+            v-for="label in mapLabels"
+            :key="label.id"
+            class="pixel-world__map-label"
+            :style="{ left: label.left, top: label.top }"
+          >{{ label.label }}</span>
+        </template>
+      </div>
+      <p v-if="mapOpen" class="pixel-world__map-caption">
+        {{ discoveredCount }} / {{ worldMap.landmarks.length }} places found · M or Esc to close
+      </p>
+    </div>
   </div>
 </template>
 
@@ -1195,18 +1358,86 @@ defineExpose({
   outline-offset: -3px;
 }
 
-.pixel-world__minimap {
+/* The corner minimap; the same box grows into the full world map on M. */
+.pixel-world__map {
   position: absolute;
-  top: 3%;
-  right: 2%;
-  width: 32%;
+  top: 2.5%;
+  right: 1.8%;
+  width: 17%;
+  min-width: 120px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.pixel-world__map-box {
+  position: relative;
   aspect-ratio: 256 / 300;
+  border: 2px solid #2c2416;
+  border-radius: 3px;
+  background: #16211a;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 252, 240, 0.35),
+    0 3px 0 0 #2c2416,
+    0 6px 14px rgba(8, 10, 16, 0.4);
+  overflow: hidden;
+}
+
+.pixel-world__minimap {
+  display: block;
+  width: 100%;
+  height: 100%;
   image-rendering: crisp-edges;
   image-rendering: pixelated;
-  border: 2px solid rgba(18, 22, 30, 0.75);
-  border-radius: 6px;
-  background: rgba(10, 14, 20, 0.35);
-  box-shadow: 0 2px 10px rgba(8, 10, 16, 0.45);
+}
+
+.pixel-world__map--open {
+  inset: 0;
+  top: 0;
+  right: 0;
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: rgba(10, 14, 11, 0.72);
+  backdrop-filter: blur(2px);
+  pointer-events: auto;
+  cursor: zoom-out;
+  animation: pw-map-in 180ms cubic-bezier(0.22, 0.9, 0.32, 1) both;
+}
+
+.pixel-world__map--open .pixel-world__map-box {
+  height: 84%;
+  border-width: 3px;
+}
+
+.pixel-world__map-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.1rem 0.35rem;
+  font-family: 'Pixelify Sans', var(--pw-font-mono);
+  font-size: clamp(0.55rem, 0.9vmin, 0.85rem);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: #fbf4e4;
+  background: rgba(22, 33, 26, 0.62);
+  border-radius: 2px;
+  text-shadow: 0 1px 0 #101a13;
   pointer-events: none;
+}
+
+.pixel-world__map-caption {
+  margin: 0;
+  font-family: 'Pixelify Sans', var(--pw-font-mono);
+  font-size: clamp(0.7rem, 1.2vmin, 1rem);
+  letter-spacing: 0.06em;
+  color: #f1e2c4;
+  text-shadow: 0 1px 0 #101a13;
+}
+
+@keyframes pw-map-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 </style>

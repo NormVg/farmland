@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AutopilotStatus } from '~/composables/useAutopilot'
+import { loadJournal } from '~/utils/world-save'
 
 /**
  * The game shell: the world, edge to edge.
@@ -106,6 +107,8 @@ type PixelWorldHandle = {
   interact?: () => void
   setAutopilot?: (enabled: boolean) => void
   toggleMinimap?: () => void
+  toggleMap?: (open?: boolean) => void
+  markStarted?: () => void
 }
 
 const world = ref<PixelWorldHandle | null>(null)
@@ -129,11 +132,26 @@ function triggerInteract (): void {
 
 const autopilotStatus = ref<AutopilotStatus | null>(null)
 
-const autopilotChipLabel = computed<string>(() => (
-  autopilotStatus.value?.active === true
-    ? 'Take the controls from the autopilot'
-    : 'Let the autopilot take the controls'
-))
+const autopilotChipLabel = computed<string>(() => {
+  const status = autopilotStatus.value
+  if (status?.active === true) return 'Take the controls back and turn the autopilot off'
+  if (status?.enabled === false) return 'Turn the autopilot on and let it take the controls'
+  return 'Let the autopilot take the controls now'
+})
+
+const autopilotChipText = computed<string>(() => {
+  const status = autopilotStatus.value
+  if (status?.active === true) return 'autopilot: driving'
+  if (status?.enabled === false) return 'autopilot: off'
+  return 'autopilot: on rest'
+})
+
+/** The keeper's current job, shown as a quiet subtitle while he drives. */
+const autopilotSubtitle = computed<string | null>(() => {
+  const status = autopilotStatus.value
+  if (!status?.active) return null
+  return status.line ?? (status.jobTitle || null)
+})
 
 function onAutopilotStatus (value: AutopilotStatus | null | undefined): void {
   if (!value) {
@@ -155,7 +173,10 @@ function onAutopilotStatus (value: AutopilotStatus | null | undefined): void {
   }
 }
 
-/** Hand the controls to the autopilot, or take them back. */
+/**
+ * One chip, three states: driving -> off (you keep the controls for good);
+ * off or waiting -> drive now.
+ */
 function toggleAutopilot (): void {
   const current = autopilotStatus.value
   if (!current) {
@@ -179,11 +200,76 @@ function toggleMinimapMap (): void {
   world.value?.toggleMinimap?.()
 }
 
+/* ---------- World HUD: clock, region banner, discoveries, title ---------- */
+
+const clockLabel = ref('')
+const isNight = ref(false)
+
+function onClockChange (value: { label: string; night: boolean } | undefined): void {
+  if (!value) return
+  clockLabel.value = value.label
+  isNight.value = value.night
+}
+
+type Banner = { key: number; title: string; subtitle: string }
+const regionBanner = ref<Banner | null>(null)
+let bannerTimer: ReturnType<typeof setTimeout> | null = null
+let bannerKey = 0
+let firstRegion = true
+
+function onRegionChange (value: { label: string; biome: string } | null | undefined): void {
+  if (!value) return
+  // The region you wake up in is announced by the title card, not a banner.
+  if (firstRegion && titleOpen.value) {
+    firstRegion = false
+    return
+  }
+  firstRegion = false
+  regionBanner.value = { key: ++bannerKey, title: value.label, subtitle: value.biome }
+  if (bannerTimer) clearTimeout(bannerTimer)
+  bannerTimer = setTimeout(() => { regionBanner.value = null }, 3600)
+}
+
+const placesFound = ref(0)
+const placesTotal = ref(0)
+const discoveryToast = ref<Banner | null>(null)
+let discoveryTimer: ReturnType<typeof setTimeout> | null = null
+
+function onDiscovery (value: { id: string | null; label: string | null; count: number; total: number } | undefined): void {
+  if (!value) return
+  placesFound.value = value.count
+  placesTotal.value = value.total
+  if (!value.id || !value.label) return
+  discoveryToast.value = { key: ++bannerKey, title: value.label, subtitle: `${value.count} of ${value.total} places found` }
+  if (discoveryTimer) clearTimeout(discoveryTimer)
+  discoveryTimer = setTimeout(() => { discoveryToast.value = null }, 3000)
+}
+
+const mapOpen = ref(false)
+function onMapOpen (value: boolean | undefined): void {
+  mapOpen.value = value === true
+}
+
+/** The title card greets first-time visitors; the world plays behind it. */
+const titleOpen = ref(false)
+
+function closeTitle (): void {
+  if (!titleOpen.value) return
+  titleOpen.value = false
+  window.removeEventListener('keydown', closeTitle)
+  world.value?.markStarted?.()
+  focusWorld()
+}
+
 const minimapChipLabel = computed<string>(() => (
   minimapOn.value ? 'Fold the minimap away' : 'Bring the minimap back'
 ))
 
 onMounted(() => {
+  if (!loadJournal()?.started) {
+    titleOpen.value = true
+    window.addEventListener('keydown', closeTitle)
+  }
   readWorldRatio()
   focusWorld()
 
@@ -202,6 +288,9 @@ onMounted(() => {
 onBeforeUnmount(() => {
   canvasObserver?.disconnect()
   canvasObserver = null
+  window.removeEventListener('keydown', closeTitle)
+  if (bannerTimer) clearTimeout(bannerTimer)
+  if (discoveryTimer) clearTimeout(discoveryTimer)
 })
 </script>
 
@@ -216,10 +305,63 @@ onBeforeUnmount(() => {
           @interaction-toast="onInteractionToast"
           @autopilot-status="onAutopilotStatus"
           @minimap-visibility="onMinimapVisibility"
+          @clock-change="onClockChange"
+          @region-change="onRegionChange"
+          @discovery="onDiscovery"
+          @map-open="onMapOpen"
         />
         <div class="pw-screen__fx" aria-hidden="true"></div>
       </div>
     </main>
+
+    <!-- Clock and journal, top left. -->
+    <div v-show="!titleOpen && !mapOpen" class="pw-hud__status" aria-hidden="true">
+      <span class="pw-hud__clock" :class="{ 'pw-hud__clock--night': isNight }">
+        <span class="pw-hud__clock-icon">{{ isNight ? '☾' : '☀' }}</span>{{ clockLabel }}
+      </span>
+      <button
+        type="button"
+        class="pw-hud__places"
+        :aria-label="`${placesFound} of ${placesTotal} places found. Open the world map`"
+        @click="world?.toggleMap?.(true)"
+      >
+        ◆ {{ placesFound }}/{{ placesTotal }}
+      </button>
+    </div>
+
+    <!-- Where you are, announced as you cross into a new land. -->
+    <Transition name="pw-banner">
+      <div v-if="regionBanner && !titleOpen" :key="regionBanner.key" class="pw-hud__banner" role="status">
+        <span class="pw-hud__banner-rule" aria-hidden="true"></span>
+        <strong class="pw-hud__banner-title">{{ regionBanner.title }}</strong>
+        <span class="pw-hud__banner-sub">{{ regionBanner.subtitle }}</span>
+      </div>
+    </Transition>
+
+    <Transition name="pw-banner">
+      <div v-if="discoveryToast && !titleOpen" :key="discoveryToast.key" class="pw-hud__discovery" role="status">
+        <span class="pw-hud__discovery-kicker">Discovered</span>
+        <strong>{{ discoveryToast.title }}</strong>
+        <span class="pw-hud__discovery-sub">{{ discoveryToast.subtitle }}</span>
+      </div>
+    </Transition>
+
+    <!-- First visit: a title card over the living world. -->
+    <Transition name="pw-title">
+      <div v-if="titleOpen" class="pw-title" @pointerdown.stop="closeTitle">
+        <div class="pw-title__card">
+          <h1 class="pw-title__name">Farmland</h1>
+          <p class="pw-title__tag">A pixel world that lives on its own.</p>
+          <ul class="pw-title__keys">
+            <li><kbd>WASD</kbd> walk</li>
+            <li><kbd>E</kbd> interact</li>
+            <li><kbd>M</kbd> world map</li>
+            <li>rest, and he walks on his own</li>
+          </ul>
+          <p class="pw-title__go">Press any key or tap to begin</p>
+        </div>
+      </div>
+    </Transition>
 
     <div class="pw-screen__hud">
       <!-- What the forest said, audible and invisible. -->
@@ -258,16 +400,18 @@ onBeforeUnmount(() => {
         {{ minimapOn ? 'map on' : 'map off' }}
       </button>
 
-      <!-- Who is driving: one small chip, nothing more. -->
+      <!-- Who is driving, and what he is up to. -->
+      <p v-if="autopilotSubtitle && !titleOpen" class="pw-hud__subtitle">{{ autopilotSubtitle }}</p>
       <button
         v-if="autopilotStatus"
         type="button"
         class="pw-hud__autopilot-chip"
+        :class="{ 'pw-hud__autopilot-chip--off': !autopilotStatus.enabled }"
         :aria-pressed="autopilotStatus.active"
         :aria-label="autopilotChipLabel"
         @click="toggleAutopilot"
       >
-        {{ autopilotStatus.active ? 'on his own' : 'you have the controls' }}
+        {{ autopilotChipText }}
       </button>
     </div>
   </div>

@@ -8,6 +8,7 @@ import { getObjectFootprint, worldMap } from '~/utils/world-map'
 import { WORLD_ANIMATION_SCHEDULES, frameAt } from '~/utils/world-animation'
 import type { AnimationFrameSchedule, WorldAnimationId } from '~/utils/world-animation'
 import { CHUNK_TILES, GroundBaker, hashCoordinates, type Texels } from '~/utils/world-ground-baker'
+import { Atmosphere, LIGHT_SPECS, skyAt, type SkyState, type WorldLight } from '~/utils/world-atmosphere'
 
 /**
  * Canvas renderer for the 2.5D pixel world.
@@ -143,6 +144,12 @@ export interface RenderState {
   action?: RenderAction | null
   /** Optional roaming NPCs (knights, the witch); each walks its home area. */
   roamers?: readonly RenderRoamer[] | null
+  /** Time-of-day light; absent means broad daylight. */
+  sky?: SkyState | null
+  /** The region the player stands in, which picks its air and weather. */
+  regionId?: string | null
+  /** Honour prefers-reduced-motion: no particles, no flicker. */
+  reducedMotion?: boolean
 }
 
 /** One roaming NPC's state for a frame. Positions are in world pixels; x/y mark the feet. */
@@ -1634,6 +1641,10 @@ export class WorldRenderer {
   /** Bakes the floor in chunks with organic seams; built on first render. */
   private groundBaker: GroundBaker | null = null
   private readonly texelCache = new WeakMap<RasterFrame, Texels>()
+  /** Light, weather and drifting air over the finished frame. */
+  readonly atmosphere: Atmosphere
+  private readonly lightScratch: WorldLight[] = []
+  private readonly lavaScratch: Array<readonly [number, number]> = []
 
   constructor(options: WorldRendererOptions) {
     this.viewWidth = options.viewWidth ?? DEFAULT_VIEW_WIDTH
@@ -1645,6 +1656,7 @@ export class WorldRenderer {
     this.worldPxWidth = this.worldWidth * this.tileSize
     this.worldPxHeight = this.worldHeight * this.tileSize
     this.cullMargin = Math.max(64, this.tileSize * 2)
+    this.atmosphere = new Atmosphere(this.viewWidth, this.viewHeight, this.tileSize)
 
     // A row that is mostly water is the open sea, not the river; the flow
     // garnish stays off it so the sea keeps its own calm surface. The same
@@ -1848,8 +1860,62 @@ export class WorldRenderer {
     this.drawAction(ctx, state.action ?? null, camX, camY, time)
     this.drawButterflies(ctx, camX, camY, time)
     this.drawEffects(ctx, state.effects ?? [], camX, camY, time)
+    this.drawAtmosphere(ctx, state, camX, camY, time)
     if (this.ambient) this.drawVignette(ctx)
     this.drawFringe(ctx)
+  }
+
+  /** Sky grade, cloud shadows, light sources and the region's air. */
+  private drawAtmosphere(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
+    const sky = state.sky ?? skyAt(12)
+    // Gather the lights in view from the visible scene rows.
+    const lights = this.lightScratch
+    lights.length = 0
+    const lava = this.lavaScratch
+    lava.length = 0
+    if (sky.darkness > 0.02 || this.atmosphere.rainLevel() > 0.02) {
+      const margin = this.tileSize * 6
+      for (const row of this.sceneRowsForFrame(camY)) {
+        for (const entry of row) {
+          const spec = LIGHT_SPECS[entry.type]
+          if (!spec || this.hiddenKeys.has(entry.key)) continue
+          const x = entry.x + entry.width / 2
+          const y = entry.baseY - (entry.height - entry.basePad) * spec.lift
+          if (x < camX - margin || x > camX + this.viewWidth + margin) continue
+          if (y < camY - margin || y > camY + this.viewHeight + margin) continue
+          lights.push({ x, y, spec, seed: (entry.x * 7 + entry.baseY * 13) % 997 })
+        }
+      }
+      const tx0 = Math.max(0, Math.floor(camX / this.tileSize) - 2)
+      const ty0 = Math.max(0, Math.floor(camY / this.tileSize) - 2)
+      const tx1 = Math.min(this.worldWidth - 1, Math.ceil((camX + this.viewWidth) / this.tileSize) + 2)
+      const ty1 = Math.min(this.worldHeight - 1, Math.ceil((camY + this.viewHeight) / this.tileSize) + 2)
+      for (let ty = ty0; ty <= ty1; ty++) {
+        const row = worldMap.ground[ty]
+        if (!row || row.indexOf('v') < 0) continue
+        for (let tx = tx0; tx <= tx1; tx++) {
+          // Only lava with dry ground nearby: a whole lake of glows is noise.
+          if (row.charAt(tx) === 'v' && (tx + ty) % 2 === 0) lava.push([tx, ty])
+        }
+      }
+    }
+    const frame = {
+      now: time,
+      camX,
+      camY,
+      sky,
+      regionId: state.regionId ?? null,
+      playerX: state.player.x,
+      playerY: state.player.y,
+      lights,
+      lavaTiles: lava,
+      reducedMotion: state.reducedMotion === true
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    this.atmosphere.update(frame)
+    this.atmosphere.drawCloudShadows(ctx, frame)
+    this.atmosphere.drawLighting(ctx, frame)
+    this.atmosphere.drawParticles(ctx, frame)
   }
 
   /** World x to screen x under the ¾-view tilt (matches the ground transform). */
