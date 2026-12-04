@@ -64,6 +64,15 @@ const player = {
   moving: false
 }
 
+/** Dev aid: `?at=x,y` starts the player on that tile, for checking any region. */
+if (import.meta.client) {
+  const at = new URLSearchParams(window.location.search).get('at')?.split(',').map(Number)
+  if (at && at.length === 2 && at.every(Number.isFinite)) {
+    player.x = at[0]! * tileSize + tileSize / 2
+    player.y = (at[1]! + 1) * tileSize - PLAYER_HALF_H - 1
+  }
+}
+
 /** A collision-safe shove from a provoked interaction; it overrides movement while live. */
 const knockback = {
   startX: 0,

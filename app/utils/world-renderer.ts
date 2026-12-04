@@ -7,6 +7,7 @@ import { castleWallByMask, castleWallMask } from '~/utils/pixel-sprite-castle'
 import { getObjectFootprint, worldMap } from '~/utils/world-map'
 import { WORLD_ANIMATION_SCHEDULES, frameAt } from '~/utils/world-animation'
 import type { AnimationFrameSchedule, WorldAnimationId } from '~/utils/world-animation'
+import { CHUNK_TILES, GroundBaker, hashCoordinates, type Texels } from '~/utils/world-ground-baker'
 
 /**
  * Canvas renderer for the 2.5D pixel world.
@@ -757,17 +758,6 @@ function frameBottomPad(frame: RasterFrame): number {
 /* ------------------------------------------------------------------ */
 /* Deterministic hashing and seeded noise                              */
 /* ------------------------------------------------------------------ */
-
-/** Deterministic 32-bit hash of a tile coordinate pair; never random. */
-function hashCoordinates(x: number, y: number, seed: number): number {
-  let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(seed, 0x9e3779b1)
-  h ^= h >>> 15
-  h = Math.imul(h, 0x2c1b3c6d)
-  h ^= h >>> 12
-  h = Math.imul(h, 0x297a2d39)
-  h ^= h >>> 15
-  return h >>> 0
-}
 
 /** Small deterministic PRNG for building procedural pixel art once. */
 function mulberry32(seed: number): () => number {
@@ -1989,6 +1979,9 @@ export class WorldRenderer {
   private vignette: CanvasGradient | null = null
   private vignetteCtx: CanvasRenderingContext2D | null = null
   private fringe: HTMLCanvasElement | null = null
+  /** Bakes the floor in chunks with organic seams; built on first render. */
+  private groundBaker: GroundBaker | null = null
+  private readonly texelCache = new WeakMap<RasterFrame, Texels>()
 
   constructor(options: WorldRendererOptions) {
     this.viewWidth = options.viewWidth ?? DEFAULT_VIEW_WIDTH
@@ -2312,40 +2305,30 @@ export class WorldRenderer {
     const endX = Math.ceil((camX + this.viewWidth + SHEAR_PX_PER_TILE * rowsVisible) / ts) + 1 + margin
     const endY = Math.ceil((camY + this.viewHeight / ROW_COMPRESS) / ts) + 1 + margin
 
+    // The floor itself comes from baked chunks: organic seams, seam shading
+    // and broad tinting, a few drawImage calls for the whole view.
+    this.drawGroundChunks(ctx, startX, startY, endX, endY, camX, camY)
+
     for (let ty = startY; ty < endY; ty++) {
-      // Outside the map, sample the nearest edge row/column and draw that
-      // tile's art at the real screen position, so the border bleeds.
+      // Outside the map, sample the nearest edge row/column so overlays
+      // still bleed into the margin.
       const sampleY = clampNumber(ty, 0, this.worldHeight - 1)
       const row = worldMap.ground[sampleY]
       for (let tx = startX; tx < endX; tx++) {
         const sampleX = clampNumber(tx, 0, this.worldWidth - 1)
         const char = row?.charAt(sampleX) ?? '.'
         const style = this.groundStyle(char)
+        // Only tiles that carry overlays need any further work.
+        if (style.kind !== 'water' && style.kind !== 'cliff' &&
+          this.groundChar(tx, ty - 1) !== CLIFF_CHAR) continue
         const hash = hashCoordinates(sampleX, sampleY, char.charCodeAt(0) * 17 + 3)
         const sx = tx * ts - camX
         const sy = ty * ts - camY
-        const sprite = style.variants[hash % style.variants.length]
-        // Floor tiles never animate: each holds one hash-chosen frame, so
-        // the terrain still varies organically tile to tile while the
-        // ground plane stays perfectly calm. (A moving floor reads as
-        // visual noise before it ever reads as water or wind.)
-        let frame: number
-        if (style.kind === 'crop') {
-          // Fields keep coherent stages instead: the young rows stay young
-          // and the wheat rows ripen together.
-          frame = char === 'w' ? sprite.frames.length - 1 : Math.min(1, sprite.frames.length - 1)
-        } else {
-          frame = hash % sprite.frames.length
-        }
-        const canvas = this.frameCanvas('terrain', char, sprite, frame)
-        if (canvas) ctx.drawImage(canvas, sx, sy)
 
         // Shoreline and cliff treatments only make sense inside the map;
         // the bleed margin is the edge tile's base art.
         const inMap = tx >= 0 && ty >= 0 && tx < this.worldWidth && ty < this.worldHeight
-        if (style.kind === 'grass') this.drawGrassLife(ctx, sx, sy, hash)
-        else if (style.kind === 'water' && inMap) {
-          this.drawWaterEdges(ctx, tx, ty, camX, camY)
+        if (style.kind === 'water' && inMap) {
           // A dam tile is river water wearing a structure: the base and
           // shoreline overlays land first, then the stone rides on top.
           // Bridge tiles (A/B runs) stay bare here - the span pass draws
@@ -2373,38 +2356,20 @@ export class WorldRenderer {
             // The open sea gets its own lazy swell: wide arcs and sparse
             // foam, animated only in this overlay. The water base stays
             // static, so the ground plane never moves.
-            if (this.seaRows.has(ty)) {
-              const swell = this.overlaySprite('seaSwell', () => buildSeaSwell(this.nativeTile()))
-              const swellFrame = (Math.floor(time / 2400) + hash) % swell.frames.length
-              const swellCanvas = this.frameCanvas('overlay', 'seaSwell', swell, swellFrame)
-              if (swellCanvas) ctx.drawImage(swellCanvas, sx, sy)
-              // The river mouth gets a delta overlay on top of the swell:
-              // a shallows tint and foam arcs curling into the sea.
-              if (this.isMouthTile(tx, ty)) {
-                const variant = this.mouthVariant(tx, ty)
-                const key = `mouthDelta:${variant}`
-                const delta = this.overlaySprite(key, () => buildMouthDelta(this.nativeTile(), variant))
-                const deltaCanvas = this.frameCanvas('overlay', key, delta, 0)
-                if (deltaCanvas) ctx.drawImage(deltaCanvas, sx, sy)
-              }
-            } else {
-              // Static current garnish on river and pool tiles; the frame is
-              // hash-chosen per tile, so the pattern varies but never moves.
-              const variant = this.riverFlowVariant(tx, ty)
-              if (variant) {
-                const key = `riverFlow:${variant.bend}:${variant.calm ? 'c' : 'n'}`
-                const flow = this.overlaySprite(key, () =>
-                  buildRiverFlow(this.nativeTile(), variant.bend, variant.calm)
-                )
-                const flowCanvas = this.frameCanvas('overlay', key, flow, hash % flow.frames.length)
-                if (flowCanvas) ctx.drawImage(flowCanvas, sx, sy)
-              }
+            // Open water is baked; only a few glints twinkle on top, each
+            // fading in and out on its own slow clock.
+            if (char === WATER_CHAR && !this.isCoastTile(tx, ty)) this.drawWaterGlints(ctx, sx, sy, hash, time)
+            if (this.seaRows.has(ty) && this.isMouthTile(tx, ty)) {
+              const variant = this.mouthVariant(tx, ty)
+              const key = `mouthDelta:${variant}`
+              const delta = this.overlaySprite(key, () => buildMouthDelta(this.nativeTile(), variant))
+              const deltaCanvas = this.frameCanvas('overlay', key, delta, 0)
+              if (deltaCanvas) ctx.drawImage(deltaCanvas, sx, sy)
             }
           }
           // Reeds, foam and stones break the long waterlines.
           this.drawShoreGarnish(ctx, tx, ty, sx, sy)
         } else if (style.kind === 'cliff' && inMap) this.drawCliffDepth(ctx, tx, ty, sx, sy)
-        else if (style.kind === 'sand' && inMap) this.drawLandShoreGarnish(ctx, tx, ty, sx, sy)
         // A cliff casts a soft shadow onto whatever ground lies below it.
         if (inMap && style.kind !== 'cliff' && this.groundChar(tx, ty - 1) === CLIFF_CHAR) {
           const cast = this.overlaySprite('cliffCast', () => buildCliffCastShadow(this.nativeTile()))
@@ -2580,17 +2545,133 @@ export class WorldRenderer {
     ctx.restore()
   }
 
-  /** Hash-chosen speckle dabs, per tile: static detail, no motion. */
-  private drawGrassLife(ctx: CanvasRenderingContext2D, sx: number, sy: number, hash: number): void {
-    const speckles = this.overlaySprite('speckles', () => buildSpeckleFrames(this.nativeTile(), this.grassTones))
-    const speckle = this.frameCanvas(
-      'overlay',
-      'speckles',
-      speckles,
-      hash % speckles.frames.length,
-      (hash >>> 7) % 2 === 1
-    )
-    if (speckle) ctx.drawImage(speckle, sx, sy)
+  /** Two or three short light dashes per tile that slowly breathe. */
+  private drawWaterGlints(ctx: CanvasRenderingContext2D, sx: number, sy: number, hash: number, time: number): void {
+    const ts = this.tileSize
+    const px = this.spriteScale
+    for (let i = 0; i < 2; i++) {
+      const h = hashCoordinates(hash, i, 0x6c1)
+      const phase = (h % 1000) / 1000
+      const wave = Math.sin((time / (2600 + (h % 1400)) + phase) * Math.PI * 2)
+      if (wave < 0.35) continue
+      const alpha = (wave - 0.35) * 0.9
+      const gx = sx + ((h >>> 10) % (ts - px * 4))
+      const gy = sy + ((h >>> 20) % (ts - px * 2))
+      const length = px * (2 + ((h >>> 5) % 3))
+      ctx.fillStyle = `rgba(235, 248, 255, ${alpha.toFixed(2)})`
+      ctx.fillRect(Math.round(gx), Math.round(gy), length, px)
+    }
+  }
+
+  /** A water tile with land on any of its eight sides. */
+  private isCoastTile(tx: number, ty: number): boolean {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if ((dx !== 0 || dy !== 0) && !isWaterChar(this.groundChar(tx + dx, ty + dy))) return true
+      }
+    }
+    return false
+  }
+
+  /** The sprite and frame a floor tile shows: hash-chosen, never animated. */
+  private tileFrame(char: string, tx: number, ty: number): RasterFrame | null {
+    const style = this.groundStyle(char)
+    const hash = hashCoordinates(tx, ty, char.charCodeAt(0) * 17 + 3)
+    const sprite = style.variants[hash % style.variants.length]
+    if (!sprite) return null
+    // Fields keep coherent stages: young rows stay young, wheat ripens together.
+    const frame = style.kind === 'crop'
+      ? (char === 'w' ? sprite.frames.length - 1 : Math.min(1, sprite.frames.length - 1))
+      : hash % sprite.frames.length
+    return sprite.frames[frame] ?? sprite.frames[0] ?? null
+  }
+
+  /** Raw RGBA for a raster frame, decoded once per frame. */
+  private texelsOf(frame: RasterFrame, mirror = false): Texels {
+    const cached = mirror ? null : this.texelCache.get(frame)
+    if (cached) return cached
+    const data = new Uint8ClampedArray(frame.width * frame.height * 4)
+    const colors = new Map<string, Rgb | null>()
+    for (let y = 0; y < frame.height; y++) {
+      const row = frame.rows[y] ?? ''
+      for (let x = 0; x < frame.width; x++) {
+        const key = row.charAt(x)
+        let rgb = colors.get(key)
+        if (rgb === undefined) {
+          const color = frame.palette[key]
+          rgb = color ? parseHexColor(color) : null
+          colors.set(key, rgb)
+        }
+        if (!rgb) continue
+        const i = (y * frame.width + (mirror ? frame.width - 1 - x : x)) * 4
+        data[i] = rgb.r
+        data[i + 1] = rgb.g
+        data[i + 2] = rgb.b
+        data[i + 3] = 255
+      }
+    }
+    const texels = { width: frame.width, height: frame.height, data }
+    if (!mirror) this.texelCache.set(frame, texels)
+    return texels
+  }
+
+  private ensureGroundBaker(): GroundBaker {
+    if (this.groundBaker) return this.groundBaker
+    const speckleTexels: Texels[] = []
+    this.groundBaker = new GroundBaker({
+      width: this.worldWidth,
+      height: this.worldHeight,
+      native: this.nativeTile(),
+      charAt: (tx, ty) => this.groundChar(tx, ty),
+      kindOf: (char) => CHAR_KINDS[char] ?? 'flat',
+      texels: (char, tx, ty) => {
+        const frame = this.tileFrame(char, tx, ty)
+        return frame ? this.texelsOf(frame) : null
+      },
+      speckles: (tx, ty) => {
+        if (speckleTexels.length === 0) {
+          const sprite = this.overlaySprite('speckles', () => buildSpeckleFrames(this.nativeTile(), this.grassTones))
+          for (const frame of sprite.frames) {
+            speckleTexels.push(this.texelsOf(frame), this.texelsOf(frame, true))
+          }
+        }
+        const hash = hashCoordinates(tx, ty, 46 * 17 + 3)
+        const frames = speckleTexels.length / 2
+        return speckleTexels[(hash % frames) * 2 + ((hash >>> 7) % 2)] ?? null
+      }
+    })
+    return this.groundBaker
+  }
+
+  /** Blit the baked floor chunks covering the tile window, baking as needed. */
+  private drawGroundChunks(
+    ctx: CanvasRenderingContext2D,
+    startX: number,
+    startY: number,
+    endX: number,
+    endY: number,
+    camX: number,
+    camY: number
+  ): void {
+    const baker = this.ensureGroundBaker()
+    const chunkPx = CHUNK_TILES * this.tileSize
+    const c0x = Math.floor(startX / CHUNK_TILES)
+    const c0y = Math.floor(startY / CHUNK_TILES)
+    const c1x = Math.floor((endX - 1) / CHUNK_TILES)
+    const c1y = Math.floor((endY - 1) / CHUNK_TILES)
+    for (let cy = c0y; cy <= c1y; cy++) {
+      for (let cx = c0x; cx <= c1x; cx++) {
+        const canvas = baker.chunk(cx, cy)
+        if (canvas) ctx.drawImage(canvas, cx * chunkPx - camX, cy * chunkPx - camY, chunkPx, chunkPx)
+      }
+    }
+    // Warm one chunk of the ring just outside the view per frame, so walking
+    // into new ground rarely pays for a bake on the frame it appears.
+    for (let cy = c0y - 1; cy <= c1y + 1; cy++) {
+      for (let cx = c0x - 1; cx <= c1x + 1; cx++) {
+        if (!baker.has(cx, cy)) { baker.chunk(cx, cy); return }
+      }
+    }
   }
 
   /** Cliff face treatment: lip, strata, rubble, contact band and run side edges. */
@@ -2911,7 +2992,6 @@ export class WorldRenderer {
     const garnishGate = wide ? 2 : 4
     for (const { side, land } of sides) {
       const sideHash = hashCoordinates(tx, ty, side.charCodeAt(0) * 31 + 7)
-      const isSand = land === 's'
       const isGrass = land === '.' || land === 'f' || land === 't'
       const isDam = land === 'D'
       // Shift toward the bank so reeds and foam overlap the land's own
@@ -2926,11 +3006,6 @@ export class WorldRenderer {
         const sprite = this.overlaySprite(key, () => buildShoreReeds(this.nativeTile(), side))
         const canvas = this.frameCanvas('overlay', key, sprite, 0)
         if (canvas) ctx.drawImage(canvas, sx + dx, sy + dy)
-      } else if (isSand && sideHash % garnishGate === 0) {
-        const key = `shoreFoam:${side}`
-        const sprite = this.overlaySprite(key, () => buildShoreFoam(this.nativeTile(), side))
-        const canvas = this.frameCanvas('overlay', key, sprite, 0)
-        if (canvas) ctx.drawImage(canvas, sx + fdx, sy + fdy)
       } else if (isDam) {
         // The dam's foot is a stone lip; a soft foam lip blends the spill
         // into the river without a hard horizontal seam.
