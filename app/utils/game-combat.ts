@@ -5,7 +5,7 @@
  *
  * Units: world pixels and milliseconds. Positions mark an enemy's feet.
  */
-import { ENEMIES, ENEMY_ZONES } from '~/utils/game-data'
+import { BOSS_LAIRS, ENEMIES, ENEMY_ZONES } from '~/utils/game-data'
 
 export interface Enemy {
   id: number
@@ -35,6 +35,8 @@ export interface Enemy {
   walkMs: number
   /** Next time a ranged enemy may throw. */
   throwReadyAt: number
+  /** Split off a boss: gone for good once beaten. */
+  summoned?: boolean
 }
 
 export interface Pickup {
@@ -61,7 +63,7 @@ export interface Projectile {
   vy: number
   bornAt: number
   damage: number
-  kind: 'bone'
+  kind: 'bone' | 'orb'
 }
 
 export interface Floater {
@@ -143,6 +145,15 @@ export function createCombat(world: CombatWorld) {
         if (enemy) enemies.push(enemy)
       }
     }
+    for (const [type, zone] of Object.entries(BOSS_LAIRS)) {
+      const boss = spawnOne(zone, type, now, playerX, playerY)
+      if (boss) enemies.push(boss)
+    }
+  }
+
+  /** Enemy body radius in px: bosses are big targets. */
+  function bodyScale(type: string): number {
+    return ENEMIES[type]?.boss?.scale ?? 1
   }
 
   function tryStep(enemy: Enemy, dx: number, dy: number): void {
@@ -164,9 +175,15 @@ export function createCombat(world: CombatWorld) {
    */
   function update(now: number, dt: number, playerX: number, playerY: number, hostile: boolean): CombatEvents & { picked: Pickup[] } {
     const events: CombatEvents & { picked: Pickup[] } = { hurt: null, killed: [], hits: 0, picked: [] }
+    // Split-off slimes vanish for good a moment after they pop.
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i]!
+      if (e.summoned && !e.alive && now - e.diedAt > 600) enemies.splice(i, 1)
+    }
     for (const enemy of enemies) {
       const def = ENEMIES[enemy.type]!
       if (!enemy.alive) {
+        if (enemy.summoned) continue
         if (now >= enemy.respawnAt && Math.hypot(enemy.x - playerX, enemy.y - playerY) > 14 * T) {
           const fresh = spawnOne(enemy.zone, enemy.type, now, playerX, playerY)
           if (fresh) Object.assign(enemy, fresh, { id: enemy.id })
@@ -236,12 +253,17 @@ export function createCombat(world: CombatWorld) {
       const ranged = def.ranged
       if (ranged && hostile && !staggered && now >= enemy.throwReadyAt && dist > 1.4 * T && dist < ranged.range * T) {
         const v = (ranged.speed * T) / 1000
-        projectiles.push({ x: enemy.x, y: enemy.y - T * 0.4, vx: (dx / dist) * v, vy: (dy / dist) * v, bornAt: now, damage: def.damage, kind: 'bone' })
+        const shots = ranged.volley ?? 1
+        const aim = Math.atan2(dy, dx)
+        for (let s = 0; s < shots; s++) {
+          const a = aim + (shots > 1 ? (s / (shots - 1) - 0.5) * 0.9 : 0)
+          projectiles.push({ x: enemy.x, y: enemy.y - T * 0.4 * bodyScale(enemy.type), vx: Math.cos(a) * v, vy: Math.sin(a) * v, bornAt: now, damage: Math.min(2, def.damage), kind: ranged.kind ?? 'bone' })
+        }
         events.thrown = true
         enemy.throwReadyAt = now + ranged.cooldownMs * (0.8 + Math.random() * 0.4)
       }
       // Contact bite.
-      if (hostile && dist < 0.7 * T && now >= invulnUntil && now >= enemy.biteReadyAt && !staggered) {
+      if (hostile && dist < 0.7 * T * (0.6 + bodyScale(enemy.type) * 0.4) && now >= invulnUntil && now >= enemy.biteReadyAt && !staggered) {
         events.hurt = { damage: def.damage, fromX: enemy.x, fromY: enemy.y }
         invulnUntil = now + PLAYER_INVULN_MS
         enemy.biteReadyAt = now + 1200
@@ -307,24 +329,44 @@ export function createCombat(world: CombatWorld) {
       const dx = enemy.x - ox
       const dy = ey - oy
       const dist = Math.hypot(dx, dy)
-      if (dist > TILE_REACH * T) continue
+      const body = (bodyScale(enemy.type) - 1) * T * 0.45
+      if (dist > TILE_REACH * T + body) continue
       // Inside a 150 degree cone in front (always hit when overlapping).
-      if (dist > T * 0.5 && (dx * fx + dy * fy) / dist < -0.25) continue
+      if (dist > T * 0.5 + body && (dx * fx + dy * fy) / dist < -0.25) continue
       enemy.hp -= damage
-      enemy.hurtUntil = now + 260
+      const boss = ENEMIES[enemy.type]?.boss
+      enemy.hurtUntil = now + (boss ? 140 : 260)
       const kd = dist || 1
-      enemy.kx = (dx / kd) * 0.26
-      enemy.ky = (dy / kd) * 0.26
+      const push = boss ? 0.08 : 0.26
+      enemy.kx = (dx / kd) * push
+      enemy.ky = (dy / kd) * push
+      // The King of Slimes splits when struck.
+      if (enemy.type === 'slimeKing' && enemy.hp > 0 && Math.random() < 0.45) {
+        const a = Math.random() * Math.PI * 2
+        const sx = enemy.x + Math.cos(a) * T
+        const sy = enemy.y + Math.sin(a) * T
+        if (!world.blocked(sx, sy)) {
+          const def = ENEMIES.slime!
+          enemies.push({
+            id: nextId++, type: 'slime', zone: enemy.zone, x: sx, y: sy, hp: def.hp, maxHp: def.hp, direction: 'down', frame: 0,
+            moving: false, alive: true, hurtUntil: now + 300, kx: Math.cos(a) * 0.2, ky: Math.sin(a) * 0.2, wanderX: sx, wanderY: sy,
+            nextThink: now, respawnAt: 0, diedAt: 0, biteReadyAt: now + 800, walkMs: 0, throwReadyAt: 0, summoned: true
+          })
+        }
+      }
       events.hits += 1
       floaters.push({ x: enemy.x, y: ey - T * 0.5, text: `-${damage}`, color: '#ffffff', bornAt: now })
       if (enemy.hp <= 0) {
         enemy.alive = false
         enemy.diedAt = now
-        enemy.respawnAt = now + RESPAWN_MS
-        events.killed.push(enemy.type)
         const def = ENEMIES[enemy.type]!
-        pickups.push({ kind: 'coin', x: enemy.x, y: enemy.y, bornAt: now, value: def.coins })
-        if (Math.random() < 0.25) pickups.push({ kind: 'heart', x: enemy.x + T * 0.4, y: enemy.y, bornAt: now, value: 2 })
+        enemy.respawnAt = now + (def.boss?.respawnMs ?? RESPAWN_MS)
+        events.killed.push(enemy.type)
+        if (def.boss) {
+          for (let c = 0; c < 6; c++) pickups.push({ kind: 'coin', x: enemy.x + (Math.random() - 0.5) * T * 2, y: enemy.y + (Math.random() - 0.5) * T * 1.4, bornAt: now, value: Math.round(def.coins / 6) })
+          pickups.push({ kind: 'heart', x: enemy.x, y: enemy.y + T * 0.5, bornAt: now, value: 6 })
+        } else if (!enemy.summoned) pickups.push({ kind: 'coin', x: enemy.x, y: enemy.y, bornAt: now, value: def.coins })
+        if (!def.boss && Math.random() < 0.25) pickups.push({ kind: 'heart', x: enemy.x + T * 0.4, y: enemy.y, bornAt: now, value: 2 })
       }
     }
     return events

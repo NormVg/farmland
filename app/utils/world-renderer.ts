@@ -53,6 +53,7 @@ export interface RenderPlayerState {
 }
 
 /** One enemy for a frame (feet position in world pixels). */
+export interface RenderEnemyBoss { scale: number; sprite: string; name: string }
 export interface RenderEnemy {
   type: string
   x: number
@@ -66,11 +67,12 @@ export interface RenderEnemy {
   flies: boolean
   /** ms since death, for the poof; undefined while alive. */
   deadMs?: number
+  boss?: RenderEnemyBoss
 }
 
 export interface RenderPickup { kind: 'coin' | 'heart'; x: number; y: number; bornAt: number }
 export interface RenderSwing { x: number; y: number; direction: PlayerDirection; bornAt: number; durationMs: number; silver: boolean }
-export interface RenderProjectile { x: number; y: number; vx: number; vy: number; bornAt: number }
+export interface RenderProjectile { x: number; y: number; vx: number; vy: number; bornAt: number; kind?: 'bone' | 'orb' }
 export interface RenderFloater { x: number; y: number; text: string; color: string; bornAt: number }
 /** A dash: a streak of afterimage sparks from where it began. */
 export interface RenderDash { fromX: number; fromY: number; toX: number; toY: number; bornAt: number }
@@ -188,6 +190,8 @@ export interface RenderState {
   floaters?: readonly RenderFloater[] | null
   dash?: RenderDash | null
   projectiles?: readonly RenderProjectile[] | null
+  /** Quest markers over characters' heads. */
+  markers?: readonly { x: number; y: number; kind: '!' | '?' }[] | null
 }
 
 /** One roaming NPC's state for a frame. Positions are in world pixels; x/y mark the feet. */
@@ -795,6 +799,17 @@ function frameBottomPad(frame: RasterFrame): number {
     }
   }
   return frame.height
+}
+
+/** Rows of fully transparent pixels above a frame's art. */
+function frameTopPad(frame: RasterFrame): number {
+  for (let y = 0; y < frame.height; y++) {
+    const row = frame.rows[y] ?? ''
+    for (let x = 0; x < frame.width; x++) {
+      if (frame.palette[row.charAt(x)]) return y
+    }
+  }
+  return 0
 }
 
 const contactCache = new WeakMap<RasterFrame, { left: number; right: number }>()
@@ -3027,16 +3042,18 @@ export class WorldRenderer {
       }
       return
     }
-    const sprite = this.propSprite(enemy.type)
+    const spriteKey = enemy.boss?.sprite ?? enemy.type
+    const scale = enemy.boss?.scale ?? 1
+    const sprite = this.propSprite(spriteKey)
     if (!sprite || sprite.frames.length === 0) return
     const n = sprite.frames.length
     const frameIndex = ((Math.floor(enemy.frame) % n) + n) % n
     const frame = sprite.frames[frameIndex]
-    const canvas = this.frameCanvas('prop', enemy.type, sprite, frameIndex, enemy.direction === 'left')
+    const canvas = this.frameCanvas('prop', spriteKey, sprite, frameIndex, enemy.direction === 'left')
     if (!canvas || !frame) return
-    const w = canvas.width
-    const h = canvas.height
-    const pad = frameBottomPad(frame) * this.spriteScale
+    const w = canvas.width * scale
+    const h = canvas.height * scale
+    const pad = frameBottomPad(frame) * this.spriteScale * scale
     const lift = enemy.flies ? 14 + Math.round(Math.sin(time / 220 + enemy.x) * 3) : 0
     // Shadow stays on the ground under fliers.
     ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'
@@ -3045,14 +3062,41 @@ export class WorldRenderer {
     ctx.fill()
     const dx = Math.round(cx - w / 2)
     const dy = Math.round(cy - h + pad - lift)
-    ctx.drawImage(canvas, dx, dy)
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(canvas, dx, dy, w, h)
     if (enemy.hurt) {
       ctx.save()
       ctx.globalCompositeOperation = 'lighter'
       ctx.globalAlpha = 0.7
-      ctx.drawImage(canvas, dx, dy)
-      ctx.drawImage(canvas, dx, dy)
+      ctx.drawImage(canvas, dx, dy, w, h)
+      ctx.drawImage(canvas, dx, dy, w, h)
       ctx.restore()
+    }
+    if (enemy.boss) {
+      // A gold crown on the boss's head, and a long named health bar.
+      const s = Math.max(2, Math.round(this.spriteScale * 2))
+      const top = frameTopPad(frame) * this.spriteScale * scale
+      const crownY = dy + top - 5 * s
+      ctx.fillStyle = '#5a3a08'
+      ctx.fillRect(cx - 4 * s - 1, crownY - 1, 8 * s + 2, 4 * s + 2)
+      ctx.fillStyle = '#f8d85c'
+      ctx.fillRect(cx - 4 * s, crownY + s, 8 * s, 3 * s)
+      for (const ox of [-4, -0.5, 3]) ctx.fillRect(cx + ox * s, crownY - s, s, 2 * s)
+      ctx.fillStyle = '#ff4a6a'
+      ctx.fillRect(cx - 0.5 * s, crownY + 1.5 * s, s, s)
+      const bw = 64
+      const by = crownY - 14
+      ctx.font = 'bold 9px monospace'
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#1a1020'
+      ctx.fillText(enemy.boss.name, cx + 1, by - 3)
+      ctx.fillStyle = '#ffd27a'
+      ctx.fillText(enemy.boss.name, cx, by - 4)
+      ctx.fillStyle = '#1a1020'
+      ctx.fillRect(cx - bw / 2 - 1, by - 1, bw + 2, 6)
+      ctx.fillStyle = '#f2554a'
+      ctx.fillRect(cx - bw / 2, by, Math.max(1, Math.round(bw * enemy.hpFrac)), 4)
+      return
     }
     if (enemy.hpFrac < 1) {
       const bw = 18
@@ -3219,11 +3263,47 @@ export class WorldRenderer {
         ctx.restore()
       }
     }
+    for (const m of state.markers ?? []) {
+      // A bouncing gold ! (quest on offer) or green ? (ready to hand in).
+      const x = Math.round(this.projectX(m.x, m.y, camX, camY))
+      const s = Math.max(2, Math.round(this.spriteScale * 2))
+      const y = Math.round(this.projectY(m.y, camY) - 30 * this.spriteScale - 12 * s + Math.sin(time / 200 + m.x) * 2 * s)
+      if (x < -20 || x > this.viewWidth + 20 || y < -20 || y > this.viewHeight + 40) continue
+      ctx.fillStyle = '#2a1608'
+      ctx.fillRect(x - 3 * s, y - s, 6 * s, 10 * s)
+      ctx.fillStyle = m.kind === '?' ? '#7cf05a' : '#ffd23a'
+      if (m.kind === '!') {
+        ctx.fillRect(x - s, y, 2 * s, 5 * s)
+        ctx.fillRect(x - s, y + 6 * s, 2 * s, 2 * s)
+      } else {
+        ctx.fillRect(x - 2 * s, y, 4 * s, s)
+        ctx.fillRect(x + s, y + s, s, 2 * s)
+        ctx.fillRect(x - s, y + 3 * s, 2 * s, s)
+        ctx.fillRect(x - s, y + 4 * s, s, s)
+        ctx.fillRect(x - s, y + 6 * s, s, 2 * s)
+      }
+    }
     for (const b of state.projectiles ?? []) {
-      // A spinning bone with a little shadow under its flight.
       const x = this.projectX(b.x, b.y, camX, camY)
       const y = this.projectY(b.y, camY)
       const sc = Math.max(2, Math.round(this.spriteScale * 2))
+      if (b.kind === 'orb') {
+        // A cursed orb: a violet core in a pulsing glow.
+        const pulse = 1 + Math.sin(time / 60) * 0.2
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.fillStyle = 'rgba(170, 90, 255, 0.35)'
+        ctx.beginPath()
+        ctx.arc(x, y, 5 * sc * pulse, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+        ctx.fillStyle = '#e6ccff'
+        ctx.fillRect(Math.round(x - sc * 1.5), Math.round(y - sc * 1.5), sc * 3, sc * 3)
+        ctx.fillStyle = '#8a3cff'
+        ctx.fillRect(Math.round(x - sc * 0.5), Math.round(y - sc * 0.5), sc, sc)
+        continue
+      }
+      // A spinning bone with a little shadow under its flight.
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'
       ctx.fillRect(Math.round(x - 3 * sc), Math.round(y + 7 * sc), 6 * sc, 2 * sc)
       ctx.save()
