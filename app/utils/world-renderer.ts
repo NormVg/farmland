@@ -8,6 +8,7 @@ import { getObjectFootprint, worldMap } from '~/utils/world-map'
 import { WORLD_ANIMATION_SCHEDULES, frameAt } from '~/utils/world-animation'
 import type { AnimationFrameSchedule, WorldAnimationId } from '~/utils/world-animation'
 import { CHUNK_TILES, GroundBaker, hashCoordinates, type Texels } from '~/utils/world-ground-baker'
+import { PAD_TILES as BRIDGE_PAD_TILES, paintBridge, type BridgeBlock, type BridgeKind } from '~/utils/world-bridge-painter'
 import { Atmosphere, LIGHT_SPECS, skyAt, type SkyState, type WorldLight } from '~/utils/world-atmosphere'
 
 /**
@@ -73,6 +74,8 @@ export interface RenderAction {
   y: number
   bornAt: number
   durationMs: number
+  /** How long the player holds the action pose (defaults to durationMs). */
+  poseMs?: number
 }
 
 const TREE_AND_BUSH_TYPES: ReadonlySet<string> = new Set([
@@ -326,7 +329,7 @@ const WATER_WHEEL_SINK_PX = 56
 /** The mill house sinks so the river cuts across the wheel just above its hub:
  * the wheel's lower half turns in the water and the sprite's bottom edge hides
  * under the surface instead of clipping the arc. */
-const WATER_WHEEL_HOUSE_SINK_PX = 24
+const WATER_WHEEL_HOUSE_SINK_PX = 0
 
 /** Character the map uses for water; also the pond fish live in. */
 const WATER_CHAR = '~'
@@ -340,13 +343,6 @@ const DAM_CHAR = 'D'
 const ARCH_CHAR = 'A'
 
 /** One whole crossing: a maximal `A`/`B` run along a single axis. */
-interface BridgeSpan {
-  char: string
-  dir: 'h' | 'v'
-  x: number
-  y: number
-  len: number
-}
 
 /** Map character -> ground treatment. Unknown characters fall back to `flat`. */
 const CHAR_KINDS: Readonly<Record<string, GroundKind>> = {
@@ -1133,282 +1129,9 @@ function buildCliffCastShadow(size: number): RasterSprite {
   return spriteOf([rowsToFrame(rows, palette)])
 }
 
-/** Native-pixel layout of the dam's raised silhouette. */
-interface DamLayout {
-  /** How far the frame rises above its tile top. */
-  rise: number
-  /** Still-water rows at the top of the frame, where the pond meets the wall. */
-  waterEdgeH: number
-  /** Walkable crest height. */
-  crestH: number
-  /** Total frame height. */
-  height: number
-  /** Frame y of the walkable crest surface, used to lift the player. */
-  crestTop: number
-  /** Frame y of the crest's downstream edge, where the cascade sheets over. */
-  crestEdge: number
-  /** Frame y where the downstream stone face begins. */
-  faceTop: number
-  /** Height of the downstream stone face in frame pixels. */
-  faceH: number
-}
 
-function damLayout(size: number): DamLayout {
-  const rise = Math.max(10, Math.round(size * 0.62))
-  const waterEdgeH = Math.max(2, Math.round(size * 0.09))
-  const crestH = Math.max(6, Math.round(size * 0.22))
-  const height = size + rise
-  const crestTop = waterEdgeH + 1
-  const crestEdge = crestTop + crestH
-  const faceTop = crestEdge + 1
-  return {
-    rise,
-    waterEdgeH,
-    crestH,
-    height,
-    crestTop,
-    crestEdge,
-    faceTop,
-    faceH: height - 1 - faceTop
-  }
-}
 
-/**
- * The stone dam: a broad, tall weir wall standing across the channel,
- * holding the pond back on its upstream face. Authored as two half-frames
- * that compose into one continuous structure, like the footbridge: frame 0
- * is the west half, frame 1 the east half. The seam carries no outline and
- * the crest runs unbroken across it, so the pair reads as one wall.
- */
-function buildDamFrames(size: number): RasterSprite {
-  return spriteOf([buildDamHalf(size, 0), buildDamHalf(size, 1)])
-}
 
-/** One half of the stone dam; `half` 0 is west, 1 is east. */
-function buildDamHalf(size: number, half: 0 | 1): RasterFrame {
-  const layout = damLayout(size)
-  const rows = emptyRows(size, layout.height)
-  const palette = {
-    o: OUTLINE_COLOR,
-    s: '#c9b79a', // stone lit face
-    S: '#a89478', // stone body
-    t: '#7d6b55', // stone shade / mortar
-    k: '#5a4a3a', // deep joint
-    d: '#8a6238', // crest path shade
-    w: '#e0bc84', // worn path highlight
-    W: '#cfa06a', // worn path body
-    c: '#3272a4', // still pond water
-    b: '#28618f', // shaded pond water at the wall
-    g: '#a8dce8', // calm waterline glint
-    f: '#6fb4d4', // water crest
-    m: '#5f7a52', // bank moss
-    M: '#45583f'  // bank moss shade
-  }
-  const plot = (gx: number, y: number, tone: string): void => {
-    const x = gx - half * size
-    if (x < 0 || x >= size || y < 0 || y >= layout.height) return
-    rows[y][x] = tone
-  }
-  const bottom = layout.height - 1
-  const crestTop = layout.crestTop
-  const crestEdge = layout.crestEdge
-  const faceTop = layout.faceTop
-  const faceBottom = bottom - 1
-  const abutW = Math.max(5, Math.round(size * 0.18))
-  const gxStart = half * size
-  const gxEnd = gxStart + size - 1
-  const outerX = half === 0 ? 0 : size * 2 - 1
-
-  // Still pond water at the wall: two shaded rows and a calm glint line.
-  // The water is stopped against the dam, so the band is deliberately flat.
-  for (let gx = gxStart; gx <= gxEnd; gx++) {
-    plot(gx, 0, (gx + half) % 5 === 0 ? 'b' : 'c')
-    plot(gx, 1, (gx + half) % 4 === 0 ? 'c' : 'b')
-    const wave = Math.round(Math.sin(gx * 0.7 + half * 1.3))
-    const tone = (gx + wave) % 7 === 0 ? 'b' : (gx + wave) % 5 === 0 ? 'f' : 'g'
-    plot(gx, 2, tone)
-  }
-
-  // Crest silhouette: one unbroken top line across both halves. The seam
-  // has no vertical outline, so the wall never reads as two pieces.
-  for (let gx = gxStart; gx <= gxEnd; gx++) plot(gx, crestTop - 1, 'o')
-
-  // Capstone band along the crest's north edge: individual stone blocks with
-  // a lit top, a body, a shade lip and a deep joint between neighbours.
-  const capW = Math.max(4, Math.round(size * 0.17))
-  for (let gx = gxStart; gx <= gxEnd; gx++) {
-    const joint = gx % capW === 0
-    plot(gx, crestTop, joint ? 'k' : 's')
-    plot(gx, crestTop + 1, joint ? 'k' : 'S')
-    plot(gx, crestTop + 2, joint ? 'k' : 't')
-  }
-
-  // Worn walkway below the capstones: a lit path body with subtle seams and
-  // a shade lip. The path is continuous across the seam.
-  for (let y = crestTop + 3; y < crestEdge; y++) {
-    for (let gx = gxStart; gx <= gxEnd; gx++) {
-      const seam = gx % 5 === 0
-      const worn = (gx + y) % 13 === 0
-      const tone = y === crestEdge - 1 ? 'd' : seam ? 'd' : worn ? 'w' : 'W'
-      plot(gx, y, tone)
-    }
-  }
-  // The crest's downstream edge is a shade lip; the cascade sheets over it.
-  for (let gx = gxStart; gx <= gxEnd; gx++) plot(gx, crestEdge, 'd')
-
-  // Downstream face: three chunky, top-lit courses of stone. Each block has
-  // a lit top and left edge, a body, and a shaded bottom-right corner, with
-  // mortar seams between courses and staggered deep joints between blocks.
-  const courses = 3
-  const courseH = Math.max(4, Math.floor((faceBottom - faceTop + 1) / courses))
-  for (let y = faceTop; y <= faceBottom; y++) {
-    const course = Math.min(courses - 1, Math.floor((y - faceTop) / courseH))
-    const courseTop = faceTop + course * courseH
-    const courseBottom = Math.min(faceBottom, courseTop + courseH - 1)
-    const rowInCourse = y - courseTop
-    const isTop = rowInCourse === 0
-    const isBottom = y === courseBottom
-    for (let gx = gxStart; gx <= gxEnd; gx++) {
-      const phase = (gx + course * 3) % 9
-      const joint = phase === 0
-      const blockStart = phase === 1
-      const blockEnd = phase === 8
-      let tone: string
-      if (joint) tone = 'k'
-      else if (isTop || blockStart) tone = 's'
-      else if (isBottom || blockEnd) tone = 't'
-      else tone = 'S'
-      // Shade the bottom-right corner of every block one step deeper.
-      if (!joint && isBottom && blockEnd) tone = 'k'
-      plot(gx, y, tone)
-    }
-  }
-
-  // Chunky abutments at the outer edges: large blocks that anchor the wall
-  // into the bank, one pixel proud of the crest and shaded to the outside.
-  const abutStart = half === 0 ? 0 : size * 2 - abutW
-  const abutCourseH = Math.max(6, Math.round((faceBottom - crestTop + 1) / 4))
-  for (let y = crestTop; y <= faceBottom; y++) {
-    const rowInCourse = (y - crestTop) % abutCourseH
-    const mortar = rowInCourse === abutCourseH - 1
-    for (let i = 0; i < abutW; i++) {
-      const gx = abutStart + i
-      const outerEdge = half === 0 ? i === 0 : i === abutW - 1
-      const innerEdge = half === 0 ? i === abutW - 1 : i === 0
-      let tone: string
-      if (outerEdge) tone = 'o'
-      else if (innerEdge) tone = 'k'
-      else if (mortar) tone = 't'
-      else if (rowInCourse === 0) tone = 's'
-      else if (i === abutW - 2) tone = 't'
-      else tone = 'S'
-      plot(gx, y, tone)
-    }
-  }
-  // A moss tuft at the top outer corner ties the abutment into the bank.
-  for (let i = 0; i < Math.min(3, abutW - 1); i++) {
-    const gx = half === 0 ? 1 + i : size * 2 - 2 - i
-    plot(gx, crestTop, i === 0 ? 'm' : 'M')
-    plot(gx, crestTop + 1, 'M')
-  }
-
-  // Outer edge and bottom outline: the only vertical silhouette lines.
-  for (let y = crestTop - 1; y <= bottom; y++) plot(outerX, y, 'o')
-  for (let gx = gxStart; gx <= gxEnd; gx++) plot(gx, bottom, 'o')
-
-  return rowsToFrame(rows, palette)
-}
-
-/**
- * The dam's downstream cascade: a broad curtain of falling water that sheets
- * over the crest's downstream edge and runs down the stone face into a foam
- * churn pool at its foot. Four static frames in the river-flow family; frame
- * 0 is the west half and frame 1 the east half, so the pair composes into one
- * fall. The sheet spans most of the face and feathers out at its sides, so it
- * reads as a cascade, never as a crack at the seam.
- */
-function buildDamSpillFrames(size: number, half: 0 | 1): RasterSprite {
-  const layout = damLayout(size)
-  const h = Math.max(8, layout.faceH)
-  const palette = {
-    w: 'rgba(214, 248, 255, 0.5)', // falling water
-    f: 'rgba(240, 255, 255, 0.68)', // foam
-    s: 'rgba(190, 240, 255, 0.32)'  // spray / feathered edge
-  }
-  const frames: RasterFrame[] = []
-  for (let f = 0; f < 4; f++) {
-    const rows = emptyRows(size, h)
-    const rng = mulberry32(0xd4a3 + f * 1301 + half * 733)
-    const seamX = half === 0 ? size - 1 : 0
-    const outerEdge = half === 0 ? 0 : size - 1
-    const dir = half === 0 ? -1 : 1
-    // Broad curtain: the sheet spans most of the face and widens as it falls.
-    for (let y = 0; y < h; y++) {
-      const t = y / Math.max(1, h - 1)
-      const spread = size * (0.5 + 0.18 * Math.sin(t * Math.PI))
-      const sheetW = Math.max(8, Math.round(spread + (f % 2)))
-      for (let i = 0; i < sheetW; i++) {
-        const x = seamX + dir * i
-        if (x === outerEdge || x < 0 || x >= size) continue
-        const edge = i / Math.max(1, sheetW - 1)
-        const wobble = Math.sin(y * 0.62 + f * 1.9 + i * 0.85)
-        // Feather the outer third: dither it out instead of a hard edge.
-        if (edge > 0.62) {
-          const fade = (edge - 0.62) / 0.38
-          if (wobble < -0.1 - fade * 0.6) continue
-          rows[y][x] = 's'
-        } else {
-          rows[y][x] = edge < 0.18 ? 'f' : 'w'
-        }
-      }
-      // A few translucent pixels beyond the sheet feather the vertical edge.
-      for (let i = sheetW; i < sheetW + 4; i++) {
-        const x = seamX + dir * i
-        if (x === outerEdge || x < 0 || x >= size) continue
-        if ((y + i + f) % 5 === 0) rows[y][x] = 's'
-      }
-    }
-    // Bright ribbons inside the sheet, so the curtain has vertical grain.
-    for (let i = 0; i < 6; i++) {
-      const baseX = seamX + dir * (2 + i * 3)
-      let prevX = -1
-      for (let y = 0; y < h; y++) {
-        const x = clampNumber(
-          Math.round(baseX + Math.sin(y * 0.5 + f * 1.7 + i * 2.1) * 1.4),
-          0,
-          size - 1
-        )
-        if (prevX >= 0 && Math.abs(x - prevX) > 1) {
-          const lo = Math.min(prevX, x)
-          const hi = Math.max(prevX, x)
-          for (let px = lo; px <= hi; px++) rows[y][px] = 'f'
-        } else {
-          rows[y][x] = 'f'
-        }
-        prevX = x
-      }
-    }
-    // Broad foam churn at the foot, spanning the sheet.
-    const foamY = Math.round(h * 0.86)
-    for (let i = 0; i < 4; i++) {
-      const cx = seamX + dir * (3 + i * 5)
-      const cy = foamY + (i % 2) * 2
-      for (let a = 0; a <= 14; a++) {
-        const angle = Math.PI * (0.05 + (a / 14) * 0.9)
-        const x = Math.round(cx + Math.cos(angle) * (size * 0.2) * dir)
-        const y = Math.round(cy + Math.sin(angle) * (h * 0.06))
-        if (x !== outerEdge && x >= 0 && x < size && y >= 1 && y < h - 1) rows[y][x] = 'f'
-      }
-    }
-    for (let i = 0; i < 14; i++) {
-      const x = clampNumber(seamX + dir * Math.round(rng() * (size * 0.5)), 0, size - 1)
-      const y = clampNumber(foamY + Math.round(rng() * (h * 0.1)), 1, h - 2)
-      rows[y][x] = rng() < 0.5 ? 'f' : 's'
-    }
-    frames.push(rowsToFrame(rows, palette))
-  }
-  return spriteOf(frames)
-}
 
 type ShoreSide = 'n' | 'e' | 's' | 'w'
 
@@ -1717,10 +1440,6 @@ export class WorldRenderer {
       const buildingScale =
         object.type === 'iceCave'
           ? 2
-          : object.type === 'dragon'
-          // A regional threat, not an insect-sized prop: the dragon fills
-          // its ledge the way it filled the old, smaller world.
-          ? 2.25
           : object.type === 'tower'
           // Fortress towers rise well clear of the two-tile curtain wall,
           // the way a keep's corner turrets read over the ramparts.
@@ -1816,7 +1535,7 @@ export class WorldRenderer {
     ctx.setTransform(1, 0, SHEAR_PX_PER_TILE / this.tileSize, ROW_COMPRESS, 0, 0)
 
     this.drawGround(ctx, camX, camY, time)
-    this.drawBridgeSpans(ctx, camX, camY)
+    this.drawBridgeSpans(ctx, camX, camY, time)
 
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     this.drawLandmarkGlow(ctx, state.activeLandmarkId, camX, camY, time)
@@ -2008,30 +1727,10 @@ export class WorldRenderer {
         // the bleed margin is the edge tile's base art.
         const inMap = tx >= 0 && ty >= 0 && tx < this.worldWidth && ty < this.worldHeight
         if (style.kind === 'water' && inMap) {
-          // A dam tile is river water wearing a structure: the base and
-          // shoreline overlays land first, then the stone rides on top.
           // Bridge tiles (A/B runs) stay bare here - the span pass draws
           // each whole crossing once, after this loop.
-          if (char === DAM_CHAR) {
-            const layout = damLayout(this.nativeTile())
-            const dam = this.overlaySprite('dam', () => buildDamFrames(this.nativeTile()))
-            const half = this.groundChar(tx - 1, ty) === DAM_CHAR ? 1 : 0
-            const damCanvas = this.frameCanvas('overlay', 'dam', dam, half)
-            // The dam frame is taller than its tile: lift it so its bottom
-            // stays on the tile bottom and its crest rises above the bank.
-            const rise = layout.rise * this.spriteScale
-            if (damCanvas) ctx.drawImage(damCanvas, sx, sy - rise)
-            // The cascade sheets over the crest's downstream edge and down
-            // the face into the foam churn at its foot. Both halves share
-            // one frame so the pair reads as a single fall.
-            const key = `damSpill:${half}`
-            const spill = this.overlaySprite(key, () => buildDamSpillFrames(this.nativeTile(), half))
-            const spillFrame = hashCoordinates(tx - half, ty, 0xd4a3) % spill.frames.length
-            const spillCanvas = this.frameCanvas('overlay', key, spill, spillFrame)
-            if (spillCanvas) {
-              ctx.drawImage(spillCanvas, sx, sy - rise + layout.crestEdge * this.spriteScale)
-            }
-          } else if (char !== BRIDGE_CHAR && char !== ARCH_CHAR) {
+          // Dam tiles (D) stay bare water here; the span pass paints each dam whole.
+          if (char !== BRIDGE_CHAR && char !== ARCH_CHAR && char !== DAM_CHAR) {
             // The open sea gets its own lazy swell: wide arcs and sparse
             // foam, animated only in this overlay. The water base stays
             // static, so the ground plane never moves.
@@ -2063,165 +1762,62 @@ export class WorldRenderer {
   /* Whole-span bridges                                                  */
   /* ------------------------------------------------------------------ */
 
-  /** One crossing per maximal `A`/`B` run, computed once and cached. */
-  private bridgeSpans: BridgeSpan[] | null = null
+  /** Every crossing as one rectangular block of deck tiles, painted whole. */
+  private bridgeBlocks: Array<{ x: number; y: number; w: number; h: number; block: BridgeBlock }> | null = null
 
-  /**
-   * Scan the ground for maximal `A`/`B` runs. A block longer than it is tall
-   * joins the horizontal scan; one taller than it is wide joins the vertical
-   * scan, and the losing axis is dropped so every crossing is drawn exactly
-   * once, along its long axis.
-   */
-  private ensureBridgeSpans(): BridgeSpan[] {
-    if (this.bridgeSpans) return this.bridgeSpans
-    const horizontal: BridgeSpan[] = []
-    const vertical: BridgeSpan[] = []
+  private ensureBridgeBlocks(): NonNullable<WorldRenderer['bridgeBlocks']> {
+    if (this.bridgeBlocks) return this.bridgeBlocks
     const rows = worldMap.ground
+    const seen = new Set<number>()
+    const out: NonNullable<WorldRenderer['bridgeBlocks']> = []
     for (let y = 0; y < this.worldHeight; y++) {
-      const row = rows[y]
-      let x = 0
-      while (x < this.worldWidth) {
-        const ch = row[x]
-        if (ch !== ARCH_CHAR && ch !== BRIDGE_CHAR) { x++; continue }
-        let end = x
-        while (end + 1 < this.worldWidth && row[end + 1] === ch) end++
-        horizontal.push({ char: ch, dir: 'h', x, y, len: end - x + 1 })
-        x = end + 1
-      }
-    }
-    for (let x = 0; x < this.worldWidth; x++) {
-      let y = 0
-      while (y < this.worldHeight) {
+      for (let x = 0; x < this.worldWidth; x++) {
         const ch = rows[y][x]
-        if (ch !== ARCH_CHAR && ch !== BRIDGE_CHAR) { y++; continue }
-        let end = y
-        while (end + 1 < this.worldHeight && rows[end + 1][x] === ch) end++
-        vertical.push({ char: ch, dir: 'v', x, y, len: end - y + 1 })
-        y = end + 1
+        if ((ch !== ARCH_CHAR && ch !== BRIDGE_CHAR && ch !== DAM_CHAR) || seen.has(y * this.worldWidth + x)) continue
+        let w = 1
+        while (x + w < this.worldWidth && rows[y][x + w] === ch) w++
+        let h = 1
+        while (y + h < this.worldHeight && rows[y + h].slice(x, x + w) === ch.repeat(w)) h++
+        for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) seen.add(yy * this.worldWidth + xx)
+        // The deck runs along the block's long side; a square block runs
+        // from bank to bank, across whichever sides hold water.
+        const waterSides = isWaterChar(this.groundChar(x - 1, y)) && isWaterChar(this.groundChar(x + w, y))
+        const dir: 'h' | 'v' = w > h ? 'h' : h > w ? 'v' : waterSides ? 'v' : 'h'
+        if (ch === DAM_CHAR) {
+          // A dam always runs along its row; sluices sit over the river below it.
+          const water = Array.from({ length: w }, (_, i) => isWaterChar(this.groundChar(x + i, y + h)))
+          out.push({ x, y, w, h, block: { kind: 'dam', dir: 'h', len: w, thick: h, water } })
+          continue
+        }
+        const kind: BridgeKind = ch === BRIDGE_CHAR
+          ? 'wood'
+          : dir === 'v' && x === 128 ? 'pale' : dir === 'v' && x === 204 ? 'basalt' : 'stone'
+        out.push({ x, y, w, h, block: { kind, dir, len: dir === 'h' ? w : h, thick: dir === 'h' ? h : w } })
       }
     }
-    const keep: BridgeSpan[] = []
-    const drop = new Set<BridgeSpan>()
-    for (const v of vertical) {
-      const overlapped = horizontal.filter(
-        (h) => h.char === v.char && h.y >= v.y && h.y < v.y + v.len && h.x <= v.x && h.x + h.len > v.x
-      )
-      const strongest = overlapped.reduce((max, h) => Math.max(max, h.len), 0)
-      if (v.len > strongest) {
-        keep.push(v)
-        for (const h of overlapped) drop.add(h)
-      }
-    }
-    this.bridgeSpans = [...horizontal.filter((h) => !drop.has(h)), ...keep]
-    return this.bridgeSpans
+    this.bridgeBlocks = out
+    return out
   }
 
-  /** Draw every crossing in view as one whole span. */
-  private drawBridgeSpans(ctx: CanvasRenderingContext2D, camX: number, camY: number): void {
-    const spans = this.ensureBridgeSpans()
+  /** Draw every crossing in view, each painted once at its exact size. */
+  private drawBridgeSpans(ctx: CanvasRenderingContext2D, camX: number, camY: number, time = 0): void {
     const ts = this.tileSize
-    for (const span of spans) {
-      const sx = span.x * ts - camX
-      const sy = span.y * ts - camY
-      const wideTiles = span.dir === 'h' ? span.len : 2
-      const tallTiles = span.dir === 'h' ? 1 : span.len
-      // Abutments overhang a tile past each end and segment art reaches a
-      // row below the deck, so cull with two spare tiles on every side.
-      if (sx + (wideTiles + 2) * ts < 0 || sx - 2 * ts > this.viewWidth) continue
-      if (sy + (tallTiles + 2) * ts < 0 || sy - 2 * ts > this.viewHeight) continue
-      this.drawOneSpan(ctx, span, sx, sy)
-    }
-  }
-
-  /** Compose one crossing: deck pieces first, anchored abutments last. */
-  private drawOneSpan(ctx: CanvasRenderingContext2D, span: BridgeSpan, sx: number, sy: number): void {
-    const ts = this.tileSize
-    const arch = span.char === ARCH_CHAR
-    const palette = arch && span.dir === 'v' && span.x === 128
-      ? 'Pale'
-      : arch && span.dir === 'v' && span.x === 204 ? 'Blackstone' : ''
-    const segKey = arch
-      ? (span.dir === 'h' ? 'bridgeArchSegH' : 'bridgeArchSegV') + palette
-      : span.dir === 'h' ? 'bridgePlankSegH' : 'bridgePlankSegV'
-    const abutKey = (arch ? 'bridgeArchAbut' : 'bridgePlankAbut') + palette
-    const fillKey = (arch ? 'bridgeAbutFill' : 'bridgePlankAbut') + palette
-    const pieceCanvas = (key: string): HTMLCanvasElement | null => {
-      const sprite = this.propSprite(key)
-      if (!sprite || sprite.frames.length === 0) return null
-      return this.frameCanvas('overlay', key, sprite, 0)
-    }
-    const seg = pieceCanvas(segKey)
-    const abut = pieceCanvas(abutKey)
-    const fill = pieceCanvas(fillKey)
-    if (!seg && !abut) return
-    const inner = Math.max(0, span.len - 2)
-    const segs = Math.floor(inner / 2)
-    // The deck: whole segments end to end, one solid pad when the run is
-    // odd, a single slab when the crossing is one tile wide. No arch is
-    // ever cut in half at any span width.
-    if (span.len === 1) {
-      const slab = arch ? fill : pieceCanvas('bridgePlankSlab')
-      if (slab) ctx.drawImage(slab, sx, sy)
-    } else if (span.dir === 'h') {
-      for (let i = 0; i < segs; i++) if (seg) ctx.drawImage(seg, sx + (1 + i * 2) * ts, sy)
-      if (inner % 2 === 1 && fill) ctx.drawImage(fill, sx + (1 + segs * 2) * ts, sy)
-    } else {
-      for (let i = 0; i < segs; i++) if (seg) ctx.drawImage(seg, sx, sy + (1 + i * 2) * ts)
-      if (inner % 2 === 1 && fill) {
-        ctx.drawImage(fill, sx, sy + (1 + segs * 2) * ts)
-        ctx.drawImage(fill, sx + ts, sy + (1 + segs * 2) * ts)
+    const pad = BRIDGE_PAD_TILES * ts
+    for (const b of this.ensureBridgeBlocks()) {
+      const sx = b.x * ts - camX - pad
+      const sy = b.y * ts - camY - pad
+      if (sx + b.w * ts + pad * 2 < 0 || sx > this.viewWidth) continue
+      if (sy + b.h * ts + pad * 2 < 0 || sy > this.viewHeight) continue
+      const key = `bridge:${b.x}:${b.y}`
+      let sprite = this.propCache.get(key)
+      if (!sprite) {
+        sprite = normalizeSprite(paintBridge(b.block)) ?? makePlaceholderSprite(this.nativeTile(), '#8b7d6b', '#c9b998')
+        this.propCache.set(key, sprite)
       }
+      const frame = sprite.frames.length > 1 ? Math.floor(time / sprite.frameMs) % sprite.frames.length : 0
+      const canvas = this.frameCanvas('overlay', key, sprite, frame)
+      if (canvas) ctx.drawImage(canvas, Math.round(sx), Math.round(sy))
     }
-    // The abutments anchor both banks: their landing band is the middle
-    // third of the block, so the run's end tiles seat on the stone.
-    if (!abut) return
-    if (span.dir === 'h') {
-      this.drawSpanAbutment(ctx, abut, sx - abut.height / 3, sy, 'w')
-      this.drawSpanAbutment(ctx, abut, sx + (span.len - 1) * ts - abut.height / 3, sy, 'e')
-    } else {
-      ctx.drawImage(abut, sx, sy - ts)
-      ctx.drawImage(abut, sx + ts, sy - ts)
-      this.drawFlippedSpanAbutment(ctx, abut, sx, sy + (span.len - 1) * ts - abut.height / 3)
-      this.drawFlippedSpanAbutment(ctx, abut, sx + ts, sy + (span.len - 1) * ts - abut.height / 3)
-    }
-  }
-
-  /**
-   * A horizontal run's bridgehead: the abutment block rotated so its
-   * bank-side overhang lands on the bank and its broad base reaches into
-   * the span. `px` is the west edge of the rotated three-tile box.
-   */
-  private drawSpanAbutment(
-    ctx: CanvasRenderingContext2D,
-    canvas: HTMLCanvasElement,
-    px: number,
-    py: number,
-    side: 'w' | 'e'
-  ): void {
-    ctx.save()
-    ctx.translate(px, py)
-    if (side === 'w') {
-      ctx.rotate(-Math.PI / 2)
-      ctx.drawImage(canvas, -canvas.width, 0)
-    } else {
-      ctx.rotate(Math.PI / 2)
-      ctx.drawImage(canvas, 0, -canvas.height)
-    }
-    ctx.restore()
-  }
-
-  /** A vertical run's south bridgehead: the block flipped to face its bank. */
-  private drawFlippedSpanAbutment(
-    ctx: CanvasRenderingContext2D,
-    canvas: HTMLCanvasElement,
-    px: number,
-    py: number
-  ): void {
-    ctx.save()
-    ctx.translate(px, py)
-    ctx.scale(1, -1)
-    ctx.drawImage(canvas, 0, -canvas.height)
-    ctx.restore()
   }
 
   /** Two or three short light dashes per tile that slowly breathe. */
@@ -2877,7 +2473,7 @@ export class WorldRenderer {
     }
     const px = this.projectX(state.player.x, state.player.y, camX, camY)
     const py =
-      this.projectY(state.player.y, camY) + this.structureLiftAt(state.player.x, state.player.y) * ROW_COMPRESS
+      this.projectY(state.player.y, camY)
     if (px >= -this.cullMargin && px <= this.viewWidth + this.cullMargin && py >= -this.cullMargin && py <= this.viewHeight + this.cullMargin) {
       const sprite = this.playerSprite(state.player.direction)
       const base = sprite.frames[0]
@@ -2887,7 +2483,7 @@ export class WorldRenderer {
     if (companion) {
       const cx = this.projectX(companion.x, companion.y, camX, camY)
       const cy =
-        this.projectY(companion.y, camY) + this.structureLiftAt(companion.x, companion.y) * ROW_COMPRESS
+        this.projectY(companion.y, camY)
       if (cx >= -this.cullMargin && cx <= this.viewWidth + this.cullMargin && cy >= -this.cullMargin && cy <= this.viewHeight + this.cullMargin) {
         const sprite = this.catSprite(this.catKind(companion))
         const base = sprite.frames[0]
@@ -3035,7 +2631,14 @@ export class WorldRenderer {
       ? Math.sin(canopyProgress * Math.PI * 4) * (1 - canopyProgress) ** 2 * (2 * Math.PI / 180)
       : 0
     const animalReacting = activeAction?.kind === 'pet' && ANIMAL_TYPES.has(entry.type)
-    const animalScaleY = animalReacting ? 1 - reactionPulse * 0.07 : 1
+    // Every object answers a touch: a quick squash-and-stretch from its feet
+    // (big things barely flinch, small things bounce), on top of any
+    // family reaction below.
+    const popAge = action && action.targetKey === entry.key ? (time - action.bornAt) / 520 : -1
+    const pop = popAge >= 0 && popAge < 1 ? Math.sin(popAge * Math.PI * 2) * (1 - popAge) : 0
+    const popStrength = entry.height > 96 ? 0.03 : entry.height > 48 ? 0.06 : 0.12
+    const animalScaleY = (animalReacting ? 1 - reactionPulse * 0.07 : 1) * (1 - pop * popStrength)
+    const popScaleX = 1 + pop * popStrength * 0.6
     const waterReacting = activeAction !== null && WATER_ACTION_TYPES.has(entry.type)
     const waterBob = waterReacting ? Math.round(Math.sin(actionProgress * Math.PI)) : 0
     const buildingNudge = activeAction && BUILDING_ACTION_TYPES.has(entry.type) &&
@@ -3088,7 +2691,7 @@ export class WorldRenderer {
     } else if (animalScaleY !== 1) {
       ctx.save()
       ctx.translate(feetX, feetY)
-      ctx.scale(1, animalScaleY)
+      ctx.scale(popScaleX, animalScaleY)
       ctx.drawImage(canvas, Math.round(-entry.width / 2), Math.round(-entry.height + entry.basePad + sink), entry.width, entry.height)
       ctx.restore()
     } else {
@@ -3211,32 +2814,9 @@ export class WorldRenderer {
     return { frameCount: entry.sprite.frames.length, frameMs: entry.sprite.frameMs * pace }
   }
 
-  /**
-   * How far the player's feet must rise to stand on a raised structure.
-   * The gameplay position stays at the tile base; this is a draw-time lift
-   * that follows the arch curve or the dam's flat crest.
-   */
-  private structureLiftAt(worldX: number, worldY: number): number {
-    const ts = this.tileSize
-    const tx = Math.floor(worldX / ts)
-    const ty = Math.floor(worldY / ts)
-    const char = this.groundChar(tx, ty)
-    if (char === DAM_CHAR) {
-      const layout = damLayout(this.nativeTile())
-      const crestWorld = ty * ts - layout.rise * this.spriteScale + layout.crestTop * this.spriteScale
-      return crestWorld - worldY
-    }
-    if (char !== ARCH_CHAR) return 0
-    // The span deck is flat from bank to bank: its walkable top sits ten
-    // native pixels into the run row - the same row the sprite art lands
-    // its deck band on - so the keeper stands ON the stone everywhere.
-    const deckTopWorld = 10 * this.spriteScale
-    return deckTopWorld - (worldY - ty * ts)
-  }
-
   private drawPlayer(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
     const action = state.action
-    const actionLive = action && time >= action.bornAt && time < action.bornAt + action.durationMs
+    const actionLive = action && time >= action.bornAt && time < action.bornAt + (action.poseMs ?? action.durationMs)
       ? action
       : null
     const pose = state.player.actionPose === true && actionLive && !state.player.sitting
@@ -3260,7 +2840,7 @@ export class WorldRenderer {
     const basePad = frameBottomPad(base) * this.spriteScale
     const feetX = Math.round(this.projectX(state.player.x, state.player.y, camX, camY))
     const feetY = Math.round(
-      this.projectY(state.player.y, camY) + this.structureLiftAt(state.player.x, state.player.y) * ROW_COMPRESS
+      this.projectY(state.player.y, camY)
     )
     const sitDrop = sitting ? 6 * this.spriteScale : 0
     ctx.drawImage(canvas, Math.round(feetX - width / 2), Math.round(feetY - height + basePad + sitDrop))
@@ -3330,7 +2910,7 @@ export class WorldRenderer {
     const basePad = frameBottomPad(base) * this.spriteScale
     const feetX = Math.round(this.projectX(companion.x, companion.y, camX, camY))
     const feetY = Math.round(
-      this.projectY(companion.y, camY) + this.structureLiftAt(companion.x, companion.y) * ROW_COMPRESS
+      this.projectY(companion.y, camY)
     )
     const action = state.action
     const petting = action && action.kind === 'pet' && action.targetKey === 'cat' &&
@@ -3484,6 +3064,224 @@ export class WorldRenderer {
   }
 
   /** Action-specific accents; target bodies react in their own draw pass. */
+  /**
+   * The princess answers: shutters swing open, she rises onto her balcony
+   * and waves, drops a rose that tumbles to the foot of the tower, hearts
+   * drift up, and at the end she withdraws and the shutters close.
+   */
+  private drawPrincessScene(
+    ctx: CanvasRenderingContext2D,
+    t: number,
+    total: number,
+    towerX: number,
+    towerTop: number,
+    towerH: number,
+    towerBase: number
+  ): void {
+    const ease = (v: number): number => {
+      const c = clampNumber(v, 0, 1)
+      return c * c * (3 - 2 * c)
+    }
+    const k = towerH / 96 // screen px per tower art px
+    const winX = towerX + 0.5 * k
+    const winTop = towerTop + 35 * k
+    const winH = 10 * k
+    const winW = 9 * k
+    const ledgeY = towerTop + 43 * k
+    const open = ease(t / 500) * (1 - ease((t - (total - 700)) / 450))
+    const rise = ease((t - 350) / 650) * (1 - ease((t - (total - 1300)) / 600))
+
+    // Warm light spilling from the room.
+    if (open > 0) {
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      const glow = ctx.createRadialGradient(winX, winTop + winH / 2, 0, winX, winTop + winH / 2, 26 * k)
+      glow.addColorStop(0, `rgba(255, 200, 110, ${0.42 * open})`)
+      glow.addColorStop(1, 'rgba(255, 200, 110, 0)')
+      ctx.fillStyle = glow
+      ctx.fillRect(winX - 26 * k, winTop - 20 * k, 52 * k, 52 * k)
+      ctx.restore()
+    }
+
+    // The princess rising from behind the balcony rail.
+    const figure = this.propSprite('princess')
+    const index = Math.floor(t / 380) % Math.max(1, figure.frames.length)
+    const frame = figure.frames[index] ?? figure.frames[0]
+    const canvas = this.frameCanvas('prop', 'princess', figure, index)
+    if (canvas && frame && rise > 0) {
+      const w = frame.width * this.spriteScale
+      const h = frame.height * this.spriteScale
+      const top = ledgeY + 2 * k - h * rise
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(winX - w, towerTop, w * 2, ledgeY + 1 * k - towerTop)
+      ctx.clip()
+      ctx.drawImage(canvas, Math.round(winX - w / 2), Math.round(top), w, h)
+      ctx.restore()
+      // The rail she leans on, drawn back over her.
+      ctx.fillStyle = '#bdb3b4'
+      ctx.fillRect(Math.round(winX - 7.5 * k), Math.round(ledgeY - 1 * k), Math.round(15 * k), Math.max(1, Math.round(k)))
+      ctx.fillStyle = '#8f8589'
+      for (let i = 0; i < 5; i++) ctx.fillRect(Math.round(winX - 6.5 * k + i * 3 * k), Math.round(ledgeY), Math.max(1, Math.round(k)), Math.round(2 * k))
+    }
+
+    // Shutters: two oak leaves swinging out from the window.
+    const shutterW = (winW / 2) * (1 - open)
+    if (shutterW > 0.5) {
+      ctx.fillStyle = '#6a3e20'
+      ctx.fillRect(Math.round(winX - winW / 2), Math.round(winTop), Math.round(shutterW), Math.round(winH))
+      ctx.fillRect(Math.round(winX + winW / 2 - shutterW), Math.round(winTop), Math.round(shutterW), Math.round(winH))
+      ctx.fillStyle = '#3a2112'
+      ctx.fillRect(Math.round(winX - winW / 2), Math.round(winTop + winH / 2), Math.round(winW), Math.max(1, Math.round(k / 2)))
+    }
+    if (open > 0.05) {
+      // Opened leaves fold flat against the wall either side.
+      const leaf = (winW / 2) * open
+      ctx.fillStyle = '#7a4a26'
+      ctx.fillRect(Math.round(winX - winW / 2 - leaf), Math.round(winTop), Math.round(leaf * 0.7), Math.round(winH))
+      ctx.fillRect(Math.round(winX + winW / 2 + leaf * 0.3), Math.round(winTop), Math.round(leaf * 0.7), Math.round(winH))
+    }
+
+    // Hearts drifting up from the balcony while she waves.
+    for (let i = 0; i < 6; i++) {
+      const born = 1300 + i * 620
+      const age = (t - born) / 1700
+      if (age < 0 || age > 1 || t > total - 900) continue
+      const hx = winX + Math.sin(i * 2.3 + age * 4) * 7 * k + (i % 2 ? 6 : -6) * k
+      const hy = winTop - age * 26 * k
+      ctx.globalAlpha = 1 - age
+      this.drawHeart(ctx, Math.round(hx), Math.round(hy), Math.max(1, Math.round(k)), i % 3 === 0 ? '#ff9ec4' : '#ef5a8a')
+    }
+    ctx.globalAlpha = 1
+
+    // The rose: dropped at 2.3s, tumbling down the shaft, then lying at its foot.
+    const drop = (t - 2300) / 1100
+    if (drop > 0) {
+      const fall = clampNumber(drop, 0, 1)
+      const groundY = towerBase + 6 * k
+      const rx = winX + 6 * k + Math.sin(fall * 9) * 4 * k * (1 - fall) + fall * 10 * k
+      const ry = ledgeY + (groundY - ledgeY) * fall * fall
+      const spin = fall < 1 ? Math.floor(fall * 8) % 2 : 0
+      const u = Math.max(1, Math.round(k))
+      ctx.fillStyle = '#3f7a3a'
+      if (spin) ctx.fillRect(Math.round(rx - 2 * u), Math.round(ry), 4 * u, u)
+      else ctx.fillRect(Math.round(rx), Math.round(ry), u, 4 * u)
+      ctx.fillStyle = '#d62a4a'
+      ctx.fillRect(Math.round(rx - u), Math.round(ry - 2 * u), 3 * u, 2 * u)
+      ctx.fillStyle = '#ff7a8f'
+      ctx.fillRect(Math.round(rx), Math.round(ry - 2 * u), u, u)
+      // Petals shed on the way down.
+      for (let i = 0; i < 5; i++) {
+        const pt = fall - i * 0.12
+        if (pt <= 0) continue
+        const px = winX + 6 * k + pt * 10 * k + Math.sin(i * 4 + t / 300) * 6 * k
+        const py = ledgeY + (groundY - ledgeY) * Math.min(1, pt * 0.9) - (1 - pt) * 2 * k
+        ctx.fillStyle = i % 2 ? '#ef5a8a' : '#ffb3c7'
+        ctx.fillRect(Math.round(px), Math.round(py), u, u)
+      }
+      if (drop >= 1 && drop < 1.6) {
+        // A tiny bounce of sparkle where it lands.
+        const s = drop - 1
+        ctx.fillStyle = `rgba(255, 240, 200, ${1 - s / 0.6})`
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2
+          ctx.fillRect(Math.round(rx + Math.cos(a) * s * 14 * k), Math.round(ry - 2 * u + Math.sin(a) * s * 6 * k), u, u)
+        }
+      }
+    }
+  }
+
+  /** A tiny eighth note. */
+  private drawNote(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, color: string): void {
+    ctx.fillStyle = color
+    ctx.fillRect(x, y, u, 5 * u)
+    ctx.fillRect(x + u, y, 2 * u, u)
+    ctx.fillRect(x - 2 * u, y + 4 * u, 3 * u, 2 * u)
+  }
+
+  /**
+   * A parchment speech bubble that pops over the target with an icon for
+   * what just happened: a heart for creatures and friends, a note for bells
+   * and songs, a coin for trade, "!" for soldiers, a star for everything else.
+   */
+  private drawEmoteBubble(ctx: CanvasRenderingContext2D, action: RenderAction, x: number, top: number, time: number, u: number): void {
+    const age = time - action.bornAt
+    const life = Math.min(2200, action.durationMs)
+    if (age < 0 || age > life || action.consequence === 'window-appear') return
+    const appear = clampNumber(age / 160, 0, 1)
+    const fade = clampNumber((life - age) / 300, 0, 1)
+    const c = action.consequence
+    const icon: 'heart' | 'note' | 'coin' | 'bang' | 'star' | 'chat' =
+      action.kind === 'pet' || c === 'animal-squash' ? 'heart'
+        : c === 'bell-ring' || c === 'owl-hoot' ? 'note'
+          : c === 'market-coins' || c === 'troll-toll' ? 'coin'
+            : c === 'salute' || c === 'siege-fire' ? 'bang'
+              : c === 'villager-chat' ? 'chat'
+                : 'star'
+    const bob = Math.round(Math.sin(age / 180) * u)
+    const s = Math.max(1, Math.round(u * (0.6 + appear * 0.4)))
+    const bw = 12 * s
+    const bh = 10 * s
+    const bx = Math.round(x - bw / 2)
+    const by = Math.round(top - bh - 6 * u + bob - (1 - appear) * 4 * u)
+    ctx.save()
+    ctx.globalAlpha = fade
+    ctx.fillStyle = '#2c2416'
+    ctx.fillRect(bx - s, by, bw + 2 * s, bh)
+    ctx.fillRect(bx, by - s, bw, bh + 2 * s)
+    ctx.fillStyle = '#fbf4e4'
+    ctx.fillRect(bx, by, bw, bh)
+    ctx.fillStyle = '#2c2416'
+    ctx.fillRect(Math.round(x - s), by + bh + s, 2 * s, s)
+    ctx.fillRect(Math.round(x - 2 * s), by + bh, 4 * s, s)
+    const ix = bx + 3 * s
+    const iy = by + 2 * s
+    switch (icon) {
+      case 'heart':
+        this.drawHeart(ctx, ix + 3 * s, iy + s, s, '#e8456f')
+        break
+      case 'note':
+        this.drawNote(ctx, ix + 4 * s, iy, s, '#3a5a9a')
+        break
+      case 'coin':
+        ctx.fillStyle = '#c98f2e'
+        ctx.fillRect(ix + s, iy, 4 * s, 6 * s)
+        ctx.fillRect(ix, iy + s, 6 * s, 4 * s)
+        ctx.fillStyle = '#ffd84a'
+        ctx.fillRect(ix + 2 * s, iy + s, 2 * s, 4 * s)
+        break
+      case 'bang':
+        ctx.fillStyle = '#c0392b'
+        ctx.fillRect(ix + 2 * s, iy, 2 * s, 4 * s)
+        ctx.fillRect(ix + 2 * s, iy + 5 * s, 2 * s, s)
+        break
+      case 'chat':
+        ctx.fillStyle = '#5a4a3a'
+        for (let i = 0; i < 3; i++) if (Math.floor(age / 220) % 4 > i) ctx.fillRect(ix + i * 2 * s, iy + 3 * s, s, s)
+        break
+      default: {
+        const tw = Math.floor(age / 120) % 2
+        ctx.fillStyle = tw ? '#e8b83a' : '#f6d66a'
+        ctx.fillRect(ix + 2 * s, iy, 2 * s, 6 * s)
+        ctx.fillRect(ix, iy + 2 * s, 6 * s, 2 * s)
+        ctx.fillStyle = '#fff8d8'
+        ctx.fillRect(ix + 2 * s, iy + 2 * s, 2 * s, 2 * s)
+      }
+    }
+    ctx.restore()
+  }
+
+  /** A five-row pixel heart. */
+  private drawHeart(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, color: string): void {
+    ctx.fillStyle = color
+    ctx.fillRect(x - 2 * u, y, 2 * u, u)
+    ctx.fillRect(x + u, y, 2 * u, u)
+    ctx.fillRect(x - 3 * u, y + u, 7 * u, u)
+    ctx.fillRect(x - 2 * u, y + 2 * u, 5 * u, u)
+    ctx.fillRect(x - u, y + 3 * u, 3 * u, u)
+    ctx.fillRect(x, y + 4 * u, u, u)
+  }
+
   private drawAction(ctx: CanvasRenderingContext2D, action: RenderAction | null, camX: number, camY: number, time: number): void {
     if (!action || time < action.bornAt || time >= action.bornAt + action.durationMs) return
     const progress = clampNumber((time - action.bornAt) / Math.max(1, action.durationMs), 0, 1)
@@ -3492,7 +3290,8 @@ export class WorldRenderer {
     const cy = Math.round(this.projectY(action.y, camY))
     const unit = Math.max(1, Math.round(this.spriteScale))
     ctx.save()
-    ctx.globalAlpha = 1 - progress * 0.55
+    // Hold full strength, then fade over the last quarter.
+    ctx.globalAlpha = progress < 0.75 ? 1 : 1 - (progress - 0.75) * 2.4
 
     // Small consequence helpers so every case stays a few lines of real drawing.
     const specks = (color: string, count: number, spread: number, driftY: number): void => {
@@ -3531,47 +3330,8 @@ export class WorldRenderer {
      */
     switch (action.consequence) {
       case 'window-appear': {
-        // The princess leans out of her lit window and waves.
-        const figure = this.propSprite('princess')
-        const index = Math.floor((time - action.bornAt) / 420) % Math.max(1, figure.frames.length)
-        const frame = figure.frames[index] ?? figure.frames[0]
-        const canvas = this.frameCanvas('prop', 'princess', figure, index)
-        if (canvas && frame) {
-          const w = frame.width * this.spriteScale
-          const h = frame.height * this.spriteScale
-          // The tower's crown window is 32x64 at native (32, 48) in a
-          // 96x192 frame, so the princess's top sits 25% down the tower.
-          const windowTop = targetEntry
-            ? Math.round((48 / Math.max(1, targetEntry.sprite.frames[0]?.height ?? 192)) * targetHeight)
-            : Math.round(targetHeight * 0.25)
-          const figY = targetTop + windowTop
-          ctx.globalAlpha = 1 - progress * 0.35
-          ctx.drawImage(canvas, Math.round(targetCenterX - w / 2), Math.round(figY), w, h)
-          // A warm glow answers from the window ledge.
-          ctx.fillStyle = '#ffe9a8'
-          ctx.fillRect(targetCenterX - 3 * unit, figY - unit, 6 * unit, unit)
-          ctx.globalAlpha = 1 - progress * 0.55
-        }
-        // The dragon answers too: flame tongues climb the shaft, a warning
-        // from below for anyone who calls at his prisoner's tower.
-        const flameY0 = targetTop + Math.round(targetHeight * 0.6)
-        const climb = Math.round(progress * (4 + punch * 6) * unit)
-        for (let i = 0; i < 3; i++) {
-          const fx = targetCenterX + (i - 1) * 4 * unit
-          const fh = Math.round((3 + punch * 3) * unit)
-          ctx.fillStyle = '#ff8b3d'
-          ctx.fillRect(fx - unit, flameY0 - climb - i * 2 * unit, 2 * unit, fh)
-          ctx.fillStyle = '#ffd36f'
-          ctx.fillRect(Math.round(fx - unit / 2), flameY0 - climb - i * 2 * unit - unit, unit, unit)
-        }
-        // Embers ride the same clock as the warning.
-        ctx.fillStyle = '#ffd36f'
-        for (let i = 0; i < 4; i++) {
-          const seed = ((i * 71) % 100) / 100
-          const ex = targetCenterX + Math.round((seed - 0.5) * 8 * unit)
-          const ey = flameY0 - Math.round(progress * (6 + seed * 8) * unit)
-          ctx.fillRect(ex, ey, unit, unit)
-        }
+        ctx.globalAlpha = 1
+        this.drawPrincessScene(ctx, time - action.bornAt, action.durationMs, targetCenterX, targetTop, targetHeight, targetBaseY)
         break
       }
       case 'throw-player': {
@@ -4057,6 +3817,155 @@ export class WorldRenderer {
         ctx.stroke()
         break
       }
+      case 'siege-fire': {
+        // The engine looses: a launch flash and dust, then the shot arcs
+        // high over the wall and away, trailing dust, shrinking into the sky.
+        const launch = clampNumber(progress / 0.12, 0, 1)
+        const fly = clampNumber((progress - 0.08) / 0.7, 0, 1)
+        const topY = targetTop + Math.round(targetHeight * 0.15)
+        if (launch < 1) {
+          ctx.fillStyle = `rgba(255, 236, 190, ${1 - launch})`
+          ctx.fillRect(targetCenterX - 6 * unit, topY - 2 * unit, 12 * unit, 4 * unit)
+        }
+        if (fly > 0 && fly < 1) {
+          const dir = (hashCoordinates(Math.round(action.x), Math.round(action.y), 3) & 1) ? 1 : -1
+          const sx0 = targetCenterX
+          const range = 150 * unit
+          const bx = sx0 + dir * range * fly
+          const by = topY - Math.sin(fly * Math.PI) * 90 * unit - fly * 30 * unit
+          const size = Math.max(1, Math.round((4 - fly * 2.5) * unit))
+          for (let i = 1; i <= 5; i++) {
+            const tf = Math.max(0, fly - i * 0.025)
+            ctx.fillStyle = `rgba(200, 190, 170, ${0.5 - i * 0.08})`
+            ctx.fillRect(Math.round(sx0 + dir * range * tf), Math.round(topY - Math.sin(tf * Math.PI) * 90 * unit - tf * 30 * unit), size, size)
+          }
+          ctx.fillStyle = action.targetType === 'ballista' ? '#3a2f28' : '#6b655e'
+          if (action.targetType === 'ballista') ctx.fillRect(Math.round(bx - 5 * unit * dir), Math.round(by), 10 * unit, unit)
+          else ctx.fillRect(Math.round(bx - size / 2), Math.round(by - size / 2), size, size)
+        }
+        // Dust kicked up around the frame as it bucks.
+        rings('#c9bfa8', 10 + 14 * punch, 2)
+        specks('#b8ad94', 10, 16, 3)
+        break
+      }
+      case 'salute': {
+        // A crisp salute: a steel glint flashes at the raised blade.
+        const glintY = targetTop + Math.round(targetHeight * 0.1)
+        const g = Math.round((2 + punch * 4) * unit)
+        ctx.fillStyle = '#fffbe6'
+        ctx.fillRect(targetCenterX + 4 * unit - g, glintY, g * 2 + unit, unit)
+        ctx.fillRect(targetCenterX + 4 * unit, glintY - g, unit, g * 2 + unit)
+        break
+      }
+      case 'market-coins': {
+        // Coins hop out of the stall and tumble back with a glint.
+        for (let i = 0; i < 6; i++) {
+          const t = clampNumber(progress * 1.6 - i * 0.08, 0, 1)
+          if (t <= 0 || t >= 1) continue
+          const ox = (i - 2.5) * 4 * unit
+          const x = targetCenterX + ox * t * 1.4
+          const y = targetTop + Math.round(targetHeight * 0.4) - Math.sin(t * Math.PI) * 18 * unit
+          ctx.fillStyle = '#8a5a12'
+          ctx.fillRect(Math.round(x - unit), Math.round(y - unit), 3 * unit, 3 * unit)
+          ctx.fillStyle = (Math.floor(time / 90) + i) % 2 ? '#ffd84a' : '#fff1a8'
+          ctx.fillRect(Math.round(x), Math.round(y - unit), unit * 2, unit * 2)
+        }
+        break
+      }
+      case 'target-hit': {
+        // An arrow streaks in from the player's side and thunks into the gold.
+        const fly = clampNumber(progress / 0.25, 0, 1)
+        const hx = targetCenterX
+        const hy = targetTop + Math.round(targetHeight * 0.35)
+        const ax = hx - (1 - fly) * 90 * unit
+        const ay = hy - Math.sin(fly * Math.PI) * 10 * unit
+        ctx.fillStyle = '#5a3a22'
+        ctx.fillRect(Math.round(ax - 8 * unit), Math.round(ay), 8 * unit, unit)
+        ctx.fillStyle = '#f2f2f2'
+        ctx.fillRect(Math.round(ax - 9 * unit), Math.round(ay - unit), 2 * unit, 3 * unit)
+        ctx.fillStyle = '#9aa3ad'
+        ctx.fillRect(Math.round(ax), Math.round(ay), unit, unit)
+        if (fly >= 1) {
+          const quiver = Math.round(Math.sin(progress * 60) * (1 - progress) * 2 * unit)
+          ctx.fillStyle = '#5a3a22'
+          ctx.fillRect(hx - 8 * unit, hy + quiver, 8 * unit, unit)
+          ctx.strokeStyle = `rgba(255, 230, 140, ${1 - progress})`
+          ctx.lineWidth = unit
+          ctx.beginPath()
+          ctx.arc(hx, hy, (4 + progress * 10) * unit, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        break
+      }
+      case 'dummy-whack': {
+        // Straw bursts out of the dummy and drifts down.
+        ctx.fillStyle = '#e9c66a'
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2 + (action.bornAt % 7)
+          const r = (3 + progress * 16) * unit
+          const x = targetCenterX + Math.cos(a) * r
+          const y = targetTop + Math.round(targetHeight * 0.35) + Math.sin(a) * r * 0.6 + progress * progress * 14 * unit
+          ctx.fillRect(Math.round(x), Math.round(y), (i % 3 === 0 ? 2 : 1) * unit, unit)
+        }
+        if (progress < 0.25) {
+          ctx.fillStyle = '#fff6d8'
+          ctx.fillRect(targetCenterX - 5 * unit, targetTop + Math.round(targetHeight * 0.3), 10 * unit, unit)
+        }
+        break
+      }
+      case 'forge-sparks': {
+        // The smith's hammer rings: sparks fountain off the anvil.
+        for (let i = 0; i < 14; i++) {
+          const seed = ((i * 73) % 100) / 100
+          const t = (progress * 2.2 + seed) % 1
+          const x = targetCenterX + (seed - 0.5) * 2 * 18 * unit * t
+          const y = targetBaseY - targetHeight * 0.35 - Math.sin(t * Math.PI) * 22 * unit + t * 8 * unit
+          ctx.fillStyle = t < 0.5 ? '#fff2a8' : '#ff8b3d'
+          ctx.fillRect(Math.round(x), Math.round(y), unit, unit)
+        }
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.fillStyle = `rgba(255, 140, 60, ${0.25 * punch})`
+        ctx.beginPath()
+        ctx.arc(targetCenterX, targetBaseY - targetHeight * 0.35, 22 * unit, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+        break
+      }
+      case 'bell-ring': {
+        // The bell swings: sound rings spread from the belfry, notes drift off.
+        const by = targetTop + Math.round(targetHeight * 0.2)
+        ctx.strokeStyle = `rgba(255, 240, 200, ${0.8 * (1 - progress)})`
+        ctx.lineWidth = unit
+        for (let i = 0; i < 3; i++) {
+          const r = ((progress * 3 + i / 3) % 1) * 40 * unit
+          ctx.beginPath()
+          ctx.ellipse(targetCenterX, by, r, r * 0.6, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        for (let i = 0; i < 3; i++) this.drawNote(ctx, Math.round(targetCenterX + (i - 1) * 14 * unit + Math.sin(progress * 6 + i) * 4 * unit), Math.round(by - progress * 30 * unit - i * 6 * unit), unit, '#fff1c8')
+        break
+      }
+      case 'chimney-puff': {
+        // A fat puff of smoke from the chimney, and the door swings open a crack.
+        for (let i = 0; i < 5; i++) {
+          const t = clampNumber(progress * 1.3 - i * 0.1, 0, 1)
+          if (t <= 0) continue
+          const r = (3 + t * 7) * unit
+          ctx.fillStyle = `rgba(226, 222, 214, ${0.75 * (1 - t)})`
+          ctx.beginPath()
+          ctx.arc(targetCenterX + targetHeight * 0.18 + Math.sin(t * 4 + i) * 5 * unit, targetTop - t * 34 * unit, r, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.fillStyle = `rgba(255, 196, 110, ${0.4 * punch})`
+        ctx.fillRect(targetCenterX - 4 * unit, targetBaseY - 14 * unit, 8 * unit, 12 * unit)
+        ctx.restore()
+        break
+      }
+      case 'villager-chat':
+        break
       default: {
         // tree-sway, animal-squash, building-nudge, flare, lantern-flip,
         // sit, read, and crate-shift are owned by the scene pass and the
@@ -4064,6 +3973,9 @@ export class WorldRenderer {
         break
       }
     }
+
+    // Every interaction gets an answer bubble over its target.
+    this.drawEmoteBubble(ctx, action, targetCenterX, targetTop, time, unit)
 
     if (action.kind === 'pet') {
       ctx.fillStyle = '#ff9bb0'
@@ -4159,7 +4071,11 @@ export class WorldRenderer {
     if (this.vignette === null || this.vignetteCtx !== ctx) {
       const cx = this.viewWidth / 2
       const cy = this.viewHeight / 2
-      const gradient = ctx.createRadialGradient(cx, cy, this.viewHeight * 0.28, cx, cy, this.viewWidth * 0.62)
+      // Radii from the short side and the diagonal, so a portrait view
+      // gets the same soft falloff instead of a hard ring.
+      const inner = Math.min(this.viewWidth, this.viewHeight) * 0.3
+      const outer = Math.hypot(this.viewWidth, this.viewHeight) * 0.56
+      const gradient = ctx.createRadialGradient(cx, cy, inner, cx, cy, outer)
       gradient.addColorStop(0, 'rgba(255, 214, 150, 0.07)')
       gradient.addColorStop(0.55, 'rgba(84, 56, 28, 0)')
       gradient.addColorStop(1, 'rgba(43, 26, 12, 0.32)')

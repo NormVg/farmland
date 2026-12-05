@@ -935,7 +935,7 @@
     "verb": "Call",
     "label": "Call up to the princess",
     "effect": "open",
-    "cooldownMs": 900,
+    "cooldownMs": 6800,
     "sound": "interact",
     "particle": "sparkle",
     "response": "A voice like a small bell calls back down: not much longer now.",
@@ -1182,14 +1182,14 @@
     "response": "The crater flares, and a plume of ash climbs into the sky."
   },
   "knight": {
-    "verb": "Salute",
-    "label": "Salute the knight",
+    "verb": "Greet",
+    "label": "Greet the knight",
     "effect": "watch",
-    "consequence": "banner-snap",
-    "cooldownMs": 1000,
+    "cooldownMs": 1800,
     "sound": "interact",
     "particle": "sparkle",
-    "response": "The knight returns your salute without moving anything but her spear."
+    "response": "The knight raises his sword in salute: \"The realm is safe, traveller.\"",
+    "consequence": "salute"
   },
   "cannon": {
     "verb": "Fire",
@@ -1508,5 +1508,475 @@
     "sound": "interact",
     "particle": "sparkle",
     "response": "The moon rests in the well all day, unbothered by the sun."
+  },
+  "farmGate": {
+    "verb": "Open",
+    "label": "Swing the gate",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The gate swings wide on its iron hinges, then knocks shut again.",
+    "consequence": "building-nudge"
+  },
+  "mistPatch": {
+    "verb": "Wade",
+    "label": "Wade into the mist",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The mist curls round your legs and whispers something you almost understand.",
+    "consequence": "pixie-swirl"
+  },
+  "moth": {
+    "verb": "Watch",
+    "label": "Watch the moth",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "rustle",
+    "particle": "sparkle",
+    "response": "The moth spirals up toward the nearest light.",
+    "consequence": "flutter"
+  },
+  "firefly": {
+    "verb": "Cup",
+    "label": "Cup the firefly",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "rustle",
+    "particle": "sparkle",
+    "response": "For a moment your hands glow green-gold, then it drifts away.",
+    "consequence": "flutter"
+  },
+  "catapult": {
+    "verb": "Loose",
+    "label": "Loose the catapult",
+    "effect": "open",
+    "cooldownMs": 3200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "THWUMP! The arm whips over and a boulder sails away toward the horizon.",
+    "consequence": "siege-fire"
+  },
+  "trebuchet": {
+    "verb": "Loose",
+    "label": "Loose the trebuchet",
+    "effect": "open",
+    "cooldownMs": 3200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "THWUMP! The arm whips over and a boulder sails away toward the horizon.",
+    "consequence": "siege-fire"
+  },
+  "ballista": {
+    "verb": "Loose",
+    "label": "Loose the ballista",
+    "effect": "open",
+    "cooldownMs": 3200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "TWANG! The great bolt hisses off into the sky.",
+    "consequence": "siege-fire"
+  },
+  "armyTent": {
+    "verb": "Peek",
+    "label": "Peek into the tent",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A soldier mumbles \"five more minutes\" and rolls over.",
+    "consequence": "building-nudge"
+  },
+  "commandTent": {
+    "verb": "Enter",
+    "label": "Visit the pavilion",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Maps of the whole continent are pinned up inside. Someone has drawn a dragon on the Reach.",
+    "consequence": "building-nudge"
+  },
+  "trainingDummy": {
+    "verb": "Strike",
+    "label": "Strike the dummy",
+    "effect": "shake",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "WHUMP! Straw flies everywhere. The dummy looks unimpressed.",
+    "consequence": "dummy-whack"
+  },
+  "archeryTarget": {
+    "verb": "Shoot",
+    "label": "Shoot at the target",
+    "effect": "open",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Thunk! Right in the gold. The archers nod, impressed.",
+    "consequence": "target-hit"
+  },
+  "barrelStack": {
+    "verb": "Knock",
+    "label": "Knock on a barrel",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Full. It smells of ale and salt.",
+    "consequence": "crate-shift"
+  },
+  "ammoPile": {
+    "verb": "Heft",
+    "label": "Heft a stone shot",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "It weighs as much as a sheep.",
+    "consequence": "stone-dust"
+  },
+  "forge": {
+    "verb": "Hammer",
+    "label": "Strike the anvil",
+    "effect": "warm",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "CLANG! Sparks fountain from the anvil. The smith grins.",
+    "consequence": "forge-sparks"
+  },
+  "warBanner": {
+    "verb": "Salute",
+    "label": "Salute the banner",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The banner snaps proudly in the wind.",
+    "consequence": "banner-snap"
+  },
+  "spearRack": {
+    "verb": "Check",
+    "label": "Check the spears",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Freshly sharpened. The shield has seen better days.",
+    "consequence": "crate-shift"
+  },
+  "supplyCart": {
+    "verb": "Search",
+    "label": "Search the cart",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Grain, arrows, and a suspicious number of cheese wheels.",
+    "consequence": "crate-shift"
+  },
+  "soldier": {
+    "verb": "Greet",
+    "label": "Greet the soldier",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"All quiet on the wall,\" the soldier reports, snapping a salute.",
+    "consequence": "salute"
+  },
+  "spearman": {
+    "verb": "Greet",
+    "label": "Greet the spearman",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The spearman stamps his spear: \"Halt! ...oh, carry on.\"",
+    "consequence": "salute"
+  },
+  "archer": {
+    "verb": "Greet",
+    "label": "Greet the archer",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Want to see me split an arrow?\" the archer grins.",
+    "consequence": "salute"
+  },
+  "captain": {
+    "verb": "Greet",
+    "label": "Greet the captain",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Hold the line, and mind the dragon,\" says the captain, saluting.",
+    "consequence": "salute"
+  },
+  "villagerMan": {
+    "verb": "Chat",
+    "label": "Chat with the villager",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Fine weather for the mill,\" he says, tipping his cap.",
+    "consequence": "villager-chat"
+  },
+  "villagerWoman": {
+    "verb": "Chat",
+    "label": "Chat with the villager",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Try the bakery's honey cake,\" she says, offering you an apple from her basket.",
+    "consequence": "villager-chat"
+  },
+  "villagerChild": {
+    "verb": "Play",
+    "label": "Play tag",
+    "effect": "pet",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "\"Tag, you're it!\" The child giggles and runs circles round you.",
+    "consequence": "villager-chat"
+  },
+  "farmerNpc": {
+    "verb": "Chat",
+    "label": "Chat with the farmer",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Pumpkins are coming on lovely this year.\"",
+    "consequence": "villager-chat"
+  },
+  "merchantNpc": {
+    "verb": "Trade",
+    "label": "Haggle with the merchant",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"For you, a special price!\" He jingles his purse.",
+    "consequence": "market-coins"
+  },
+  "elderNpc": {
+    "verb": "Listen",
+    "label": "Listen to the elder",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"When I was young, the dragon was just an egg,\" the elder says.",
+    "consequence": "villager-chat"
+  },
+  "smithNpc": {
+    "verb": "Chat",
+    "label": "Chat with the smith",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Bring me some ore from the Delve and I'll make you a fine blade.\"",
+    "consequence": "villager-chat"
+  },
+  "villageHouseA": {
+    "verb": "Knock",
+    "label": "Knock on the door",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A neighbour waves from the window and the chimney puffs.",
+    "consequence": "chimney-puff"
+  },
+  "villageHouseB": {
+    "verb": "Knock",
+    "label": "Knock on the door",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Someone inside calls \"Come in, the kettle's on!\"",
+    "consequence": "chimney-puff"
+  },
+  "villageHouseC": {
+    "verb": "Knock",
+    "label": "Knock on the door",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The blue shutters swing open and a cat looks out.",
+    "consequence": "chimney-puff"
+  },
+  "bakery": {
+    "verb": "Visit",
+    "label": "Visit the bakery",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The baker hands you a warm roll, fresh from the oven.",
+    "consequence": "chimney-puff"
+  },
+  "tavern": {
+    "verb": "Enter",
+    "label": "Step into the tavern",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A cheer goes up, a fiddle starts, and somebody slides you a mug of cider.",
+    "consequence": "chimney-puff"
+  },
+  "chapelSmall": {
+    "verb": "Ring",
+    "label": "Ring the chapel bell",
+    "effect": "open",
+    "cooldownMs": 3000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "DONG... DONG... The bell rolls out over the whole valley.",
+    "consequence": "bell-ring"
+  },
+  "marketStallRed": {
+    "verb": "Buy",
+    "label": "Buy from the stall",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You trade a coin for a crisp apple.",
+    "consequence": "market-coins"
+  },
+  "marketStallBlue": {
+    "verb": "Buy",
+    "label": "Buy from the stall",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You trade a coin for a honey cake.",
+    "consequence": "market-coins"
+  },
+  "marketStallGreen": {
+    "verb": "Buy",
+    "label": "Buy from the stall",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You trade a coin for a ribbon of blue wool.",
+    "consequence": "market-coins"
+  },
+  "fountain": {
+    "verb": "Toss",
+    "label": "Toss a coin in",
+    "effect": "drink",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Plink! The coin sinks and the water sparkles. Make a wish.",
+    "consequence": "water-ripple"
+  },
+  "villageWell": {
+    "verb": "Draw",
+    "label": "Draw water",
+    "effect": "drink",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The bucket comes up brimming and ice-cold.",
+    "consequence": "water-ripple"
+  },
+  "wagon": {
+    "verb": "Check",
+    "label": "Check the wagon",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Full of fresh hay. It smells like summer.",
+    "consequence": "crate-shift"
+  },
+  "woodpile": {
+    "verb": "Chop",
+    "label": "Split a log",
+    "effect": "shake",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Thock! A clean split. Another log for the pile.",
+    "consequence": "stone-dust"
+  },
+  "laundryLine": {
+    "verb": "Straighten",
+    "label": "Straighten the washing",
+    "effect": "shake",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The shirts flap and dance on the line.",
+    "consequence": "banner-snap"
+  },
+  "flowerBox": {
+    "verb": "Smell",
+    "label": "Smell the flowers",
+    "effect": "forage",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "leaf",
+    "response": "Sweet peas and marigolds.",
+    "consequence": "petal-fall"
+  },
+  "signpost": {
+    "verb": "Read",
+    "label": "Read the signpost",
+    "effect": "read",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "North to the Golem Wastes. East to Hearth Fields. West to Hearth Woods.",
+    "consequence": "read"
+  },
+  "haystack": {
+    "verb": "Jump",
+    "label": "Jump in the hay",
+    "effect": "shake",
+    "cooldownMs": 2400,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "Whumpf! You come out covered in straw.",
+    "consequence": "stone-dust"
+  },
+  "pumpkinPatch": {
+    "verb": "Thump",
+    "label": "Thump a pumpkin",
+    "effect": "harvest",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "leaf",
+    "response": "A good hollow thump. Nearly ripe.",
+    "consequence": "sprout-pop"
+  },
+  "cratesAndSacks": {
+    "verb": "Lift",
+    "label": "Lift a sack",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Flour, heavy and soft.",
+    "consequence": "crate-shift"
   }
 }

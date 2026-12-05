@@ -106,6 +106,15 @@ export type InteractionConsequence =
   | 'rune-flare'
   | 'pixie-swirl'
   | 'beam-sweep'
+  | 'siege-fire'
+  | 'salute'
+  | 'villager-chat'
+  | 'market-coins'
+  | 'target-hit'
+  | 'dummy-whack'
+  | 'forge-sparks'
+  | 'bell-ring'
+  | 'chimney-puff'
 
 /**
  * A collision-safe shove the player takes when an interaction goes wrong.

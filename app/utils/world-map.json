@@ -1,6 +1,6 @@
 {
   "width": 256,
-  "height": 300,
+  "height": 356,
   "tileSize": 32,
   "spawn": {
     "x": 144,
@@ -63,10 +63,10 @@
     "XXXrrrrrrrrrrrrrrrrrXXXXCrrr~~rrrrrrrrtttttrrrrr.r.....................~~-......-.........................f..........f................................~.~~~~~...~~~~~...~~~~~...~~~~~...~~~~~..~n.nniiiiiiii~iinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
     "XXXrrrrrrrrrrrrrrrrrXXXXCrrrr~rrrrrrrrrrtrrrCXX.........................~-......-.......................ff.........f............tt.....t..............~........................................~n.nniiiiiiii~iinniinnnnnnnnnnnnninnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
     "XXXrrrrrrrrrrrrrrrrrXXXXCrrrr~~rrrrrrrrrrrrrCXXr..............----------B--------.......................f..............t.tt...........................~........................................~~~~~~~~~~~~~~iinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
-    "XXXrXXXXXCrrrrrrrrrrrr.rrrrrrr~rrrrrrrrrrrrrCXX...............-...~~~~~~~~~~~~..................................................................ttt..BB.........---------......................BBnnniiiXiiiXiiinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
-    "XXXrXXXXXCrrrrrrrr.........rrr~rrrrrrrrrrrrrCXXrr.............-..~~~~~~~~~~~~~~......................t.................t.t.....................t.t...~~.........-.............................nn.nnniiiXiiiXiiinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
-    "XXXrXXXXXCrrrrrrr...........rr~~rrrrrrrrrrrrCXX.r.....f...f...-s~~~~~~~~~~~~~~~~s...f............................ff...............~~~~~...~~~~~...~~~~~........f-..............................n.nnniiiXiiiXiiinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
-    "XXXrXXXXXCrrrrrr.............rr~rrrrrrrrrrrrrr.r.....ffffffff.-s~~~~~~~~~~~~~~~~s.fffff.............tt..........f.................~...~~~~~...~~~~~.....t.t..ff.-..............t.t..............nnnniiiXiiiXiiinnnnnnninnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
+    "XXXrXXXXXCrrrrrrrrrrrr.rrrrrrr~rrrrrrrrrrrrrCXX...............-...~~~~~~~~~~~~..................................................................ttt..BB.........---------......................BBnnniiiiiiiiiiinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
+    "XXXrXXXXXCrrrrrrrr.........rrr~rrrrrrrrrrrrrCXXrr.............-..~~~~~~~~~~~~~~......................t.................t.t.....................t.t...~~.........-.............................nn.nnniiiiiiiiiiinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
+    "XXXrXXXXXCrrrrrrr...........rr~~rrrrrrrrrrrrCXX.r.....f...f...-s~~~~~~~~~~~~~~~~s...f............................ff...............~~~~~...~~~~~...~~~~~........f-..............................n.nnniiiiiiiiiiinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
+    "XXXrXXXXXCrrrrrr.............rr~rrrrrrrrrrrrrr.r.....ffffffff.-s~~~~~~~~~~~~~~~~s.fffff.............tt..........f.................~...~~~~~...~~~~~.....t.t..ff.-..............t.t..............nnnniiiiiiiiiiinnnnnnninnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
     "XXXrXXXXXCrrrrCC..............r~rrrrrrCCrrrrrrr.....ffffffffff-s~~~~~~...~~~~~~~sfffffff...........t..............................~.....................t.......-................t............n..nnniiiiiiiiiiiinnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXXX",
     "XXXrXXXXXCrrrrC...............r~~rrrrrrrrrrrrr.r.r...ffffffff.-s~~~~~~...~~~~~~~s.fffff...................t.......................~.............................-..............................n..nniiiiiiiiiiinnnninnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXX",
     "XXXrXXXXXCrrrr......t..........r~rrrrrrrrrrrrr.rr.....f...f...-s~~~~~~~~~~~~~~~~s...~~~....................t......................~.........................-----.................t............n.nnniiiiiiiiiiinnninnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnXX",
@@ -299,12 +299,68 @@
     "gsgg.stsp..sseggtsse..g.eg.gsg.gse.ges..gtg..tgtetgt.ee...emm~~mmtmsgm..g....pgg...e..gtg.g..gsghggggggggggggghhhhhhhhmhhhhhhhhhg~~~ghhhhhhhhhhhhghgh..h.hhhhhhhhhhhhhhhhhghggssssssfffffssssssfssssssss~~~~~~~~~~~sss~~ssssssssssfsssssfffffsssfsss~~~~~~~~~~~~",
     "ggggggppgg...t.e.gsggsgs...getts..s.g.e.gtgesg.ge.g..e.tss.mmm~~mmmggmg.e.ts.gps.g.ss.g.e..gg.eghhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh~~~hhhhhhhhhhhhggh..g....hhhhhhhhhhhhhhhhhhsshsssssssfssssssfffffssssss~~~~~~~~~~~sss~~ssssssssfffffsssssfsssfffffs~~~~~~~~~~~~",
     "ggggggggggsgsgeseggssssseestg.gssssgsssses.s....se.g.egg...mmgt~~mst.sgesssgegpggee..gggssgsesgehhhhhhhhhhhhhhhhhhhhggghgghghhhhg~~~hhhghhgghhhghghggghhhhhhhhhgghghhhhhhgghsgsssgsssssssssssssfssssssss~~~~~~~~~~~~~~~~ssssssssssfsssssssssssssfsss~~~~~~~~~~~~",
-    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~AA~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~AA~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~AA~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~AA~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~AA~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~gggggggg~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~AA~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~AA~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~AA~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "ttttttttt........tttttttttttttttt....ttttttttttttttttttttttttttt.........ffffffff....................fffffff......ffffffff--ffff~~~.............................--.............f......................................CCCCCCCCCCCCCCC...........................",
+    "ttttttttt........tttttttttttttttt....ttttttttttttttttttttttttttt..........fffff.......................fffff.......ffffffff--ffff~~~.............................--.............f..........................................CCCCCCCCC.............................",
+    "ttttttttt........tttttttttttttttttt.tttttttttttttttttttttttttttt...........ff.....................................ffff....--....~~~.............................--.............ff...............................................................................",
+    "tttttttttttt....tttttttttttttttttttttttttttttttt...ttttttttttttt...................................................ff.....--....~~~.............................--............fff...............................................................................",
+    "ttttttttttttttttttttttttttt...tttttttttttttttttt...ttttttttttttt.....................f.............................f......--....~~~.............................--............fff...............................................................................",
+    "ttttttttttttttttttttttttt......ttttttttttttttttt....tttttttttttt....................fff............................f......--.....~~~............................--............fff..................................................................C............",
+    "tttttttttttttttttttttttt.......tttttttttttttttt......ttttttttttt.....................f....................................--.....~~~............................--............fff..................................................................C............",
+    "tttttttttttttttttttttttt.......tttttttttttttttt.......tttttttttt..........................................................--.....~~~............................--.................................................................................CC...........",
+    "tttttttttttttttttttttttt.......tttttttttttttttt........ttttttttt..........................................................--.....~~~.......................f....--................................................................................CCC...........",
+    "tttttttttttttttttttttttt.......tttttttttttttttt.......ttttttttttff............ffff................fffff...................--.....~~~........ff............ffff..--............................ff.................................C................CCC...........",
+    "tttttttttttttttttttttttt.......tttttttttttttttt......tttttttttttfff..........fffff...............fffffff..................--.....~~~.......fff............ffff..--........f..................fff...............................CCCC...............CCCC..........",
+    "ttttttttttttttttttttttttt......tttttttttttttttt......ttttttttttt.............fffff................fffff...................--.....~~~.......fff............ffff..--............................f...............................CCCCCC.............CCCCC..........",
+    "ttttttttttttttttttttttttt......tttttttttttttttt.....tttttttttttt...........f........................pppppppppppppppppppppp-------.~~~......................f....--...........................................................CCCCCCCCC..........CCCCCC..........",
+    "...ttttttttttttttttttttttt.....ttttttttttttttt......tttttttttttt..........fff.......................pppppppppppppppppppppp-------.~~~...........................--...........................................................CCCCCCCCCCC......CCCCCCCCC.........",
+    "....tttttttttttttttttttttt.....ttttttttttttttt......tttttttttttt.........ffff.......................pppppppppppppppppppppp........~~~...........................--.............f............................................CCCCCCCCCCCCCCCCCCCCCCCCCCC.........",
+    ".....ttttttttttttttttttttt.....ttttttttttttttt......tttttttttttt........fffff.......................pppppppppppppppppppppp........~~~...........................--............fff...........................................CCCCCCCCCCCCCCCCCCCCCCCCCCC.........",
+    "....tttttttttttttttttttttt.....ttttttttttttttt......tttttttttttt.........fff........................pppppppppppppppppppppp........~~~...........................--.............f.............................................CCCCCCCCCCCCCCCCCCCCCCCCCC.........",
+    "..tttttttttttttttttttttttt.....ttttttttttttttt......tttttttttttt....................................pppppppppppppppppppppp........~~~............f..............--............................................................CCCCCCCCCCCCCCCCCCC...............",
+    "tttttttttttttttttttttttttt......tttttttttttttt.......ttttttttttt------------------------------------pppppppppppppppppppppp-------.AAA--------------------------------------------------------------------............................CCCCCCCCC..................",
+    "tttttttttttttttttttttttttt.......ttttttttttttt..........tttttttt------------------------------------pppppppppppppppppppppp-------.AAA--------------------------------------------------------------------...............................CCCCC..................C",
+    "ttttttttttttt...tttttttttt...........ttttttttt.............tttttfff.............f..............fffffpppppppppppppppppppppp........~~~...........ffffff..ffff.................................................CCCC........................CCC..................CC",
+    "ttttttttttttt....ttttttttt............ttttttttt............tttttfff............................fffffpppppppppppppppppppppp........~~~...........fffff....................................................CCCCCCCCC.......................CCC...............CCCCC",
+    "ttttttttttttt....ttttttttt............ttttttttt.............tttt.f............................fff...pppppppppppppppppppppp........~~~................................................................CCCCCCCCCCCCC........................C................CCCCC",
+    "ttttttttttttt....ttttttttt............ttttttttt.............tttt..............................fff...pppppppppppppppppppppp........~~~................................................................CCCCCCCCCCCCCC.......................C................CCCCC",
+    "ttttttttttttt....tttttttttt............tttttttt............ttttt....................fff.......fff...pppppppppppppppppppppp........~~~.fff................................................f...........CCCCCCCCCCCCCC.......................C................CCCCC",
+    "tttttttttttttt..tttttttttttttt.........tttttttttt..........ttttt....................ffff......ff....pppppppppppppppppppppp........~~~.fff................................................ff..........CCCCCCCCCCCCCC........................................CCCCC",
+    "ttttttttttttttttttttttttttttttt........ttttttttttttttttttttttttt....................fff.......fff.....--..........................~~~.fff................................................ff..............CCCCCCCCC.........................................CCCCC",
+    "tttttttttttttttttttttttttttttttt.......ttttttttttttttttttttttt................................fff.....--.f.......................~~~..fff................................................ff................................................................CCCCC",
+    "tttttttttttttttttttttttttttttttt.......tttttttttttttttttttttt.................................ffff....--fff..................f...~~~..ffff...............................................fff................................................................C...",
+    "tttttttttttttttttttttttttttttttt.......tttttttttttttttttttttt.................................ffffffff--fff.................fff..~~~.ffffff...............fff............................fffffff................................................................",
+    "tttttttttttttttttttttttttttttttt.......tttttttttttttttttttttt..................f------------------------ffff......ff........ffff.~~~.ffffffff.............ffff............f..............fffffff..................................................CCCC..........",
+    "tttttttttttttttttttttttttttttttt.......ttttttttttttttttttttttttt................------------------------fff........f........ffff.~~~~~fffffff.............ffff............f..............fffffff...............................CCCCC.............CCCCCCCC.......",
+    "tttttttttttt.....ttttttttttttttt.......ttttttttttttttttttttttttt......................................--....................fff.~~~~~~~ff.................fff............................fffffff...............................CCCCC............CCCCCCCCC.......",
+    "ttttttttttt.......tttttttttttttt......tttttttttttttttttttttttttt......................................--.......................~~~~~~~~~..................fff..............................fffff...............................CCCCC............CCCCCCCCC.......",
+    ".....tttt.........ttttttttttttt.......tttttttttttttttttttttttttt......................................--.......................~~~~~~~~~..................ff................................ffff...............................CCCCC............CCCCCCCCC.......",
+    "...................tttttttttttt.......tttttttttttttttttttttttttt......................................--........................~~~~~~~.............................................f.......ffff...............................CCCCC............CCCCCCCC........",
+    "...................tttttttttttt.......tttttttttttttttttttttttttt..........................f...........--........................~~~~~~......................................................ffff.................................................CCCCCC.........",
+    "...................tttttttttttt.......tttttttttttttttttttttttttt.........................fff..........--........................~~~..........................................................fffC.................................................CCC...........",
+    ".....tttt..........ttttttttttttt......tttttttttttttttttttttttttt.........................fffff........-------------------------.~~~..........................................................fffCC..............................................................",
+    "tttttttttt.........tttttttttttttt.....tttttttttttttttttttttttttt.....ffff................ffffffff.....-------------------------.~~~..........................................................fffCCCCC...........................................................",
+    "ttttttttttt.......tttttttttttttttt....tttttttttttttttttttttttttt.....ffff...............fffffffff.....--........fffff...........~~~..........................................................fffCCCCCCCCC.............CCCCC..............CCCC...................",
+    "tttttttttttt......tttttttttttttttt...ttttttttt......ttttttttt........ffff................ffffffff................ffff...........~~~...........................................................ffCCCCCCCCCC...........CCCCCC.............CCCCCC..................",
+    "tttttttttttt......tttttttttttttttttttttttttttt.......ttttttt.........ffff...............................------------------------BBB..------------------.........................................CCCCCCCCCC...........CCCCCC.............CCCCCC..................",
+    "ttttttttttttt.....ttttttttttttttttttttttttttt........ttttttt............................................------------------------BBB..------------------.........................................CCCCCCCCCC...........CCCCCC.............CCCCC...................",
+    "ttttttttttttt....tttttttttttttttttt.ttttttttt........ttttttt..................fff.......................................f.......~~~.............................................................CCCCCCCCCC...........CCCCCCC.............CCC....................",
+    "sssssssssssssss..tttttttttssssssssssssstttttt........sssssttt.sssssssssssssssssssssssss....................ssssssssss..ff.......~~~......ssssssssssss..................................ssssssssssssssssCCCC.....sssssssCCCsssssss..............sss..............",
+    "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss~~~sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+    "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss~~~sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
   ],
@@ -33165,6 +33221,2093 @@
       "y": 296,
       "width": 1,
       "height": 1
+    },
+    {
+      "type": "fountain",
+      "x": 110,
+      "y": 318,
+      "width": 2,
+      "height": 2,
+      "message": "The old fountain in Hearthwick square. Children toss pebbles in for luck."
+    },
+    {
+      "type": "chapelSmall",
+      "x": 108,
+      "y": 307,
+      "width": 3,
+      "height": 3,
+      "message": "Hearthwick chapel. Its little bell rings the hours for the whole valley."
+    },
+    {
+      "type": "tavern",
+      "x": 124,
+      "y": 304,
+      "width": 4,
+      "height": 4,
+      "message": "The Hearth & Hound: warm bread, loud songs and the best cider south of the strait."
+    },
+    {
+      "type": "bakery",
+      "x": 113,
+      "y": 307,
+      "width": 3,
+      "height": 3,
+      "message": "The bakery breathes cinnamon into the square from before dawn."
+    },
+    {
+      "type": "villageHouseA",
+      "x": 96,
+      "y": 307,
+      "width": 3,
+      "height": 3,
+      "message": "A timber-framed house with geraniums on every sill."
+    },
+    {
+      "type": "villageHouseC",
+      "x": 101,
+      "y": 306,
+      "width": 4,
+      "height": 3,
+      "message": "The reeve's tall blue-shuttered house."
+    },
+    {
+      "type": "villageHouseB",
+      "x": 94,
+      "y": 313,
+      "width": 3,
+      "height": 3,
+      "message": "A thatched stone cottage; a cat dozes on the step."
+    },
+    {
+      "type": "villageHouseA",
+      "x": 94,
+      "y": 321,
+      "width": 3,
+      "height": 3,
+      "message": "A timber house. Someone inside is practising the fiddle, badly."
+    },
+    {
+      "type": "villageHouseB",
+      "x": 117,
+      "y": 327,
+      "width": 3,
+      "height": 3,
+      "message": "A snug cottage with a vegetable patch out back."
+    },
+    {
+      "type": "villageHouseC",
+      "x": 105,
+      "y": 327,
+      "width": 4,
+      "height": 3,
+      "message": "A two-storey house; laundry flaps from an upper window."
+    },
+    {
+      "type": "villageHouseA",
+      "x": 110,
+      "y": 327,
+      "width": 3,
+      "height": 3,
+      "message": "A narrow timber house squeezed between its neighbours."
+    },
+    {
+      "type": "villageHouseA",
+      "x": 82,
+      "y": 326,
+      "width": 3,
+      "height": 3,
+      "message": "A cottage on Hearth Row, smoke curling from the chimney."
+    },
+    {
+      "type": "villageHouseB",
+      "x": 87,
+      "y": 326,
+      "width": 3,
+      "height": 3,
+      "message": "A cottage on Hearth Row, smoke curling from the chimney."
+    },
+    {
+      "type": "villageHouseC",
+      "x": 92,
+      "y": 326,
+      "width": 4,
+      "height": 3,
+      "message": "A cottage on Hearth Row, smoke curling from the chimney."
+    },
+    {
+      "type": "villageHouseA",
+      "x": 82,
+      "y": 333,
+      "width": 3,
+      "height": 3,
+      "message": "A cottage on Hearth Row, smoke curling from the chimney."
+    },
+    {
+      "type": "villageHouseB",
+      "x": 88,
+      "y": 333,
+      "width": 3,
+      "height": 3,
+      "message": "A cottage on Hearth Row, smoke curling from the chimney."
+    },
+    {
+      "type": "villageHouseC",
+      "x": 94,
+      "y": 333,
+      "width": 4,
+      "height": 3,
+      "message": "A cottage on Hearth Row, smoke curling from the chimney."
+    },
+    {
+      "type": "villageHouseA",
+      "x": 75,
+      "y": 326,
+      "width": 3,
+      "height": 3,
+      "message": "A cottage on Hearth Row, smoke curling from the chimney."
+    },
+    {
+      "type": "villageHouseB",
+      "x": 75,
+      "y": 333,
+      "width": 3,
+      "height": 3,
+      "message": "A cottage on Hearth Row, smoke curling from the chimney."
+    },
+    {
+      "type": "marketStallRed",
+      "x": 102,
+      "y": 314,
+      "width": 2,
+      "height": 1,
+      "message": "Apples, pears and the first strawberries."
+    },
+    {
+      "type": "marketStallBlue",
+      "x": 106,
+      "y": 314,
+      "width": 2,
+      "height": 1,
+      "message": "Fresh loaves and honey cakes."
+    },
+    {
+      "type": "marketStallGreen",
+      "x": 114,
+      "y": 314,
+      "width": 2,
+      "height": 1,
+      "message": "Bolts of wool and linen dyed every colour of the valley."
+    },
+    {
+      "type": "marketStallRed",
+      "x": 117,
+      "y": 321,
+      "width": 2,
+      "height": 1,
+      "message": "Cheeses wrapped in leaves."
+    },
+    {
+      "type": "marketStallBlue",
+      "x": 102,
+      "y": 322,
+      "width": 2,
+      "height": 1,
+      "message": "A tinker selling pots, pans and suspicious maps."
+    },
+    {
+      "type": "lamp",
+      "x": 101,
+      "y": 313,
+      "message": "A village lamp."
+    },
+    {
+      "type": "lamp",
+      "x": 120,
+      "y": 313,
+      "message": "A village lamp."
+    },
+    {
+      "type": "lamp",
+      "x": 101,
+      "y": 324,
+      "message": "A village lamp."
+    },
+    {
+      "type": "lamp",
+      "x": 120,
+      "y": 324,
+      "message": "A village lamp."
+    },
+    {
+      "type": "lamp",
+      "x": 121,
+      "y": 309,
+      "message": "A village lamp."
+    },
+    {
+      "type": "lamp",
+      "x": 121,
+      "y": 301,
+      "message": "A village lamp."
+    },
+    {
+      "type": "bench",
+      "x": 104,
+      "y": 318,
+      "message": "A bench worn smooth by gossip."
+    },
+    {
+      "type": "bench",
+      "x": 116,
+      "y": 318,
+      "message": "A bench worn smooth by gossip."
+    },
+    {
+      "type": "bench",
+      "x": 108,
+      "y": 323,
+      "message": "A bench worn smooth by gossip."
+    },
+    {
+      "type": "villageWell",
+      "x": 112,
+      "y": 324,
+      "message": "The village well. The water is cold and sweet."
+    },
+    {
+      "type": "signpost",
+      "x": 121,
+      "y": 311,
+      "message": "North: the Golem Wastes. East: Hearth Fields. West: Hearth Woods."
+    },
+    {
+      "type": "waterWheelHouse",
+      "x": 123,
+      "y": 332,
+      "width": 4,
+      "height": 3,
+      "message": "Hearthwick mill: the wheel has turned for a hundred years and grinds the whole valley's flour."
+    },
+    {
+      "type": "cratesAndSacks",
+      "x": 122,
+      "y": 337,
+      "message": "Sacks of flour waiting for the cart."
+    },
+    {
+      "type": "wagon",
+      "x": 118,
+      "y": 336,
+      "width": 2,
+      "height": 1,
+      "message": "A hay wagon, one wheel freshly mended."
+    },
+    {
+      "type": "laundryLine",
+      "x": 98,
+      "y": 329,
+      "width": 2,
+      "height": 1,
+      "message": "Washing drying in the breeze."
+    },
+    {
+      "type": "laundryLine",
+      "x": 115,
+      "y": 331,
+      "width": 2,
+      "height": 1,
+      "message": "Washing drying in the breeze."
+    },
+    {
+      "type": "laundryLine",
+      "x": 85,
+      "y": 337,
+      "width": 2,
+      "height": 1,
+      "message": "Washing drying in the breeze."
+    },
+    {
+      "type": "laundryLine",
+      "x": 79,
+      "y": 336,
+      "width": 2,
+      "height": 1,
+      "message": "Washing drying in the breeze."
+    },
+    {
+      "type": "flowerBox",
+      "x": 99,
+      "y": 311,
+      "message": "A box of bright flowers."
+    },
+    {
+      "type": "flowerBox",
+      "x": 112,
+      "y": 311,
+      "message": "A box of bright flowers."
+    },
+    {
+      "type": "flowerBox",
+      "x": 119,
+      "y": 311,
+      "message": "A box of bright flowers."
+    },
+    {
+      "type": "flowerBox",
+      "x": 97,
+      "y": 325,
+      "message": "A box of bright flowers."
+    },
+    {
+      "type": "flowerBox",
+      "x": 86,
+      "y": 332,
+      "message": "A box of bright flowers."
+    },
+    {
+      "type": "flowerBox",
+      "x": 92,
+      "y": 332,
+      "message": "A box of bright flowers."
+    },
+    {
+      "type": "woodpile",
+      "x": 90,
+      "y": 324,
+      "message": "Split logs stacked for winter."
+    },
+    {
+      "type": "woodpile",
+      "x": 79,
+      "y": 330,
+      "message": "Split logs stacked for winter."
+    },
+    {
+      "type": "woodpile",
+      "x": 99,
+      "y": 336,
+      "message": "Split logs stacked for winter."
+    },
+    {
+      "type": "pumpkinPatch",
+      "x": 85,
+      "y": 340,
+      "message": "Pumpkins swelling in the sun."
+    },
+    {
+      "type": "pumpkinPatch",
+      "x": 92,
+      "y": 340,
+      "message": "Pumpkins swelling in the sun."
+    },
+    {
+      "type": "pumpkinPatch",
+      "x": 110,
+      "y": 341,
+      "message": "Pumpkins swelling in the sun."
+    },
+    {
+      "type": "oak",
+      "x": 70,
+      "y": 335
+    },
+    {
+      "type": "oak",
+      "x": 72,
+      "y": 340
+    },
+    {
+      "type": "oak",
+      "x": 96,
+      "y": 342
+    },
+    {
+      "type": "oak",
+      "x": 113,
+      "y": 344
+    },
+    {
+      "type": "cherryTree",
+      "x": 70,
+      "y": 302
+    },
+    {
+      "type": "oak",
+      "x": 83,
+      "y": 309
+    },
+    {
+      "type": "oak",
+      "x": 94,
+      "y": 306
+    },
+    {
+      "type": "oak",
+      "x": 107,
+      "y": 305
+    },
+    {
+      "type": "cherryTree",
+      "x": 121,
+      "y": 305
+    },
+    {
+      "type": "oak",
+      "x": 79,
+      "y": 305
+    },
+    {
+      "type": "oak",
+      "x": 92,
+      "y": 304
+    },
+    {
+      "type": "oak",
+      "x": 105,
+      "y": 303
+    },
+    {
+      "type": "cherryTree",
+      "x": 118,
+      "y": 302
+    },
+    {
+      "type": "oak",
+      "x": 75,
+      "y": 309
+    },
+    {
+      "type": "oak",
+      "x": 88,
+      "y": 308
+    },
+    {
+      "type": "oak",
+      "x": 99,
+      "y": 305
+    },
+    {
+      "type": "cherryTree",
+      "x": 113,
+      "y": 305
+    },
+    {
+      "type": "oak",
+      "x": 71,
+      "y": 305
+    },
+    {
+      "type": "oak",
+      "x": 84,
+      "y": 304
+    },
+    {
+      "type": "oak",
+      "x": 97,
+      "y": 303
+    },
+    {
+      "type": "cherryTree",
+      "x": 110,
+      "y": 302
+    },
+    {
+      "type": "oak",
+      "x": 124,
+      "y": 309
+    },
+    {
+      "type": "oak",
+      "x": 80,
+      "y": 308
+    },
+    {
+      "type": "oak",
+      "x": 92,
+      "y": 306
+    },
+    {
+      "type": "cherryTree",
+      "x": 106,
+      "y": 307
+    },
+    {
+      "type": "oak",
+      "x": 119,
+      "y": 305
+    },
+    {
+      "type": "oak",
+      "x": 76,
+      "y": 304
+    },
+    {
+      "type": "oak",
+      "x": 89,
+      "y": 303
+    },
+    {
+      "type": "cherryTree",
+      "x": 102,
+      "y": 302
+    },
+    {
+      "type": "oak",
+      "x": 117,
+      "y": 307
+    },
+    {
+      "type": "pine",
+      "x": 22,
+      "y": 310
+    },
+    {
+      "type": "oak",
+      "x": 43,
+      "y": 304
+    },
+    {
+      "type": "oak",
+      "x": 54,
+      "y": 335
+    },
+    {
+      "type": "oak",
+      "x": 25,
+      "y": 338
+    },
+    {
+      "type": "oak",
+      "x": 60,
+      "y": 333
+    },
+    {
+      "type": "pine",
+      "x": 4,
+      "y": 306
+    },
+    {
+      "type": "oak",
+      "x": 28,
+      "y": 305
+    },
+    {
+      "type": "pine",
+      "x": 7,
+      "y": 336
+    },
+    {
+      "type": "oak",
+      "x": 5,
+      "y": 337
+    },
+    {
+      "type": "willow",
+      "x": 16,
+      "y": 341
+    },
+    {
+      "type": "bush",
+      "x": 39,
+      "y": 304
+    },
+    {
+      "type": "oak",
+      "x": 39,
+      "y": 326
+    },
+    {
+      "type": "bush",
+      "x": 16,
+      "y": 303
+    },
+    {
+      "type": "pine",
+      "x": 56,
+      "y": 309
+    },
+    {
+      "type": "bush",
+      "x": 28,
+      "y": 310
+    },
+    {
+      "type": "pine",
+      "x": 9,
+      "y": 337
+    },
+    {
+      "type": "oak",
+      "x": 37,
+      "y": 312
+    },
+    {
+      "type": "willow",
+      "x": 39,
+      "y": 337
+    },
+    {
+      "type": "oak",
+      "x": 14,
+      "y": 324
+    },
+    {
+      "type": "bush",
+      "x": 37,
+      "y": 305
+    },
+    {
+      "type": "oak",
+      "x": 5,
+      "y": 340
+    },
+    {
+      "type": "pine",
+      "x": 33,
+      "y": 335
+    },
+    {
+      "type": "pine",
+      "x": 51,
+      "y": 321
+    },
+    {
+      "type": "pine",
+      "x": 39,
+      "y": 330
+    },
+    {
+      "type": "oak",
+      "x": 21,
+      "y": 316
+    },
+    {
+      "type": "oak",
+      "x": 46,
+      "y": 316
+    },
+    {
+      "type": "bush",
+      "x": 38,
+      "y": 320
+    },
+    {
+      "type": "willow",
+      "x": 33,
+      "y": 322
+    },
+    {
+      "type": "bush",
+      "x": 30,
+      "y": 319
+    },
+    {
+      "type": "bush",
+      "x": 6,
+      "y": 308
+    },
+    {
+      "type": "pine",
+      "x": 28,
+      "y": 311
+    },
+    {
+      "type": "pine",
+      "x": 11,
+      "y": 332
+    },
+    {
+      "type": "oak",
+      "x": 4,
+      "y": 343
+    },
+    {
+      "type": "bush",
+      "x": 50,
+      "y": 336
+    },
+    {
+      "type": "pine",
+      "x": 52,
+      "y": 321
+    },
+    {
+      "type": "bush",
+      "x": 46,
+      "y": 323
+    },
+    {
+      "type": "pine",
+      "x": 33,
+      "y": 338
+    },
+    {
+      "type": "pine",
+      "x": 6,
+      "y": 306
+    },
+    {
+      "type": "oak",
+      "x": 32,
+      "y": 343
+    },
+    {
+      "type": "willow",
+      "x": 5,
+      "y": 320
+    },
+    {
+      "type": "pine",
+      "x": 38,
+      "y": 329
+    },
+    {
+      "type": "willow",
+      "x": 47,
+      "y": 325
+    },
+    {
+      "type": "pine",
+      "x": 24,
+      "y": 302
+    },
+    {
+      "type": "bush",
+      "x": 24,
+      "y": 311
+    },
+    {
+      "type": "oak",
+      "x": 9,
+      "y": 332
+    },
+    {
+      "type": "oak",
+      "x": 15,
+      "y": 319
+    },
+    {
+      "type": "pine",
+      "x": 49,
+      "y": 316
+    },
+    {
+      "type": "oak",
+      "x": 27,
+      "y": 332
+    },
+    {
+      "type": "pine",
+      "x": 12,
+      "y": 329
+    },
+    {
+      "type": "oak",
+      "x": 37,
+      "y": 318
+    },
+    {
+      "type": "bush",
+      "x": 54,
+      "y": 328
+    },
+    {
+      "type": "pine",
+      "x": 19,
+      "y": 327
+    },
+    {
+      "type": "oak",
+      "x": 45,
+      "y": 325
+    },
+    {
+      "type": "oak",
+      "x": 11,
+      "y": 306
+    },
+    {
+      "type": "willow",
+      "x": 11,
+      "y": 315
+    },
+    {
+      "type": "pine",
+      "x": 16,
+      "y": 301
+    },
+    {
+      "type": "oak",
+      "x": 55,
+      "y": 338
+    },
+    {
+      "type": "oak",
+      "x": 18,
+      "y": 319
+    },
+    {
+      "type": "bush",
+      "x": 11,
+      "y": 327
+    },
+    {
+      "type": "bush",
+      "x": 25,
+      "y": 340
+    },
+    {
+      "type": "willow",
+      "x": 22,
+      "y": 309
+    },
+    {
+      "type": "bush",
+      "x": 56,
+      "y": 333
+    },
+    {
+      "type": "pine",
+      "x": 42,
+      "y": 303
+    },
+    {
+      "type": "pine",
+      "x": 59,
+      "y": 336
+    },
+    {
+      "type": "pine",
+      "x": 27,
+      "y": 326
+    },
+    {
+      "type": "willow",
+      "x": 8,
+      "y": 331
+    },
+    {
+      "type": "oak",
+      "x": 27,
+      "y": 304
+    },
+    {
+      "type": "pine",
+      "x": 6,
+      "y": 314
+    },
+    {
+      "type": "pine",
+      "x": 12,
+      "y": 308
+    },
+    {
+      "type": "oak",
+      "x": 40,
+      "y": 304
+    },
+    {
+      "type": "oak",
+      "x": 2,
+      "y": 337
+    },
+    {
+      "type": "pine",
+      "x": 36,
+      "y": 307
+    },
+    {
+      "type": "oak",
+      "x": 41,
+      "y": 302
+    },
+    {
+      "type": "bush",
+      "x": 57,
+      "y": 314
+    },
+    {
+      "type": "willow",
+      "x": 26,
+      "y": 310
+    },
+    {
+      "type": "bush",
+      "x": 18,
+      "y": 323
+    },
+    {
+      "type": "oak",
+      "x": 25,
+      "y": 331
+    },
+    {
+      "type": "pine",
+      "x": 9,
+      "y": 331
+    },
+    {
+      "type": "pine",
+      "x": 32,
+      "y": 331
+    },
+    {
+      "type": "oak",
+      "x": 7,
+      "y": 310
+    },
+    {
+      "type": "willow",
+      "x": 49,
+      "y": 322
+    },
+    {
+      "type": "willow",
+      "x": 18,
+      "y": 331
+    },
+    {
+      "type": "oak",
+      "x": 12,
+      "y": 334
+    },
+    {
+      "type": "pine",
+      "x": 15,
+      "y": 334
+    },
+    {
+      "type": "oak",
+      "x": 11,
+      "y": 335
+    },
+    {
+      "type": "pine",
+      "x": 50,
+      "y": 334
+    },
+    {
+      "type": "willow",
+      "x": 43,
+      "y": 306
+    },
+    {
+      "type": "bush",
+      "x": 56,
+      "y": 317
+    },
+    {
+      "type": "pine",
+      "x": 25,
+      "y": 311
+    },
+    {
+      "type": "bush",
+      "x": 51,
+      "y": 315
+    },
+    {
+      "type": "pine",
+      "x": 36,
+      "y": 333
+    },
+    {
+      "type": "bush",
+      "x": 42,
+      "y": 315
+    },
+    {
+      "type": "oak",
+      "x": 53,
+      "y": 313
+    },
+    {
+      "type": "willow",
+      "x": 54,
+      "y": 326
+    },
+    {
+      "type": "oak",
+      "x": 53,
+      "y": 315
+    },
+    {
+      "type": "pine",
+      "x": 35,
+      "y": 332
+    },
+    {
+      "type": "oak",
+      "x": 48,
+      "y": 302
+    },
+    {
+      "type": "pine",
+      "x": 52,
+      "y": 318
+    },
+    {
+      "type": "willow",
+      "x": 18,
+      "y": 313
+    },
+    {
+      "type": "pine",
+      "x": 40,
+      "y": 323
+    },
+    {
+      "type": "pine",
+      "x": 53,
+      "y": 323
+    },
+    {
+      "type": "oak",
+      "x": 7,
+      "y": 315
+    },
+    {
+      "type": "oak",
+      "x": 16,
+      "y": 331
+    },
+    {
+      "type": "pine",
+      "x": 23,
+      "y": 314
+    },
+    {
+      "type": "oak",
+      "x": 41,
+      "y": 340
+    },
+    {
+      "type": "pine",
+      "x": 32,
+      "y": 342
+    },
+    {
+      "type": "oak",
+      "x": 53,
+      "y": 342
+    },
+    {
+      "type": "oak",
+      "x": 55,
+      "y": 343
+    },
+    {
+      "type": "willow",
+      "x": 60,
+      "y": 325
+    },
+    {
+      "type": "pine",
+      "x": 50,
+      "y": 313
+    },
+    {
+      "type": "pine",
+      "x": 58,
+      "y": 312
+    },
+    {
+      "type": "pine",
+      "x": 52,
+      "y": 341
+    },
+    {
+      "type": "pine",
+      "x": 7,
+      "y": 326
+    },
+    {
+      "type": "willow",
+      "x": 27,
+      "y": 306
+    },
+    {
+      "type": "oak",
+      "x": 12,
+      "y": 311
+    },
+    {
+      "type": "bush",
+      "x": 3,
+      "y": 310
+    },
+    {
+      "type": "willow",
+      "x": 59,
+      "y": 330
+    },
+    {
+      "type": "bush",
+      "x": 11,
+      "y": 340
+    },
+    {
+      "type": "pine",
+      "x": 31,
+      "y": 342
+    },
+    {
+      "type": "bush",
+      "x": 11,
+      "y": 336
+    },
+    {
+      "type": "oak",
+      "x": 10,
+      "y": 302
+    },
+    {
+      "type": "oak",
+      "x": 53,
+      "y": 341
+    },
+    {
+      "type": "pine",
+      "x": 35,
+      "y": 309
+    },
+    {
+      "type": "oak",
+      "x": 57,
+      "y": 313
+    },
+    {
+      "type": "oak",
+      "x": 3,
+      "y": 317
+    },
+    {
+      "type": "oak",
+      "x": 20,
+      "y": 333
+    },
+    {
+      "type": "pine",
+      "x": 50,
+      "y": 338
+    },
+    {
+      "type": "pine",
+      "x": 18,
+      "y": 335
+    },
+    {
+      "type": "oak",
+      "x": 55,
+      "y": 309
+    },
+    {
+      "type": "pine",
+      "x": 60,
+      "y": 323
+    },
+    {
+      "type": "bush",
+      "x": 44,
+      "y": 338
+    },
+    {
+      "type": "oak",
+      "x": 28,
+      "y": 333
+    },
+    {
+      "type": "bush",
+      "x": 36,
+      "y": 310
+    },
+    {
+      "type": "pine",
+      "x": 34,
+      "y": 302
+    },
+    {
+      "type": "bush",
+      "x": 51,
+      "y": 312
+    },
+    {
+      "type": "oak",
+      "x": 2,
+      "y": 310
+    },
+    {
+      "type": "bush",
+      "x": 11,
+      "y": 331
+    },
+    {
+      "type": "bush",
+      "x": 48,
+      "y": 308
+    },
+    {
+      "type": "willow",
+      "x": 5,
+      "y": 321
+    },
+    {
+      "type": "bush",
+      "x": 35,
+      "y": 334
+    },
+    {
+      "type": "bush",
+      "x": 32,
+      "y": 307
+    },
+    {
+      "type": "oak",
+      "x": 5,
+      "y": 316
+    },
+    {
+      "type": "oak",
+      "x": 19,
+      "y": 303
+    },
+    {
+      "type": "bush",
+      "x": 34,
+      "y": 329
+    },
+    {
+      "type": "pine",
+      "x": 3,
+      "y": 305
+    },
+    {
+      "type": "bush",
+      "x": 22,
+      "y": 340
+    },
+    {
+      "type": "oak",
+      "x": 40,
+      "y": 333
+    },
+    {
+      "type": "pine",
+      "x": 46,
+      "y": 318
+    },
+    {
+      "type": "pine",
+      "x": 34,
+      "y": 335
+    },
+    {
+      "type": "willow",
+      "x": 34,
+      "y": 316
+    },
+    {
+      "type": "woodpile",
+      "x": 58,
+      "y": 320,
+      "message": "The woodcutter's pile."
+    },
+    {
+      "type": "hut",
+      "x": 48,
+      "y": 318,
+      "width": 2,
+      "height": 3,
+      "message": "The woodcutter's hut, axe marks on every post."
+    },
+    {
+      "type": "magicMushroom",
+      "x": 29,
+      "y": 317
+    },
+    {
+      "type": "magicMushroom",
+      "x": 41,
+      "y": 329
+    },
+    {
+      "type": "magicMushroom",
+      "x": 20,
+      "y": 310
+    },
+    {
+      "type": "windmill",
+      "x": 176,
+      "y": 306,
+      "width": 2,
+      "height": 2,
+      "message": "A windmill on the rise, sails creaking round."
+    },
+    {
+      "type": "barn",
+      "x": 186,
+      "y": 324,
+      "width": 3,
+      "height": 3,
+      "message": "The big red barn of Hearth Fields."
+    },
+    {
+      "type": "haystack",
+      "x": 182,
+      "y": 330,
+      "message": "A golden haystack."
+    },
+    {
+      "type": "haystack",
+      "x": 190,
+      "y": 330,
+      "message": "Another haystack, with a pitchfork in it."
+    },
+    {
+      "type": "scarecrow",
+      "x": 150,
+      "y": 326,
+      "message": "A scarecrow with a turnip head."
+    },
+    {
+      "type": "scarecrow",
+      "x": 210,
+      "y": 312,
+      "message": "A scarecrow in a borrowed hat."
+    },
+    {
+      "type": "fence",
+      "x": 140,
+      "y": 323
+    },
+    {
+      "type": "fence",
+      "x": 143,
+      "y": 323
+    },
+    {
+      "type": "fence",
+      "x": 146,
+      "y": 323
+    },
+    {
+      "type": "fence",
+      "x": 149,
+      "y": 323
+    },
+    {
+      "type": "fence",
+      "x": 152,
+      "y": 323
+    },
+    {
+      "type": "fence",
+      "x": 155,
+      "y": 323
+    },
+    {
+      "type": "fence",
+      "x": 158,
+      "y": 323
+    },
+    {
+      "type": "fence",
+      "x": 161,
+      "y": 323
+    },
+    {
+      "type": "fence",
+      "x": 164,
+      "y": 323
+    },
+    {
+      "type": "fence",
+      "x": 167,
+      "y": 323
+    },
+    {
+      "type": "fence",
+      "x": 170,
+      "y": 323
+    },
+    {
+      "type": "pumpkinPatch",
+      "x": 142,
+      "y": 326
+    },
+    {
+      "type": "pumpkinPatch",
+      "x": 146,
+      "y": 330
+    },
+    {
+      "type": "pumpkinPatch",
+      "x": 152,
+      "y": 332
+    },
+    {
+      "type": "pumpkinPatch",
+      "x": 158,
+      "y": 328
+    },
+    {
+      "type": "pumpkinPatch",
+      "x": 164,
+      "y": 334
+    },
+    {
+      "type": "pumpkinPatch",
+      "x": 168,
+      "y": 326
+    },
+    {
+      "type": "haybale",
+      "x": 200,
+      "y": 330
+    },
+    {
+      "type": "haybale",
+      "x": 205,
+      "y": 334
+    },
+    {
+      "type": "haybale",
+      "x": 214,
+      "y": 328
+    },
+    {
+      "type": "haybale",
+      "x": 222,
+      "y": 336
+    },
+    {
+      "type": "haybale",
+      "x": 230,
+      "y": 330
+    },
+    {
+      "type": "cow",
+      "x": 204,
+      "y": 322
+    },
+    {
+      "type": "cow",
+      "x": 214,
+      "y": 322
+    },
+    {
+      "type": "goat",
+      "x": 226,
+      "y": 324
+    },
+    {
+      "type": "chicken",
+      "x": 192,
+      "y": 334
+    },
+    {
+      "type": "chicken",
+      "x": 194,
+      "y": 336
+    },
+    {
+      "type": "pig",
+      "x": 236,
+      "y": 330
+    },
+    {
+      "type": "horse",
+      "x": 220,
+      "y": 314
+    },
+    {
+      "type": "cherryTree",
+      "x": 229,
+      "y": 317
+    },
+    {
+      "type": "bush",
+      "x": 253,
+      "y": 313
+    },
+    {
+      "type": "oak",
+      "x": 204,
+      "y": 327
+    },
+    {
+      "type": "bush",
+      "x": 221,
+      "y": 329
+    },
+    {
+      "type": "oak",
+      "x": 200,
+      "y": 343
+    },
+    {
+      "type": "oak",
+      "x": 223,
+      "y": 305
+    },
+    {
+      "type": "oak",
+      "x": 238,
+      "y": 320
+    },
+    {
+      "type": "cherryTree",
+      "x": 253,
+      "y": 310
+    },
+    {
+      "type": "bush",
+      "x": 237,
+      "y": 343
+    },
+    {
+      "type": "oak",
+      "x": 205,
+      "y": 317
+    },
+    {
+      "type": "cherryTree",
+      "x": 225,
+      "y": 315
+    },
+    {
+      "type": "bush",
+      "x": 202,
+      "y": 326
+    },
+    {
+      "type": "oak",
+      "x": 206,
+      "y": 343
+    },
+    {
+      "type": "cherryTree",
+      "x": 206,
+      "y": 328
+    },
+    {
+      "type": "bush",
+      "x": 221,
+      "y": 322
+    },
+    {
+      "type": "bush",
+      "x": 208,
+      "y": 323
+    },
+    {
+      "type": "oak",
+      "x": 201,
+      "y": 324
+    },
+    {
+      "type": "bush",
+      "x": 217,
+      "y": 336
+    },
+    {
+      "type": "bush",
+      "x": 224,
+      "y": 302
+    },
+    {
+      "type": "cherryTree",
+      "x": 217,
+      "y": 334
+    },
+    {
+      "type": "oak",
+      "x": 214,
+      "y": 333
+    },
+    {
+      "type": "oak",
+      "x": 203,
+      "y": 315
+    },
+    {
+      "type": "bush",
+      "x": 201,
+      "y": 317
+    },
+    {
+      "type": "bush",
+      "x": 198,
+      "y": 312
+    },
+    {
+      "type": "bush",
+      "x": 244,
+      "y": 309
+    },
+    {
+      "type": "bush",
+      "x": 250,
+      "y": 317
+    },
+    {
+      "type": "cherryTree",
+      "x": 204,
+      "y": 336
+    },
+    {
+      "type": "cherryTree",
+      "x": 232,
+      "y": 332
+    },
+    {
+      "type": "bush",
+      "x": 216,
+      "y": 306
+    },
+    {
+      "type": "bush",
+      "x": 200,
+      "y": 311
+    },
+    {
+      "type": "bush",
+      "x": 253,
+      "y": 305
+    },
+    {
+      "type": "oak",
+      "x": 197,
+      "y": 341
+    },
+    {
+      "type": "oak",
+      "x": 247,
+      "y": 317
+    },
+    {
+      "type": "oak",
+      "x": 234,
+      "y": 315
+    },
+    {
+      "type": "bush",
+      "x": 212,
+      "y": 308
+    },
+    {
+      "type": "cherryTree",
+      "x": 196,
+      "y": 322
+    },
+    {
+      "type": "cherryTree",
+      "x": 222,
+      "y": 318
+    },
+    {
+      "type": "cherryTree",
+      "x": 204,
+      "y": 303
+    },
+    {
+      "type": "oak",
+      "x": 241,
+      "y": 316
+    },
+    {
+      "type": "oak",
+      "x": 207,
+      "y": 316
+    },
+    {
+      "type": "beeSkep",
+      "x": 172,
+      "y": 336,
+      "message": "Bees hum in the skep."
+    },
+    {
+      "type": "well",
+      "x": 195,
+      "y": 317,
+      "message": "A farm well with a mossy bucket."
+    },
+    {
+      "type": "villagerMan",
+      "x": 108,
+      "y": 320
+    },
+    {
+      "type": "villagerWoman",
+      "x": 105,
+      "y": 317
+    },
+    {
+      "type": "villagerChild",
+      "x": 112,
+      "y": 321
+    },
+    {
+      "type": "villagerChild",
+      "x": 113,
+      "y": 322
+    },
+    {
+      "type": "merchantNpc",
+      "x": 104,
+      "y": 315
+    },
+    {
+      "type": "elderNpc",
+      "x": 117,
+      "y": 318
+    },
+    {
+      "type": "smithNpc",
+      "x": 97,
+      "y": 317
+    },
+    {
+      "type": "villagerWoman",
+      "x": 89,
+      "y": 332
+    },
+    {
+      "type": "villagerMan",
+      "x": 83,
+      "y": 332
+    },
+    {
+      "type": "farmerNpc",
+      "x": 160,
+      "y": 328
+    },
+    {
+      "type": "farmerNpc",
+      "x": 205,
+      "y": 326
+    },
+    {
+      "type": "villagerMan",
+      "x": 125,
+      "y": 340
+    },
+    {
+      "type": "villagerWoman",
+      "x": 120,
+      "y": 309
+    },
+    {
+      "type": "villagerChild",
+      "x": 95,
+      "y": 332
+    },
+    {
+      "type": "trebuchet",
+      "x": 206,
+      "y": 86,
+      "width": 3,
+      "height": 2,
+      "message": "A towering trebuchet, its counterweight heavy as a house."
+    },
+    {
+      "type": "trebuchet",
+      "x": 244,
+      "y": 86,
+      "width": 3,
+      "height": 2,
+      "message": "The second trebuchet, sling coiled and ready."
+    },
+    {
+      "type": "catapult",
+      "x": 208,
+      "y": 93,
+      "width": 2,
+      "height": 2,
+      "message": "A catapult, a boulder already in its bucket."
+    },
+    {
+      "type": "catapult",
+      "x": 237,
+      "y": 93,
+      "width": 2,
+      "height": 2,
+      "message": "A catapult with fresh rope on its torsion bundle."
+    },
+    {
+      "type": "ballista",
+      "x": 214,
+      "y": 88,
+      "width": 2,
+      "height": 1,
+      "message": "A ballista aimed at the sky, bolt as long as a man."
+    },
+    {
+      "type": "ballista",
+      "x": 236,
+      "y": 88,
+      "width": 2,
+      "height": 1,
+      "message": "A ballista on the wall walk."
+    },
+    {
+      "type": "commandTent",
+      "x": 206,
+      "y": 104,
+      "width": 3,
+      "height": 2,
+      "message": "The captain's pavilion: maps, a cot and a very good wine."
+    },
+    {
+      "type": "armyTent",
+      "x": 212,
+      "y": 106,
+      "width": 2,
+      "height": 2,
+      "message": "A soldiers' tent. Somebody is snoring."
+    },
+    {
+      "type": "armyTent",
+      "x": 237,
+      "y": 103,
+      "width": 2,
+      "height": 2,
+      "message": "A soldiers' tent with boots lined up outside."
+    },
+    {
+      "type": "armyTent",
+      "x": 241,
+      "y": 107,
+      "width": 2,
+      "height": 2,
+      "message": "A soldiers' tent."
+    },
+    {
+      "type": "forge",
+      "x": 216,
+      "y": 100,
+      "width": 2,
+      "height": 2,
+      "message": "The garrison forge: the smith hammers out arrowheads all day."
+    },
+    {
+      "type": "supplyCart",
+      "x": 235,
+      "y": 113,
+      "width": 2,
+      "height": 1,
+      "message": "A supply cart loaded with grain and arrows."
+    },
+    {
+      "type": "warBanner",
+      "x": 218,
+      "y": 106,
+      "message": "The royal banner, gold lion on blue."
+    },
+    {
+      "type": "warBanner",
+      "x": 236,
+      "y": 108,
+      "message": "The royal banner snaps in the wind."
+    },
+    {
+      "type": "archeryTarget",
+      "x": 203,
+      "y": 112,
+      "message": "An archery target bristling with arrows."
+    },
+    {
+      "type": "archeryTarget",
+      "x": 205,
+      "y": 112,
+      "message": "An archery target bristling with arrows."
+    },
+    {
+      "type": "archeryTarget",
+      "x": 207,
+      "y": 112,
+      "message": "An archery target bristling with arrows."
+    },
+    {
+      "type": "trainingDummy",
+      "x": 245,
+      "y": 97,
+      "message": "A training dummy, well beaten."
+    },
+    {
+      "type": "trainingDummy",
+      "x": 246,
+      "y": 100,
+      "message": "A training dummy, well beaten."
+    },
+    {
+      "type": "trainingDummy",
+      "x": 245,
+      "y": 95,
+      "message": "A training dummy, well beaten."
+    },
+    {
+      "type": "barrelStack",
+      "x": 219,
+      "y": 102,
+      "message": "Barrels of ale, oil and salt pork."
+    },
+    {
+      "type": "barrelStack",
+      "x": 232,
+      "y": 104,
+      "message": "Barrels of ale, oil and salt pork."
+    },
+    {
+      "type": "barrelStack",
+      "x": 209,
+      "y": 113,
+      "message": "Barrels of ale, oil and salt pork."
+    },
+    {
+      "type": "barrelStack",
+      "x": 246,
+      "y": 114,
+      "message": "Barrels of ale, oil and salt pork."
+    },
+    {
+      "type": "ammoPile",
+      "x": 208,
+      "y": 91,
+      "message": "Stone shot for the engines."
+    },
+    {
+      "type": "ammoPile",
+      "x": 242,
+      "y": 92,
+      "message": "Stone shot for the engines."
+    },
+    {
+      "type": "ammoPile",
+      "x": 235,
+      "y": 93,
+      "message": "Stone shot for the engines."
+    },
+    {
+      "type": "spearRack",
+      "x": 220,
+      "y": 98,
+      "message": "A rack of spears and a battered shield."
+    },
+    {
+      "type": "spearRack",
+      "x": 235,
+      "y": 99,
+      "message": "A rack of spears and a battered shield."
+    },
+    {
+      "type": "soldier",
+      "x": 214,
+      "y": 110
+    },
+    {
+      "type": "soldier",
+      "x": 231,
+      "y": 109
+    },
+    {
+      "type": "soldier",
+      "x": 221,
+      "y": 115
+    },
+    {
+      "type": "soldier",
+      "x": 228,
+      "y": 115
+    },
+    {
+      "type": "spearman",
+      "x": 218,
+      "y": 112
+    },
+    {
+      "type": "spearman",
+      "x": 230,
+      "y": 112
+    },
+    {
+      "type": "spearman",
+      "x": 210,
+      "y": 100
+    },
+    {
+      "type": "archer",
+      "x": 205,
+      "y": 110
+    },
+    {
+      "type": "archer",
+      "x": 208,
+      "y": 110
+    },
+    {
+      "type": "archer",
+      "x": 240,
+      "y": 92
+    },
+    {
+      "type": "captain",
+      "x": 226,
+      "y": 106
+    },
+    {
+      "type": "marketStallGreen",
+      "x": 107,
+      "y": 316,
+      "message": "Herbs and dried flowers in bundles.",
+      "width": 2,
+      "height": 1
+    },
+    {
+      "type": "marketStallRed",
+      "x": 120,
+      "y": 315,
+      "message": "Plump tomatoes and fat onions.",
+      "width": 2,
+      "height": 1
+    },
+    {
+      "type": "cratesAndSacks",
+      "x": 115,
+      "y": 316,
+      "message": "Sacks of grain for market."
+    },
+    {
+      "type": "marketStallBlue",
+      "x": 105,
+      "y": 320,
+      "message": "Cheese, butter and eggs.",
+      "width": 2,
+      "height": 1
+    },
+    {
+      "type": "flowerBox",
+      "x": 120,
+      "y": 320,
+      "message": "A riot of marigolds."
+    },
+    {
+      "type": "barrelStack",
+      "x": 106,
+      "y": 322,
+      "message": "Cider barrels for the fair."
+    },
+    {
+      "type": "cratesAndSacks",
+      "x": 103,
+      "y": 324,
+      "message": "Crates of apples."
+    },
+    {
+      "type": "flowerBox",
+      "x": 111,
+      "y": 314,
+      "message": "Window-box geraniums."
     }
   ],
   "landmarks": [
@@ -33509,6 +35652,48 @@
       "x": 8,
       "y": 294,
       "label": "The Cape Light"
+    },
+    {
+      "id": "hearthwick",
+      "x": 111,
+      "y": 316,
+      "label": "Hearthwick Square"
+    },
+    {
+      "id": "hearthMill",
+      "x": 123,
+      "y": 340,
+      "label": "Hearthwick Mill"
+    },
+    {
+      "id": "hearthTavern",
+      "x": 126,
+      "y": 309,
+      "label": "The Hearth & Hound"
+    },
+    {
+      "id": "hearthFields",
+      "x": 200,
+      "y": 319,
+      "label": "Hearth Fields"
+    },
+    {
+      "id": "hearthWoods",
+      "x": 60,
+      "y": 318,
+      "label": "Hearth Woods"
+    },
+    {
+      "id": "hearthCauseway",
+      "x": 122,
+      "y": 301,
+      "label": "The Causeway"
+    },
+    {
+      "id": "garrisonCamp",
+      "x": 224,
+      "y": 110,
+      "label": "The Garrison Camp"
     }
   ]
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AutopilotStatus } from '~/composables/useAutopilot'
 import { loadJournal } from '~/utils/world-save'
+import type { TouchStick } from '~/composables/usePlayerControls'
 
 /**
  * The game shell: the world, edge to edge.
@@ -109,6 +110,8 @@ type PixelWorldHandle = {
   toggleMinimap?: () => void
   toggleMap?: (open?: boolean) => void
   markStarted?: () => void
+  stick?: TouchStick | null
+  setStickAnchor?: (anchor: { x: number; y: number; r: number } | null) => void
 }
 
 const world = ref<PixelWorldHandle | null>(null)
@@ -263,12 +266,49 @@ function closeTitle (): void {
   focusWorld()
 }
 
+/* ---------- Touch layout ----------
+   Phones get a thumb-sized layout: a drawn joystick where the finger
+   lands (with a resting hint bottom-left), a big action button
+   bottom-right that names what it will do, and the chips folded into a
+   small menu so the world keeps the screen. */
+
+const stick = computed<TouchStick | null>(() => world.value?.stick ?? null)
+const stickKnobStyle = computed(() => {
+  const s = stick.value
+  return s ? { left: `${s.x}px`, top: `${s.y}px` } : undefined
+})
+const stickBaseStyle = computed(() => {
+  const s = stick.value
+  return s ? { left: `${s.originX}px`, top: `${s.originY}px`, width: `${s.radius * 2 + 28}px`, height: `${s.radius * 2 + 28}px` } : undefined
+})
+/** The resting joystick, always on screen; its centre anchors a press on it. */
+const stickRest = ref<HTMLElement | null>(null)
+const stickHintSeen = ref(false)
+watch(stick, (value) => { if (value) stickHintSeen.value = true })
+function syncStickAnchor (): void {
+  const el = stickRest.value
+  if (!el) { world.value?.setStickAnchor?.(null); return }
+  const r = el.getBoundingClientRect()
+  world.value?.setStickAnchor?.({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 })
+}
+watch([stickRest, isTouch], () => nextTick(syncStickAnchor))
+onMounted(() => window.addEventListener('resize', syncStickAnchor))
+onBeforeUnmount(() => window.removeEventListener('resize', syncStickAnchor))
+
+const menuOpen = ref(false)
+function menuAction (fn: () => void): void {
+  fn()
+  menuOpen.value = false
+}
+
 const minimapChipLabel = computed<string>(() => (
   minimapOn.value ? 'Fold the minimap away' : 'Bring the minimap back'
 ))
 
 onMounted(() => {
-  isTouch.value = window.matchMedia?.('(pointer: coarse)').matches === true || navigator.maxTouchPoints > 0
+  isTouch.value = window.matchMedia?.('(pointer: coarse)').matches === true || navigator.maxTouchPoints > 0 ||
+    new URLSearchParams(window.location.search).has('touch')
+  document.documentElement.classList.toggle('pw-touch', isTouch.value)
   // Deep links (?at=x,y) go straight into the world.
   if (!loadJournal()?.started && !new URLSearchParams(window.location.search).has('at')) {
     titleOpen.value = true
@@ -331,7 +371,32 @@ onBeforeUnmount(() => {
       >
         ◆ {{ placesFound }}/{{ placesTotal }}
       </button>
+      <button
+        v-if="isTouch"
+        type="button"
+        class="pw-hud__menu-btn"
+        :aria-expanded="menuOpen"
+        aria-label="Open the menu"
+        @click="menuOpen = !menuOpen"
+      >
+        ☰
+      </button>
     </div>
+
+    <!-- Touch menu: the chips that crowd a phone screen live here. -->
+    <Transition name="pw-banner">
+      <div v-if="isTouch && menuOpen && !mapOpen" class="pw-menu" data-no-stick>
+        <button type="button" class="pw-menu__item" @click="menuAction(() => world?.toggleMap?.(true))">
+          <span aria-hidden="true">🗺</span> World map
+        </button>
+        <button type="button" class="pw-menu__item" :disabled="!autopilotStatus" @click="menuAction(toggleAutopilot)">
+          <span aria-hidden="true">◈</span> {{ autopilotChipText }}
+        </button>
+        <button type="button" class="pw-menu__item" @click="menuAction(toggleMinimapMap)">
+          <span aria-hidden="true">▣</span> corner map: {{ minimapOn ? 'on' : 'off' }}
+        </button>
+      </div>
+    </Transition>
 
     <!-- Where you are, announced as you cross into a new land. -->
     <Transition name="pw-banner">
@@ -389,7 +454,7 @@ onBeforeUnmount(() => {
 
       <!-- What is within reach: press E, or press this. -->
       <button
-        v-if="interactionPrompt"
+        v-if="interactionPrompt && !isTouch"
         type="button"
         class="pw-hud__prompt"
         :aria-label="interactionPrompt.label"
@@ -401,6 +466,7 @@ onBeforeUnmount(() => {
 
       <!-- Fold the world map away, or bring it back. -->
       <button
+        v-if="!isTouch"
         type="button"
         class="pw-hud__map-chip"
         :aria-pressed="minimapOn"
@@ -413,7 +479,7 @@ onBeforeUnmount(() => {
       <!-- Who is driving, and what he is up to. -->
       <p v-if="autopilotSubtitle && !titleOpen" class="pw-hud__subtitle">{{ autopilotSubtitle }}</p>
       <button
-        v-if="autopilotStatus"
+        v-if="autopilotStatus && !isTouch"
         type="button"
         class="pw-hud__autopilot-chip"
         :class="{ 'pw-hud__autopilot-chip--off': !autopilotStatus.enabled }"
@@ -424,5 +490,32 @@ onBeforeUnmount(() => {
         {{ autopilotChipText }}
       </button>
     </div>
+
+    <!-- Touch controls: the stick under the thumb and the action button. -->
+    <template v-if="isTouch && !titleOpen && !mapOpen">
+      <div class="pw-stick pw-stick--rest" :class="{ 'pw-stick--hidden': stick }" aria-hidden="true">
+        <span ref="stickRest" class="pw-stick__base"></span>
+        <span class="pw-stick__knob"></span>
+        <span v-if="!stickHintSeen" class="pw-stick__label">drag to walk</span>
+      </div>
+      <div v-if="stick" class="pw-stick" aria-hidden="true">
+        <span class="pw-stick__base" :style="stickBaseStyle"></span>
+        <span class="pw-stick__knob" :style="stickKnobStyle"></span>
+      </div>
+      <div class="pw-action" data-no-stick>
+        <span v-if="interactionPrompt" class="pw-action__label">{{ interactionPrompt.label }}</span>
+        <button
+          type="button"
+          class="pw-action__btn"
+          :class="{ 'pw-action__btn--live': interactionPrompt }"
+          :disabled="!interactionPrompt"
+          :aria-label="interactionPrompt?.label ?? 'Nothing within reach'"
+          @pointerdown.stop
+          @click="triggerInteract"
+        >
+          {{ interactionPrompt?.verb ?? '·' }}
+        </button>
+      </div>
+    </template>
   </div>
 </template>
