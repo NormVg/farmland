@@ -78,7 +78,9 @@ export interface RenderEnemy {
 export interface RenderPickup { kind: 'coin' | 'heart'; x: number; y: number; bornAt: number }
 export type SwordTier = 'wood' | 'iron' | 'steel' | 'silver'
 export interface RenderSwing { x: number; y: number; direction: PlayerDirection; bornAt: number; durationMs: number; silver: boolean; tier?: SwordTier }
-export interface RenderCrop { x: number; y: number; stage: number }
+export interface RenderCrop { x: number; y: number; stage: number; kind?: 'carrot' | 'pumpkin'; wet?: boolean }
+/** What Willow is saying: a want, a gift, treasure nearby (with its direction), or a hiss. */
+export interface RenderCatBubble { kind: 'heart' | 'fish' | 'gift' | 'sense' | 'hiss' | 'love'; dx?: number; dy?: number; bornAt: number }
 export interface RenderFishing { x: number; y: number; castAt: number; bite: boolean }
 export interface RenderProjectile { x: number; y: number; vx: number; vy: number; bornAt: number; kind?: 'bone' | 'orb' }
 export interface RenderFloater { x: number; y: number; text: string; color: string; bornAt: number }
@@ -201,6 +203,7 @@ export interface RenderState {
   crops?: readonly RenderCrop[] | null
   cooking?: { x: number; y: number; bornAt: number; durationMs: number } | null
   eating?: { bornAt: number } | null
+  catBubble?: RenderCatBubble | null
   fishing?: RenderFishing | null
   /** Quest markers over characters' heads. */
   markers?: readonly { x: number; y: number; kind: '!' | '?' }[] | null
@@ -3299,11 +3302,16 @@ export class WorldRenderer {
     const cy = Math.round(this.projectY(crop.y, camY))
     if (cx < -32 || cx > this.viewWidth + 32 || cy < -32 || cy > this.viewHeight + 48) return
     const s = this.spriteScale
-    // Tilled mound.
-    ctx.fillStyle = '#4a2e1a'
+    // Tilled mound, darker and glinting once watered.
+    ctx.fillStyle = crop.wet ? '#33200f' : '#4a2e1a'
     ctx.fillRect(cx - 6 * s, cy - 3 * s, 12 * s, 3 * s)
-    ctx.fillStyle = '#6a4428'
+    ctx.fillStyle = crop.wet ? '#4a3018' : '#6a4428'
     ctx.fillRect(cx - 5 * s, cy - 4 * s, 10 * s, 1 * s)
+    if (crop.wet) {
+      ctx.fillStyle = '#8ac8f0'
+      ctx.fillRect(cx - 4 * s, cy - 2 * s, s, s)
+      ctx.fillRect(cx + 3 * s, cy - 3 * s, s, s)
+    }
     if (crop.stage === 0) {
       ctx.fillStyle = '#6ac04a'
       ctx.fillRect(cx - 2 * s, cy - 6 * s, s, 2 * s)
@@ -3312,9 +3320,10 @@ export class WorldRenderer {
       ctx.fillRect(cx - s, cy - 5 * s, 2 * s, s)
       return
     }
-    const sprite = this.propSprite('carrotCrop')
+    const spriteKey = crop.kind === 'pumpkin' ? 'pumpkinCrop' : 'carrotCrop'
+    const sprite = this.propSprite(spriteKey)
     const frame = sprite?.frames[0]
-    const canvas = sprite ? this.frameCanvas('prop', 'carrotCrop', sprite, 0) : null
+    const canvas = sprite ? this.frameCanvas('prop', spriteKey, sprite, 0) : null
     if (!canvas || !frame) return
     const pad = frameBottomPad(frame) * s
     const w = canvas.width
@@ -3669,6 +3678,64 @@ export class WorldRenderer {
       ctx.drawImage(canvas, Math.round(-width / 2), Math.round(-height + basePad))
       ctx.restore()
     }
+    if (state.catBubble) this.drawCatBubble(ctx, state.catBubble, feetX, Math.round(feetY - height + basePad), time)
+  }
+
+  /** A little thought bubble over Willow's head, bobbing gently. */
+  private drawCatBubble(ctx: CanvasRenderingContext2D, bubble: RenderCatBubble, x: number, top: number, time: number): void {
+    // Whole pixels, a touch bigger than the sprites so it reads at a glance.
+    const s = Math.max(2, Math.round(this.spriteScale * 1.6))
+    const age = time - bubble.bornAt
+    const pop = Math.min(1, age / 160)
+    const bob = Math.round(Math.sin(time / 320) * s)
+    const w = 11 * s
+    const h = 9 * s
+    const bx = Math.round(x - w / 2)
+    const by = Math.round(top - h - 3 * s + bob - (1 - pop) * 4 * s)
+    const ink = '#2c2416'
+    const paper = bubble.kind === 'hiss' ? '#ffe2d8' : '#fffaf0'
+    ctx.globalAlpha = pop
+    // Bubble with rounded pixel corners and a tail.
+    ctx.fillStyle = ink
+    ctx.fillRect(bx + s, by, w - 2 * s, h)
+    ctx.fillRect(bx, by + s, w, h - 2 * s)
+    ctx.fillRect(Math.round(x - s), by + h, 2 * s, s)
+    ctx.fillRect(Math.round(x - s / 2), by + h + s, s, s)
+    ctx.fillStyle = paper
+    ctx.fillRect(bx + 2 * s, by + s, w - 4 * s, h - 2 * s)
+    ctx.fillRect(bx + s, by + 2 * s, w - 2 * s, h - 4 * s)
+    const ICONS: Record<RenderCatBubble['kind'], { rows: string[]; colours: Record<string, string> }> = {
+      heart: { rows: ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'], colours: { r: '#e8455a' } },
+      love: { rows: ['.p.p.', 'ppppp', 'ppppp', '.ppp.', '..p..'], colours: { p: '#ff8ab0' } },
+      fish: { rows: ['.....', '.bbb.b', 'bwbbbb', '.bbb.b', '.....'], colours: { b: '#4a8ac8', w: '#ffffff' } },
+      gift: { rows: ['.y.y.', 'rryrr', 'rryrr', 'rryrr', '.....'], colours: { r: '#d84a3a', y: '#ffd24a' } },
+      sense: { rows: ['..y..', '..y..', '..y..', '.....', '..y..'], colours: { y: '#e0a020' } },
+      hiss: { rows: ['r...r', '.r.r.', '..r..', '.r.r.', 'r...r'], colours: { r: '#c8302a' } }
+    }
+    const icon = ICONS[bubble.kind]
+    const ix = Math.round(x - 2.5 * s)
+    const iy = by + 2 * s
+    icon.rows.forEach((row, ry) => {
+      for (let rx = 0; rx < row.length; rx++) {
+        const c = icon.colours[row.charAt(rx)]
+        if (!c) continue
+        ctx.fillStyle = c
+        ctx.fillRect(ix + rx * s, iy + ry * s, s, s)
+      }
+    })
+    // Treasure: a small arrow beside the bubble, pointing the way.
+    if (bubble.kind === 'sense' && (bubble.dx || bubble.dy)) {
+      const len = Math.hypot(bubble.dx ?? 0, bubble.dy ?? 0) || 1
+      const ux = (bubble.dx ?? 0) / len
+      const uy = (bubble.dy ?? 0) / len
+      const ax = Math.round(x + ux * (w * 0.9))
+      const ay = Math.round(by + h / 2 + uy * (h * 0.9))
+      ctx.fillStyle = ink
+      for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(ax - ux * i * s) - s, Math.round(ay - uy * i * s) - s, 2 * s, 2 * s)
+      ctx.fillStyle = '#ffd24a'
+      ctx.fillRect(ax - s / 2, ay - s / 2, s, s)
+    }
+    ctx.globalAlpha = 1
   }
 
   /**

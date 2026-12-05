@@ -476,7 +476,7 @@ body {
 .pw-hud__discovery {
   position: absolute;
   /* Below the adventure vitals card. */
-  top: calc(var(--pw-hud-inset, 1.2rem) * 0.8 + 9.4rem);
+  top: calc(var(--pw-hud-inset, 1.2rem) * 0.8 + 15rem);
   left: clamp(0.85rem, 1rem + 1.5vmin, 1.6rem);
   z-index: 3;
   display: grid;
@@ -1017,4 +1017,16 @@ body {
   .pw-screen__hud {
     padding-bottom: calc(var(--pw-hud-inset) + env(safe-area-inset-bottom, 0px) + 8.7rem);
   }
+}
+
+/* H hides the HUD: every chip and card goes, the eye button and open panels stay. */
+html.pw-hud-hidden .gh > :not(.gh-hudtoggle):not(.gh-book):not(.gh-panel):not(.gh-dialog),
+html.pw-hud-hidden .pw-hud__status,
+html.pw-hud-hidden .pw-hud__autopilot-chip,
+html.pw-hud-hidden .pw-hud__map-chip,
+html.pw-hud-hidden .pw-hud__subtitle,
+html.pw-hud-hidden .pw-hud__discovery,
+html.pw-hud-hidden .pw-audio,
+html.pw-hud-hidden .pixel-world__map:not(.pixel-world__map--open) {
+  display: none !important;
 }

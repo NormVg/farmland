@@ -321,7 +321,8 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
       const catTileX = Math.floor(catX / tileSize)
       const catTileY = Math.floor(catY / tileSize)
       const distance = Math.max(Math.abs(catTileX - tileX), Math.abs(catTileY - tileY))
-      if (distance <= INTERACTION_RANGE_TILES) {
+      // Willow only takes E when nothing else is in reach (C always reaches her).
+      if (distance <= INTERACTION_RANGE_TILES && !best) {
         best = betterCandidate(best, {
           rank: targetRank('cat'),
           target: {

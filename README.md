@@ -52,11 +52,17 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 
 ### 🌾 Life in the world
 - **Fishing**: face any water, press `E` to cast, and strike when the float dips. Catch fish, big pike, and the rare golden fish.
-- **Cooking**: open the cooking menu at any campfire and pick from five recipes (grilled fish, carrot soup, hearty stew, fish feast, golden sushi). Watch it sizzle in the pan.
+- **Cooking**: open the cookbook at any campfire, a little leather book with your dishes on one page and the chosen recipe on the other. Six recipes (grilled fish, carrot soup, hearty stew, fish feast, golden sushi, pumpkin pie). Pick with `1`–`6` or the arrows, and walk away to close it.
 - **Your home**: your farmhouse is marked with a little house on the minimap and a **Home** pin on the world map. Beside it is your own outdoor kitchen, a stew pot over a fire pit, where every dish cooks **two servings**.
 - **Eating**: `Q` eats the right-sized meal (or tap *Eat* in your bag). Soups and stews **mend** you over time; golden sushi makes you **lucky** (double coins).
 - **Hunger and energy**: gentle bars that drain while you play. Stay well fed to heal slowly; when energy runs low you get sleepy and slow.
-- **Farming**: buy seeds at the market, plant them on your homestead's soil, and harvest carrots a few minutes later.
+- **Farming**: grow carrots and pumpkins on your homestead's soil. Seeds come from the blue and green market stalls; `Tab` picks which to sow. **Water** each growth stage with `E` to speed it up.
+- **Willow, your cat**: she follows you everywhere and has a bond and a mood. A bubble shows what she wants (a pet or a fish); press `C` near her to give it. As your bond grows (Stranger → Curious → Friendly → Trusting → Devoted → Soulmate) she learns new tricks:
+  - **secret paths**: tap a place you've found on the world map and she leads you there
+  - a **healing purr**
+  - **gifts** she brings you
+  - a **treasure nose** that points to hidden chests
+  - a night-time **hiss** that scares monsters away
 - **Riding**: win over a horse with a carrot, then press `R` anywhere to whistle and ride at double speed.
 - **Homes with owners**: every village house, cottage, hut and tent belongs to someone. Each has its own roof colour, facing and yard (mailboxes, woodpiles, flower boxes, lanterns). Knock and the owner answers in their own words; quest givers live near their posts.
 - **Sleeping**: sleep in any cottage or tent at night. The moon rises into the sun and you wake on a new day, rested and healed, with a new respawn point. Nap in the day to top up.
@@ -105,8 +111,11 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 | `Shift` | Dash (once you've earned the Winged Boots) |
 | `Q` | Eat food, or drink a potion |
 | `R` | Ride your horse (once you've befriended one) |
+| `C` | Pet Willow, or feed her when she wants a fish |
+| `Tab` | Switch seeds (carrot / pumpkin) while facing soil |
+| `H` | Hide or show the HUD |
 | `I` / `J` | Open your bag / quest journal (trophies are a tab) |
-| `M` | World map |
+| `M` | World map (tap a found place to fast-travel with Willow) |
 | Do nothing | The autopilot plays for you |
 
 On phones and tablets, on-screen buttons appear for attack, interact, dash and potion.

@@ -11,8 +11,10 @@ import {
   START_HEARTS,
   type AbilityId,
   type ItemId,
-  type QuestDef
+  type QuestDef,
+  type QuestStat
 } from '~/utils/game-data'
+import { bondLevel } from '~/utils/game-willow'
 import { BOUNTIES, FOOD, RECIPES, SELL_PRICES, TROPHIES, type BuffId, type FoodDef, type Recipe, type TrophyStats } from '~/utils/game-life'
 
 export interface QuestProgress {
@@ -53,7 +55,15 @@ export interface GameState {
   plots: Record<string, number>
   /** The bounty taken from a board, and its counter baseline. */
   bounty: { index: number; start: number } | null
-  life: { fishCaught: number; harvested: number; cooked: number; bounties: number; nightKills: number; rides: number }
+  life: { fishCaught: number; harvested: number; cooked: number; bounties: number; nightKills: number; rides: number; homeCooked: number; travels: number; watered: number; catFed: number; gifts: number; pumpkins: number }
+  /** Willow: bond points, mood out of 100, and what she is asking for. */
+  willow: { bond: number; mood: number; want: 'pet' | 'food' | null; lastBondPetAt: number; lastPurrAt: number }
+  /** Plots planted with something other than carrots. */
+  plotKind: Record<string, 'pumpkin'>
+  /** The growth stage each plot was last watered at. */
+  watered: Record<string, number>
+  /** Which seed E sows on bare soil. */
+  seedChoice: 'carrot' | 'pumpkin'
   trophies: string[]
   /** Out of 100: drains as you play; eat to refill. */
   hunger: number
@@ -94,7 +104,11 @@ function fresh(): GameState {
     armorLevel: 0,
     plots: {},
     bounty: null,
-    life: { fishCaught: 0, harvested: 0, cooked: 0, bounties: 0, nightKills: 0, rides: 0 },
+    life: { fishCaught: 0, harvested: 0, cooked: 0, bounties: 0, nightKills: 0, rides: 0, homeCooked: 0, travels: 0, watered: 0, catFed: 0, gifts: 0, pumpkins: 0 },
+    willow: { bond: 0, mood: 70, want: null, lastBondPetAt: 0, lastPurrAt: 0 },
+    plotKind: {},
+    watered: {},
+    seedChoice: 'carrot',
     trophies: [],
     hunger: 80,
     energy: 100,
@@ -108,7 +122,7 @@ function load(): GameState {
     const raw = window.localStorage.getItem(SAVE_KEY)
     if (!raw) return fresh()
     const saved = JSON.parse(raw) as Partial<GameState>
-    return { ...fresh(), ...saved, life: { ...fresh().life, ...(saved.life ?? {}) } }
+    return { ...fresh(), ...saved, life: { ...fresh().life, ...(saved.life ?? {}) }, willow: { ...fresh().willow, ...(saved.willow ?? {}) } }
   } catch {
     return fresh()
   }
@@ -117,7 +131,7 @@ function load(): GameState {
 const state = reactive<GameState>(load())
 const ui = reactive({
   dialog: null as GameDialog | null,
-  panel: null as 'bag' | 'journal' | 'trophies' | 'cook' | null,
+  panel: null as 'bag' | 'journal' | 'trophies' | 'cook' | 'willow' | null,
   /** A big banner for moments: quest done, ability learned, you fell. */
   banner: null as { title: string; sub: string; at: number } | null,
   /** Bumped on every hit so the HUD hearts can shake. */
@@ -127,7 +141,11 @@ const ui = reactive({
   /** The recipe sizzling over the fire right now. */
   cooking: null as string | null,
   /** Where the cooking menu was opened: a campfire, or your home kitchen. */
-  cookAt: 'camp' as 'camp' | 'home'
+  cookAt: 'camp' as 'camp' | 'home',
+  /** A place picked on the world map for Willow's secret path. */
+  travel: null as { id: string; name: string; x: number; y: number; home?: boolean } | null,
+  /** H hides every HUD piece for a clean view. */
+  hudHidden: false
 })
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -175,6 +193,7 @@ function questProgress(quest: QuestDef): [number, number] {
   else if (goal.kind === 'chests') have = state.chestsOpened - p.start
   else if (goal.kind === 'interact') have = actionCount(goal.types) - p.start
   else if (goal.kind === 'discover') have = state.discovered
+  else if (goal.kind === 'stat') have = statValue(goal.stat) - (goal.absolute ? 0 : p.start)
   else have = state.gatesUsed.length - p.start
   return [Math.max(0, Math.min(need, have)), need]
 }
@@ -185,7 +204,14 @@ function baseline(quest: QuestDef): number {
   if (goal.kind === 'chests') return state.chestsOpened
   if (goal.kind === 'gates') return state.gatesUsed.length
   if (goal.kind === 'interact') return actionCount(goal.types)
+  if (goal.kind === 'stat' && !goal.absolute) return statValue(goal.stat)
   return 0
+}
+
+/** A life stat for quests: farm, kitchen, travel and Willow counters, or her bond level. */
+function statValue(stat: QuestStat): number {
+  if (stat === 'bondLevel') return bondLevel(state.willow.bond)
+  return state.life[stat] ?? 0
 }
 
 function actionCount(types: readonly string[]): number {
