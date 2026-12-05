@@ -9,7 +9,7 @@ import { propSprites } from '~/utils/pixel-sprite-bank'
 import { useGameState } from '~/composables/useGameState'
 import { createCombat } from '~/utils/game-combat'
 import { ENEMIES } from '~/utils/game-data'
-import { ARMOR_TIERS, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, CROPS, ENERGY_PER_S, FOOD, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollCatch, type CropKind } from '~/utils/game-life'
+import { ARMOR_TIERS, AUTOPLAY_REWARD, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, CROPS, ENERGY_PER_S, FOOD, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollCatch, type CropKind } from '~/utils/game-life'
 import { BOND_LEVELS, FISH_TREATS, GIFT_EVERY_MS, GRUMPY_BELOW, HISS_EVERY_MS, HISS_RANGE_TILES, MOOD_PER_S, PET_BOND, PET_BOND_COOLDOWN_MS, PET_MOOD, PURR_COOLDOWN_MS, SNIFF_EVERY_MS, SNIFF_RANGE_TILES, TRAVEL_ENERGY_COST, TRAVEL_MOOD_COST, TRAVEL_MOOD_NEEDED, WANT_BELOW, bondLevel, rollGift } from '~/utils/game-willow'
 import type { RenderCatBubble } from '~/utils/world-renderer'
 import GameHud from '~/components/pixel/GameHud.vue'
@@ -848,12 +848,25 @@ watch(interactions.toast, (toast) => {
 /* Autopilot                                                           */
 /* ------------------------------------------------------------------ */
 
+/** How far from a place you found yourself the autopilot may wander. */
+const AUTOPILOT_REACH_TILES = 22
+
+/** The autopilot only goes near places you discovered on foot, so exploring stays yours. */
+function autopilotMayGo(tileX: number, tileY: number): boolean {
+  for (const landmark of worldMap.landmarks) {
+    if (!discovered.has(landmark.id)) continue
+    if (Math.max(Math.abs(landmark.x - tileX), Math.abs(landmark.y - tileY)) <= AUTOPILOT_REACH_TILES) return true
+  }
+  return false
+}
+
 const autopilot = useAutopilot({
   tileSize,
   blocked: () => collisionGrid,
   objects: worldMap.objects,
   landmarks: worldMap.landmarks,
-  onInteract: () => interactions.interact(performance.now())
+  onInteract: () => interactions.interact(performance.now()),
+  allowed: autopilotMayGo
 })
 
 watch(
@@ -992,6 +1005,8 @@ function footprintDistance(object: WorldObject, tileX: number, tileY: number): n
 
 /** Mark every landmark within reach as found, announcing each new one. */
 function discoverNear(tileX: number, tileY: number): void {
+  // Discoveries are yours: nothing counts as found while the autopilot drives.
+  if (autopilot.status.value.active) return
   for (const landmark of worldMap.landmarks) {
     if (discovered.has(landmark.id)) continue
     if (Math.abs(landmark.x - tileX) > DISCOVER_RANGE || Math.abs(landmark.y - tileY) > DISCOVER_RANGE) continue
@@ -1503,6 +1518,83 @@ function sleep(now: number, target: AdvTarget): void {
   }, night ? 3400 : 2200)
 }
 
+/* ---------------- What the autopilot does for you ---------------- */
+
+/*
+ * While idle, the hero keeps living: swings at monsters that come close,
+ * eats when hungry, grills a fish at a fire it passes and looks after
+ * Willow. Rewards from all of it come in at AUTOPLAY_REWARD.
+ */
+const CHORE_SWING_MS = 420
+const CHORE_EAT_MS = 6000
+const CHORE_CAT_MS = 2500
+/** A pet now and then even when she asks for nothing, so her bond grows slowly while you're away. */
+const CHORE_PET_MS = 45000
+const CHORE_COOK_MS = 12000
+let choreSwingAt = 0
+let choreEatAt = 0
+let choreCatAt = 0
+let chorePetAt = 0
+let choreCookAt = 0
+
+function autoplayChores(now: number): void {
+  if (!autopilot.status.value.active || fallen || sleepScene.value || game.ui.dialog || game.ui.panel) return
+  if (now >= choreSwingAt && autoplayFight(now)) { choreSwingAt = now + CHORE_SWING_MS; return }
+  if (now >= choreEatAt) {
+    choreEatAt = now + CHORE_EAT_MS
+    const hurt = game.state.health <= game.state.maxHearts
+    if (game.state.hunger < 35 || hurt) {
+      const used = game.eatOrDrink()
+      if (used) afterEat(now, used, FOOD.find((f) => f.item === used)?.buff?.id)
+    }
+  }
+  if (now >= choreCatAt && catDistanceTiles() <= 2.6 && (game.state.willow.want || now >= chorePetAt)) {
+    choreCatAt = now + CHORE_CAT_MS
+    chorePetAt = now + CHORE_PET_MS
+    careForWillow(now)
+  }
+  if (now >= choreCookAt && !cooking && game.count('fish') > 0 && game.count('cookedFish') < 2) {
+    const fireSpot = (o: WorldObject) => ({ x: (o.x + (o.width ?? 1) / 2) * tileSize, y: (o.y + (o.height ?? 1)) * tileSize - tileSize * 0.5 })
+    const fire = worldMap.objects.find((o) => o.type === 'campfire' && Math.hypot(fireSpot(o).x - player.x, fireSpot(o).y - player.y) < tileSize * 2)
+    if (fire) {
+      choreCookAt = now + CHORE_COOK_MS
+      cookFire = fireSpot(fire)
+      game.ui.cookAt = 'camp'
+      startCooking('grill')
+      autopilot.holdFor(now, COOK_MS + 400)
+    }
+  }
+}
+
+/** Face the nearest monster within a sword's reach and swing. Monsters don't attack during autoplay, so this is the hero tidying up, never a risk. */
+const SWORD_REACH = 1.5
+const CHASE_REACH = 3.5
+/** Where the hero steps to close in on a monster just out of reach, or null. */
+let choreChase: { x: number; y: number } | null = null
+
+function autoplayFight(now: number): boolean {
+  choreChase = null
+  let best: (typeof combat.enemies)[number] | null = null
+  let bestD = tileSize * CHASE_REACH
+  for (const e of combat.enemies) {
+    if (!e.alive) continue
+    const d = Math.hypot(e.x - player.x, e.y - player.y)
+    if (d < bestD) { best = e; bestD = d }
+  }
+  if (!best) return false
+  const dx = best.x - player.x
+  const dy = best.y - player.y
+  if (bestD > tileSize * SWORD_REACH) {
+    choreChase = { x: (dx / bestD) * 0.55, y: (dy / bestD) * 0.55 }
+    return false
+  }
+  player.direction = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down')
+  attack(now, true)
+  // Stand and finish the fight rather than strolling off mid-swing.
+  autopilot.holdFor(now, CHORE_SWING_MS + 80)
+  return true
+}
+
 /* Cooking, eating and needs. */
 let cookFire: { x: number; y: number } | null = null
 let cooking: { recipe: string; x: number; y: number; bornAt: number; durationMs: number } | null = null
@@ -1660,6 +1752,7 @@ function feedWillow(now: number, treat: (typeof FISH_TREATS)[number]): void {
 
 function bondUp(now: number, points: number): void {
   if (points <= 0) return
+  if (game.ui.autoplay) points = Math.max(1, Math.floor(points * AUTOPLAY_REWARD))
   const w = game.state.willow
   const before = bondLevel(w.bond)
   w.bond += points
@@ -1995,14 +2088,14 @@ function onTouchAct(event: Event): void {
   }
 }
 
-function attack(now: number): void {
+function attack(now: number, byAutopilot = false): void {
   if (fallen || now < warpUntil || interactions.sitting.value) return
   if (fishing) stopFishing('You drop the rod and draw your sword!')
   const silver = game.count('silverSword') > 0
   const level = game.state.swordLevel
   const tier: SwordTier = silver ? 'silver' : level >= 2 ? 'steel' : level === 1 ? 'iron' : 'wood'
   const events = combat.attack(now, player.x, player.y, player.direction, 1 + level + (silver ? 1 : 0), silver, tier)
-  autopilot.noteUserInput(now)
+  if (!byAutopilot) autopilot.noteUserInput(now)
   onKills(now, events.killed)
   if (events.killed.length) jolt(now, 5, 180, 90)
   else if (events.hits) jolt(now, 3, 110, 55)
@@ -2201,10 +2294,14 @@ function tick(now: number): void {
     moveY = input.y
   } else {
     autopilot.update(now, player.x, player.y)
-    const autoAxis = autopilot.axis(now, player.x, player.y)
+    autoplayChores(now)
+    const autoAxis = (autopilot.status.value.active ? choreChase : null) ?? autopilot.axis(now, player.x, player.y)
     moveX = autoAxis.x
     moveY = autoAxis.y
   }
+
+  const autoplay = autopilot.status.value.active
+  if (game.ui.autoplay !== autoplay) game.ui.autoplay = autoplay
 
   if (now < warpUntil) {
     player.moving = false
