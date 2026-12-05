@@ -70,6 +70,13 @@ const viewSize = ref({ w: VIEW_W, h: VIEW_H })
 /** Portal travel: the screen flash, and input frozen until the jump lands. */
 const warpFlash = ref(false)
 let warpUntil = 0
+/** Every portal gate's centre in tiles, for the map layers. */
+const portalPoints = worldMap.objects
+  .filter((object) => object.type === 'portalGate')
+  .map((object) => ({ x: object.x + (object.width ?? 1) / 2, y: object.y + (object.height ?? 1) / 2 }))
+/** The streak of light across the maps for the latest jump. */
+const warpTrail = { active: false, fromX: 0, fromY: 0, toX: 0, toY: 0, bornAt: 0 }
+const WARP_TRAIL_MS = 2600
 const MOVE_SPEED = MOVE_TILES_PER_SEC * tileSize
 /** Feet box: a quarter tile wide and three-sixteenths of a tile tall. */
 const PLAYER_HALF_W = Math.round(tileSize / 4)
@@ -716,6 +723,15 @@ const interactions = useWorldInteractions({
     if (others.length === 0) return
     const dest = others[Math.floor(Math.random() * others.length)]!
     const name = (dest.message ?? 'a far gate').split('.')[0]!
+    const from = gates.find((gate) => objectKey(gate) === fromKey)
+    if (from) {
+      warpTrail.fromX = from.x + (from.width ?? 1) / 2
+      warpTrail.fromY = from.y + (from.height ?? 1) / 2
+      warpTrail.toX = dest.x + (dest.width ?? 1) / 2
+      warpTrail.toY = dest.y + (dest.height ?? 1) / 2
+      warpTrail.bornAt = performance.now()
+      warpTrail.active = true
+    }
     warpUntil = performance.now() + 900
     warpFlash.value = false
     requestAnimationFrame(() => { warpFlash.value = true })
@@ -1320,6 +1336,7 @@ function drawBigMap(now: number): void {
       ctx.fillRect(x - 1, y - 1, 3, 3)
     }
   }
+  drawPortalLayer(ctx, S, now)
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
   ctx.lineWidth = 2
   ctx.strokeRect(camera.x / tileSize * S, camera.y / tileSize * S, VIEW_W / tileSize * S, VIEW_H / tileSize * S)
@@ -1483,11 +1500,96 @@ function onMapClick(): void {
   if (!mapOpen.value) toggleMap(true)
 }
 
+/**
+ * Portal gates on a map drawn at S px per tile: pulsing teal diamonds, and
+ * after a jump a comet of light arcing from the gate you left to the one
+ * you came out of, with a ripple where it lands.
+ */
+function drawPortalLayer(ctx: CanvasRenderingContext2D, S: number, now: number): void {
+  const pulse = 0.5 + 0.5 * Math.sin(now / 260)
+  const r = Math.max(2, Math.round(S * 0.9))
+  for (const point of portalPoints) {
+    const x = Math.round(point.x * S)
+    const y = Math.round(point.y * S)
+    ctx.fillStyle = '#05303a'
+    ctx.beginPath()
+    ctx.moveTo(x, y - r - 1); ctx.lineTo(x + r + 1, y); ctx.lineTo(x, y + r + 1); ctx.lineTo(x - r - 1, y)
+    ctx.fill()
+    ctx.fillStyle = pulse > 0.5 ? '#7ff0f4' : '#2fc4d4'
+    ctx.beginPath()
+    ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y)
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(x, y, 1, 1)
+  }
+  if (!warpTrail.active) return
+  const age = now - warpTrail.bornAt
+  if (age > WARP_TRAIL_MS) {
+    warpTrail.active = false
+    return
+  }
+  const fx = warpTrail.fromX * S
+  const fy = warpTrail.fromY * S
+  const tx = warpTrail.toX * S
+  const ty = warpTrail.toY * S
+  // A gentle arc, lifted toward the top of the map like a thrown spark.
+  const mx = (fx + tx) / 2
+  const my = (fy + ty) / 2 - Math.hypot(tx - fx, ty - fy) * 0.3
+  const at = (k: number): [number, number] => [
+    (1 - k) * (1 - k) * fx + 2 * (1 - k) * k * mx + k * k * tx,
+    (1 - k) * (1 - k) * fy + 2 * (1 - k) * k * my + k * k * ty
+  ]
+  const travel = Math.min(1, age / 900)
+  const head = 1 - (1 - travel) ** 3
+  const fade = age < 900 ? 1 : Math.max(0, 1 - (age - 900) / (WARP_TRAIL_MS - 900))
+  // The trail: a widening, fading ribbon behind the head.
+  ctx.save()
+  ctx.lineCap = 'round'
+  for (const [width, color] of [[Math.max(3, S * 1.6), `rgba(47, 196, 212, ${0.35 * fade})`], [Math.max(1, S * 0.6), `rgba(220, 255, 255, ${0.9 * fade})`]] as const) {
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.beginPath()
+    const [sx, sy] = at(0)
+    ctx.moveTo(sx, sy)
+    for (let i = 1; i <= 32; i++) {
+      const [x, y] = at((i / 32) * head)
+      ctx.lineTo(x, y)
+    }
+    ctx.stroke()
+  }
+  // The comet head while it flies.
+  if (travel < 1) {
+    const [hx, hy] = at(head)
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.arc(hx, hy, Math.max(2, S * 1.2), 0, Math.PI * 2)
+    ctx.fill()
+    for (let i = 0; i < 5; i++) {
+      const [sx, sy] = at(Math.max(0, head - i * 0.03))
+      ctx.fillStyle = `rgba(127, 240, 244, ${0.7 - i * 0.12})`
+      ctx.fillRect(Math.round(sx + Math.sin(now / 40 + i) * S), Math.round(sy + Math.cos(now / 50 + i) * S), Math.max(1, Math.round(S / 2)), Math.max(1, Math.round(S / 2)))
+    }
+  }
+  // Ripples at the departure gate, then the arrival gate.
+  const ring = (x: number, y: number, k: number): void => {
+    if (k <= 0 || k >= 1) return
+    ctx.strokeStyle = `rgba(127, 240, 244, ${1 - k})`
+    ctx.lineWidth = Math.max(1, S * 0.4)
+    ctx.beginPath()
+    ctx.arc(x, y, (2 + k * 10) * Math.max(1, S * 0.8), 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  ring(fx, fy, age / 700)
+  ring(tx, ty, (age - 800) / 1200)
+  ring(tx, ty, (age - 1100) / 1200)
+  ctx.restore()
+}
+
 function drawMinimap(now: number, force = false): void {
   if (!minimapCtx || !minimapBase) return
   if (!minimapVisible.value && !mapOpen.value) return
   if (!force && now < minimapNextAt) return
-  minimapNextAt = now + 90
+  minimapNextAt = now + (warpTrail.active ? 33 : 90)
   if (mapOpen.value) {
     drawBigMap(now)
     return
@@ -1508,6 +1610,7 @@ function drawMinimap(now: number, force = false): void {
       ctx.fillRect(landmark.x, landmark.y, 1, 1)
     }
   }
+  drawPortalLayer(ctx, 1, now)
   // The camera frame: what the main canvas is showing right now.
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
   ctx.lineWidth = 1
