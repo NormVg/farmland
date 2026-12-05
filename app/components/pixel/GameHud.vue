@@ -911,7 +911,8 @@ function track (id: string): void { state.tracked = id }
   .gh-slot--menu { width: auto; min-width: 0; padding: 0 0.3rem; }
   .gh-slot--menu .gh-slot__label { font-size: 0.56rem; }
   .gh-dialog { bottom: calc(var(--inset) + 11rem); }
-  .gh-starchip { right: auto; left: var(--inset); bottom: calc(var(--inset) + 2.5rem + env(safe-area-inset-bottom, 0px)); font-size: 0.56rem; }
+  /* Above the joystick's resting spot, so a thumb never lands on it. */
+  .gh-starchip { right: auto; left: var(--inset); bottom: calc(var(--inset) + 10.4rem + env(safe-area-inset-bottom, 0px)); font-size: 0.56rem; }
   .gh-hudtoggle { left: auto; right: var(--inset); bottom: auto; top: calc(var(--inset) * 0.8 + 0.1rem); }
   .gh-hudtoggle span { display: none; }
   .gh-willow { min-width: 0; top: calc(var(--inset) * 0.8 + 9.6rem); }

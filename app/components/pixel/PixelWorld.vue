@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useAutopilot, type AutopilotStatus } from '~/composables/useAutopilot'
 import { usePlayerControls } from '~/composables/usePlayerControls'
 import { useWorldInteractions } from '~/composables/useWorldInteractions'
@@ -13,6 +13,10 @@ import { ARMOR_TIERS, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, CROPS, ENERGY_PER_S, FO
 import { BOND_LEVELS, FISH_TREATS, GIFT_EVERY_MS, GRUMPY_BELOW, HISS_EVERY_MS, HISS_RANGE_TILES, MOOD_PER_S, PET_BOND, PET_BOND_COOLDOWN_MS, PET_MOOD, PURR_COOLDOWN_MS, SNIFF_EVERY_MS, SNIFF_RANGE_TILES, TRAVEL_ENERGY_COST, TRAVEL_MOOD_COST, TRAVEL_MOOD_NEEDED, WANT_BELOW, bondLevel, rollGift } from '~/utils/game-willow'
 import type { RenderCatBubble } from '~/utils/world-renderer'
 import GameHud from '~/components/pixel/GameHud.vue'
+import TravelTag from '~/components/pixel/TravelTag.vue'
+import WillowNote from '~/components/pixel/WillowNote.vue'
+import { isTouchDevice } from '~/utils/touch-device'
+import { LEVEL_NOTES, readSeenNotes, saveSeenNotes, willowNote, type WillowNoteId } from '~/utils/willow-notes'
 import { useWorldRoamers } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
 import { createCollisionGrid, getLandmarkAt, getObjectFootprint, solidObjectTypes, worldMap, type WorldObject } from '~/utils/world-map'
@@ -1553,13 +1557,62 @@ function showCatBubble(kind: RenderCatBubble['kind'], now: number, ms: number, d
   catBubbleUntil = now + ms
 }
 
+/* ----------------------- Willow's notes ----------------------- */
+
+/** Touch players can't press C: they tap Willow herself, and her notes say so. */
+const coarsePointer = ref(false)
+const noteSeen = new Set<WillowNoteId>()
+const noteQueue: WillowNoteId[] = []
+const willowNoteId = shallowRef<WillowNoteId | null>(null)
+const willowNoteSegments = computed(() => (willowNoteId.value ? willowNote(willowNoteId.value, coarsePointer.value) : []))
+const willowNoteEl = ref<{ $el: HTMLElement } | null>(null)
+const catTapEl = ref<HTMLElement | null>(null)
+const NOTE_MS = 9000
+let noteUntil = 0
+/** Seconds of hands-on play, so the hello note waits until you've looked around. */
+let activePlayS = 0
+
+function queueNote(id: WillowNoteId): void {
+  if (noteSeen.has(id) || noteQueue.includes(id) || willowNoteId.value === id) return
+  noteQueue.push(id)
+}
+
+function dismissNote(): void {
+  willowNoteId.value = null
+}
+
+function updateNotes(now: number): void {
+  if (willowNoteId.value && now > noteUntil) willowNoteId.value = null
+  if (willowNoteId.value || noteQueue.length === 0 || mapOpen.value || travelScene.value || sleepScene.value || game.ui.dialog) return
+  const id = noteQueue.shift()!
+  willowNoteId.value = id
+  noteUntil = now + NOTE_MS
+  noteSeen.add(id)
+  saveSeenNotes(noteSeen)
+}
+
+/** Pins the note above Willow and the touch target over her, straight on the DOM every frame. */
+function placeWillowOverlays(): void {
+  const left = `${((cat.x - camera.x) / VIEW_W) * 100}%`
+  const top = `${((cat.y - camera.y) / VIEW_H) * 100}%`
+  const note = willowNoteEl.value?.$el
+  if (note) { note.style.left = left; note.style.top = top }
+  const tap = catTapEl.value
+  if (tap) { tap.style.left = left; tap.style.top = top }
+}
+
+/** Tapping her on a touch screen: you can see she's yours, so a few tiles off still counts. */
+function petFromTap(): void {
+  careForWillow(performance.now(), 7)
+}
+
 /** C: give Willow what she wants. A fish when she asks for one, else a pet. */
-function careForWillow(now: number): void {
-  if (catDistanceTiles() > 2.6) { say('Willow is too far away. She follows you, so walk a few steps and try again.'); return }
+function careForWillow(now: number, reachTiles = 2.6): void {
+  if (catDistanceTiles() > reachTiles) { say('Willow is too far away. She follows you, so walk a few steps and try again.'); return }
   const w = game.state.willow
   const treat = FISH_TREATS.find((t) => game.count(t.item) > 0)
   if (w.want === 'food' && treat) { feedWillow(now, treat); return }
-  if (w.want === 'food') say('Willow wants a fish. Catch one at any water, or grill one at a fire.')
+  if (w.want === 'food') { say('Willow wants a fish. Catch one at any water, or grill one at a fire.'); queueNote('noFish') }
   cat.mode = 'sit'
   cat.modeUntil = now + 1400
   cat.sitting = true
@@ -1616,6 +1669,8 @@ function bondUp(now: number, points: number): void {
     const level = BOND_LEVELS[after]!
     game.banner(`Willow is ${level.name}!`, level.perk)
     sfx('ability')
+    const note = LEVEL_NOTES[after]
+    if (note) queueNote(note)
   }
 }
 
@@ -1626,7 +1681,12 @@ function updateWillow(now: number, dt: number, active: boolean): void {
     w.mood = Math.max(0, w.mood - MOOD_PER_S * dt)
     if (w.want === null && w.mood < WANT_BELOW) w.want = Math.random() < 0.55 ? 'pet' : 'food'
     if (w.mood >= 85) w.want = null
+    if (w.want === 'pet') queueNote('wantPet')
+    if (w.want === 'food') queueNote('wantFish')
+    activePlayS += dt
+    if (activePlayS > 15 && level === 0) queueNote('hello')
   }
+  updateNotes(now)
   const happy = w.mood >= GRUMPY_BELOW
   // Trusting: a present every so often while she is content.
   if (active && level >= 3 && w.mood >= 50) {
@@ -2225,6 +2285,7 @@ function tick(now: number): void {
     companionState.frame = cat.frame
     companionState.direction = cat.direction
     renderer.render(ctx2d, renderState, now)
+    placeWillowOverlays()
   }
   drawMinimap(now)
 }
@@ -2422,6 +2483,11 @@ function buildBigMapBase(): void {
 /** Willow's face, for the travel card and the journey scene. */
 const willowIcon = ref('')
 onMounted(() => {
+  coarsePointer.value = isTouchDevice()
+  for (const id of readSeenNotes()) noteSeen.add(id)
+})
+
+onMounted(() => {
   const sprite = (propSprites as unknown as Record<string, { palette: Record<string, string>; frames: string[][] }>).iconWillow
   const rows = sprite?.frames[0]
   if (!sprite || !rows) return
@@ -2617,7 +2683,7 @@ let mapTapStart: { x: number; y: number; id: number } | null = null
 
 function onMapPointerDown(event: PointerEvent): void {
   if (!mapOpen.value) return
-  if (event.target instanceof Element && event.target.closest('button, .pw-travel')) return
+  if (event.target instanceof Element && event.target.closest('button, .travel-tag')) return
   mapTapStart = mapPointers.size === 0 ? { x: event.clientX, y: event.clientY, id: event.pointerId } : null
   mapPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
   ;(event.currentTarget as Element).setPointerCapture?.(event.pointerId)
@@ -3100,6 +3166,17 @@ defineExpose({
       role="img"
       :aria-label="ariaLabel"
     />
+    <WillowNote v-if="willowNoteId && !mapOpen" ref="willowNoteEl" :key="willowNoteId" :segments="willowNoteSegments" @dismiss="dismissNote" />
+    <button
+      v-if="coarsePointer && !mapOpen && !travelScene"
+      ref="catTapEl"
+      type="button"
+      class="pw-cat-tap"
+      data-no-stick
+      aria-label="Pet Willow"
+      @pointerdown.stop
+      @click="petFromTap"
+    ></button>
     <div
       v-show="minimapVisible || mapOpen"
       class="pixel-world__map"
@@ -3119,26 +3196,7 @@ defineExpose({
         <button type="button" aria-label="Fill the screen with the map" @click.stop="fillMapScreen">⤢</button>
         <button type="button" class="pixel-world__map-close" aria-label="Close the map" @click.stop="toggleMap(false)">✕</button>
       </div>
-      <div v-if="mapOpen && !game.ui.travel" class="pw-travel-hint">Tap a <b>gold pin</b> or <b>Home</b> to follow Willow's secret path</div>
-      <Transition name="pw-travel">
-        <div v-if="mapOpen && game.ui.travel" class="pw-travel" role="dialog" aria-label="Travel with Willow">
-          <img v-if="willowIcon" :src="willowIcon" alt="" class="pw-travel__cat" />
-          <div class="pw-travel__body">
-            <div class="pw-travel__kicker">Willow's secret path</div>
-            <strong class="pw-travel__to">{{ game.ui.travel.name }}</strong>
-            <p v-if="travelBlock" class="pw-travel__block">{{ travelBlock }}</p>
-            <p v-else class="pw-travel__cost">
-              <span>⚡ −{{ TRAVEL_ENERGY_COST }} energy</span>
-              <span>♥ Willow −{{ TRAVEL_MOOD_COST }} mood</span>
-              <span>☾ 1 hour passes</span>
-            </p>
-            <div class="pw-travel__actions">
-              <button type="button" class="pw-travel__go" :disabled="!!travelBlock" @click.stop="startTravel">Follow Willow</button>
-              <button type="button" class="pw-travel__no" @click.stop="game.ui.travel = null">Not now</button>
-            </div>
-          </div>
-        </div>
-      </Transition>
+      
       <div class="pixel-world__map-stage">
       <div ref="mapBoxEl" class="pixel-world__map-box" :style="[mapAspect, mapBoxStyle]">
         <canvas
@@ -3157,6 +3215,20 @@ defineExpose({
           :height="worldMap.height * MAP_SCALE"
           aria-hidden="true"
         />
+        <TravelTag
+          v-if="mapOpen && game.ui.travel"
+          :key="game.ui.travel.id"
+          :name="game.ui.travel.name"
+          :block="travelBlock"
+          :energy-cost="TRAVEL_ENERGY_COST"
+          :mood-cost="TRAVEL_MOOD_COST"
+          :icon="willowIcon || undefined"
+          :u="(game.ui.travel.x + 0.5) / worldMap.width"
+          :v="(game.ui.travel.y + 0.5) / worldMap.height"
+          :scale="1 / mapZoom"
+          @go="startTravel"
+          @cancel="game.ui.travel = null"
+        />
         <template v-if="mapOpen">
           <span
             v-for="label in mapLabels"
@@ -3168,7 +3240,9 @@ defineExpose({
       </div>
       </div>
       <p v-if="mapOpen" class="pixel-world__map-caption">
-        {{ discoveredCount }} / {{ worldMap.landmarks.length }} places found · drag to look around · pinch or scroll to zoom
+        <span>{{ discoveredCount }} / {{ worldMap.landmarks.length }} places found</span>
+        <span v-if="!game.ui.travel">tap a <b>gold pin</b> or <b>Home</b> to follow Willow</span>
+        <span class="pixel-world__map-caption-help">drag to look · pinch or scroll to zoom</span>
       </p>
     </div>
   </div>
@@ -3328,20 +3402,30 @@ defineExpose({
 
 .pixel-world__map-caption {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 50%;
   bottom: 0;
   z-index: 2;
-  pointer-events: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem 0.9rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
   margin: 0 0 max(0.8rem, env(safe-area-inset-bottom, 0px));
-  padding: 0 1rem;
-  text-align: center;
+  padding: 0.35rem 0.9rem;
+  transform: translateX(-50%);
+  pointer-events: none;
   font-family: 'Pixelify Sans', var(--pw-font-mono);
-  font-size: clamp(0.7rem, 1.2vmin, 1rem);
-  letter-spacing: 0.06em;
+  font-size: clamp(0.68rem, 1.1vmin, 0.92rem);
+  letter-spacing: 0.05em;
   color: #f1e2c4;
-  text-shadow: 0 1px 0 #101a13;
+  background: rgba(22, 30, 24, 0.82);
+  border: 1px solid rgba(241, 226, 196, 0.25);
+  border-radius: 4px;
 }
+.pixel-world__map-caption b { color: #ffd24a; }
+.pixel-world__map-caption-help { opacity: 0.7; }
+@media (pointer: coarse) { .pixel-world__map-caption-help { display: none; } }
 
 @keyframes pw-map-in {
   from { opacity: 0; }
@@ -3361,69 +3445,19 @@ defineExpose({
     min-width: 0;
   }
 }
-.pw-travel-hint {
+.pw-cat-tap {
   position: absolute;
-  left: 50%;
-  bottom: 3.2rem;
-  transform: translateX(-50%);
-  z-index: 6;
-  padding: 0.35rem 0.8rem;
-  font-family: var(--pw-font-pixel);
-  font-size: 0.72rem;
-  color: #fff4d8;
-  background: rgba(44, 36, 22, 0.78);
-  border-radius: 3px;
-  pointer-events: none;
-  white-space: nowrap;
+  z-index: 3;
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -70%);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.pw-travel-hint b { color: #ffd24a; font-weight: 700; }
-.pw-travel {
-  position: absolute;
-  left: 50%;
-  bottom: 3rem;
-  transform: translateX(-50%);
-  z-index: 7;
-  display: flex;
-  gap: 0.8rem;
-  align-items: flex-start;
-  width: min(25rem, 92vw);
-  padding: 0.8rem 0.9rem 0.75rem;
-  font-family: var(--pw-font-pixel);
-  color: #2c2416;
-  background:
-    radial-gradient(circle at 88% 14%, rgba(201, 144, 94, 0.18), transparent 40%),
-    #f8eed9;
-  border: 2px solid #2c2416;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(255, 252, 240, 0.6), 0 4px 0 0 #2c2416, 0 14px 30px rgba(16, 26, 19, 0.45);
-  pointer-events: auto;
-}
-.pw-travel::before {
-  /* A dotted path doodled along the top edge, like a hand-drawn map route. */
-  content: '';
-  position: absolute;
-  left: 4.4rem;
-  right: 1rem;
-  top: 0.45rem;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, #c9905e 0 4px, transparent 4px 9px);
-  opacity: 0.7;
-}
-.pw-travel__cat { width: 3.2rem; height: 3.2rem; image-rendering: pixelated; flex: none; animation: pw-cat-bob 1.4s ease-in-out infinite; }
-.pw-travel__body { display: grid; gap: 0.25rem; min-width: 0; }
-.pw-travel__kicker { margin-top: 0.3rem; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5a34; }
-.pw-travel__to { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.02em; }
-.pw-travel__cost { display: flex; flex-wrap: wrap; gap: 0.25rem 0.7rem; margin: 0; font-size: 0.64rem; color: #55482e; }
-.pw-travel__block { margin: 0; font-size: 0.68rem; line-height: 1.4; color: #a0402a; }
-.pw-travel__actions { display: flex; gap: 0.45rem; margin-top: 0.3rem; }
-.pw-travel__actions button { padding: 0.3rem 0.75rem; font: inherit; font-size: 0.72rem; font-weight: 700; color: #2c2416; border: 2px solid #2c2416; border-radius: 2px; cursor: pointer; }
-.pw-travel__go { background: #f6e2a4; box-shadow: 0 2px 0 0 #2c2416; }
-.pw-travel__go:hover:not(:disabled) { background: #fbeec0; }
-.pw-travel__go:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
-.pw-travel__go:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
-.pw-travel__no { background: #f1e2c4; }
-.pw-travel-enter-active, .pw-travel-leave-active { transition: opacity 0.18s, transform 0.18s; }
-.pw-travel-enter-from, .pw-travel-leave-to { opacity: 0; transform: translate(-50%, 8px); }
 @keyframes pw-cat-bob { 50% { transform: translateY(-3px) rotate(-3deg); } }
 
 /* The journey: night-blue parchment, paw prints stepping across, Willow trotting ahead. */
@@ -3446,7 +3480,7 @@ defineExpose({
 @keyframes pw-paw { 0% { opacity: 0; transform: scale(0.4); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 0.25; } }
 @keyframes pw-trot { 0% { left: 4%; transform: translateY(0); } 25% { transform: translateY(-6px); } 50% { transform: translateY(0); } 75% { transform: translateY(-6px); } 100% { left: 92%; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
-  .pw-journey__cat, .pw-journey__paw, .pw-travel__cat { animation: none; opacity: 1; }
+  .pw-journey__cat, .pw-journey__paw { animation: none; opacity: 1; }
 }
 
 .pixel-world__sleep {
