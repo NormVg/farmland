@@ -39,7 +39,7 @@ function spriteUrl(sprite: PixelSprite | undefined): string {
   }
   return canvas.toDataURL()
 }
-const ICON_KEYS = ['iconWillow', 'iconHunger', 'iconEnergy', 'iconHeart', 'iconHeartHalf', 'iconHeartEmpty', 'iconCoin', 'iconSword', 'iconSilverSword', 'iconSteelSword', 'iconArmor',
+const ICON_KEYS = ['iconApple', 'iconSeashell', 'moonPetal', 'iconWillow', 'iconHunger', 'iconEnergy', 'iconHeart', 'iconHeartHalf', 'iconHeartEmpty', 'iconCoin', 'iconSword', 'iconSilverSword', 'iconSteelSword', 'iconArmor',
   ...Object.values(ITEMS).map((item) => item.icon)]
 onMounted(() => {
   const bank = propSprites as unknown as Record<string, PixelSprite>
@@ -176,7 +176,7 @@ const heartRows = computed(() => {
   return rows
 })
 
-const HOTBAR: readonly ItemId[] = ['potion', 'goldenSushi', 'pumpkinPie', 'heartyStew', 'feast', 'carrotSoup', 'cookedFish', 'carrot', 'seeds', 'pumpkinSeeds', 'fish', 'horseshoe']
+const HOTBAR: readonly ItemId[] = ['potion', 'goldenSushi', 'pumpkinPie', 'heartyStew', 'feast', 'carrotSoup', 'cookedFish', 'carrot', 'seeds', 'pumpkinSeeds', 'apple', 'fish', 'horseshoe']
 const hotbar = computed(() => HOTBAR.filter((id) => (state.items[id] ?? 0) > 0).slice(0, 6)
   .map((id) => ({ id, icon: ITEMS[id].icon, name: ITEMS[id].name, count: state.items[id] ?? 0, stack: ITEMS[id].stack })))
 const silver = computed(() => (state.items.silverSword ?? 0) > 0)

@@ -9,6 +9,7 @@ import { getObjectFootprint, worldMap } from '~/utils/world-map'
 import { ROOF_MASKS, ROOF_STYLES, STYLED_HOUSE_TYPES, houseIdentity, roofColour, type HouseIdentity } from '~/utils/house-identity'
 import { WORLD_ANIMATION_SCHEDULES, frameAt } from '~/utils/world-animation'
 import type { AnimationFrameSchedule, WorldAnimationId } from '~/utils/world-animation'
+import { AmbientLife, type AmbientView } from '~/utils/world-ambient'
 import { CHUNK_TILES, GroundBaker, hashCoordinates, type Texels } from '~/utils/world-ground-baker'
 import { PAD_TILES as BRIDGE_PAD_TILES, paintBridge, type BridgeBlock, type BridgeKind } from '~/utils/world-bridge-painter'
 import { Atmosphere, LIGHT_SPECS, skyAt, type SkyState, type WorldLight } from '~/utils/world-atmosphere'
@@ -1394,6 +1395,8 @@ export class WorldRenderer {
   private viewWidth: number
   private viewHeight: number
   private readonly ambient: boolean
+  /** Boats, balloons, birds, lanterns: small things happening on their own. */
+  private readonly life: AmbientLife
   private readonly tileSize: number
   private readonly worldWidth: number
   private readonly worldHeight: number
@@ -1450,6 +1453,17 @@ export class WorldRenderer {
     this.worldPxHeight = this.worldHeight * this.tileSize
     this.cullMargin = Math.max(64, this.tileSize * 2)
     this.atmosphere = new Atmosphere(this.viewWidth, this.viewHeight, this.tileSize)
+    const spot = (id: string): { x: number; y: number } | null => worldMap.landmarks.find((l) => l.id === id) ?? null
+    this.life = new AmbientLife(
+      worldMap.ground,
+      this.tileSize,
+      ['lanternLake', 'koiPond', 'cloudTarn', 'beachBonfire', 'pond'].map(spot).filter((s): s is { x: number; y: number } => s !== null),
+      spot('balloonField'),
+      (frame) => {
+        const sprite = this.propSprite('hotAirBalloon')
+        return sprite.frames.length ? this.frameCanvas('prop', 'hotAirBalloon', sprite, frame % sprite.frames.length) : null
+      }
+    )
 
     // A row that is mostly water is the open sea, not the river; the flow
     // garnish stays off it so the sea keeps its own calm surface. The same
@@ -1708,6 +1722,7 @@ export class WorldRenderer {
     this.drawScene(ctx, state, camX, camY, time)
     this.drawAction(ctx, state.action ?? null, camX, camY, time)
     this.drawButterflies(ctx, camX, camY, time)
+    if (state.reducedMotion !== true) this.life.drawLow(ctx, this.ambientView(state, camX, camY, time))
     this.drawEffects(ctx, state.effects ?? [], camX, camY, time)
     this.drawCombatOverlay(ctx, state, camX, camY, time)
     this.drawAtmosphere(ctx, state, camX, camY, time)
@@ -1766,6 +1781,12 @@ export class WorldRenderer {
     this.atmosphere.drawCloudShadows(ctx, frame)
     this.atmosphere.drawLighting(ctx, frame)
     this.atmosphere.drawParticles(ctx, frame)
+    if (state.reducedMotion !== true) this.life.drawHigh(ctx, this.ambientView(state, camX, camY, time))
+  }
+
+  private ambientView(state: RenderState, camX: number, camY: number, time: number): AmbientView {
+    const sky = state.sky ?? skyAt(12)
+    return { camX, camY, w: this.viewWidth, h: this.viewHeight, time, hour: sky.hour, darkness: sky.darkness, u: Math.max(1, Math.round(this.spriteScale * 2)) }
   }
 
   /** World x to screen x under the ¾-view tilt (matches the ground transform). */

@@ -1102,6 +1102,170 @@ const smithSpec: PersonSpec = {
   },
 }
 
+/* ============================ far-country folk ============================ */
+
+const NIGHT: Ramp = ['#0e1230', '#1c2456', '#2c3a80', '#4a5cb0']
+const SAKURA: Ramp = ['#6a2440', '#a43e64', '#d86c90', '#f4a8c0']
+const MOSS: Ramp = ['#22301a', '#3a4e26', '#5a7438', '#82a050']
+const STRIPE: Ramp = ['#5a6a7a', '#a8b8c8', '#e6eef4', '#ffffff']
+const WOOL: Ramp = ['#8a8270', '#b8b09a', '#e2dcc6', '#fbf7ea']
+
+/** A wide-brimmed hat: a flat brim and a rounded crown. */
+function brimHat(p: Paint, c: Ctx, ramp: Ramp, band?: Hex, wide = 6): void {
+  const top = c.ht
+  const cx = c.hc
+  p.ellipse(cx - 0.5, top + 1.2, 2.8, 2, (x, y, u, v) => rampDither(ramp, clamp01(0.62 - u * 0.3 - v * 0.25), x, y))
+  for (let x = cx - wide; x <= cx + wide - 1; x++) p.set(x, top + 2.6 | 0, x < cx ? ramp[2]! : ramp[1]!)
+  if (band) for (let x = cx - 3; x <= cx + 2; x++) p.set(x, (top + 2.6 | 0) - 1, band)
+}
+
+const astronomerSpec: PersonSpec = {
+  skin: SKIN.pale!,
+  torso: NIGHT,
+  sleeve: NIGHT,
+  hands: SKIN.pale!,
+  legs: NIGHT,
+  boots: LEATHER,
+  skirt: { ramp: NIGHT, flare: 1.4, hem: GOLD[3]! },
+  belt: GOLD[2]!,
+  back: (p, c) => fillRows(p, 4, 11, c.ht + 3, c.tt + 4, lit(HAIR.grey!, 0.7, 0.3, 0.1)),
+  deco: (p, c) => {
+    // little golden stars stitched on the robe
+    for (const [x, y] of [[5, 3], [9, 6], [6, 10], [10, 12], [7, 15]] as const) p.set(x, c.tt + y, GOLD[4]!)
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.pale!)
+    eyes(p, c, SKIN.pale!, { blush: true })
+    // tall pointed hat with a crescent moon
+    const top = c.ht
+    const cx = c.hc
+    for (let r = 0; r < 6; r++) {
+      const w = 1 + r
+      for (let x = 0; x < w; x++) p.set(cx - Math.floor(w / 2) + x + 1, top - 5 + r, rampDither(NIGHT, clamp01(0.7 - x / w * 0.5), x, r))
+    }
+    for (let x = cx - 4; x <= cx + 4; x++) p.set(x, top + 1, NIGHT[2]!)
+    p.set(cx, top - 2, GOLD[4]!)
+    p.set(cx + 1, top - 3, GOLD[3]!)
+    p.set(cx - 3, top + 3, HAIR.grey![2]!)
+    p.set(cx + 2, top + 3, HAIR.grey![2]!)
+  },
+  propR: (p, c) => {
+    // a brass spyglass
+    const [hx, hy] = c.handR
+    for (let i = 0; i < 6; i++) p.set(hx + 1, hy - 1 - i, i < 2 ? GOLD[1]! : GOLD[2 + (i % 2)]!)
+    p.set(hx + 1, hy - 7, GOLD[4]!)
+  },
+}
+
+const teaMasterSpec: PersonSpec = {
+  skin: SKIN.olive!,
+  torso: SAKURA,
+  sleeve: SAKURA,
+  hands: SKIN.olive!,
+  legs: SAKURA,
+  boots: SOOT,
+  skirt: { ramp: SAKURA, flare: 1.05 },
+  belt: CREAM[3]!,
+  deco: (p, c) => {
+    // wide obi sash and a crossed collar
+    p.rect(4, c.tt + 7, 8, 2, lit(CREAM, 0.8, 0.4, 0.1))
+    p.set(7, c.tt, CREAM[3]!)
+    p.set(8, c.tt + 1, CREAM[3]!)
+    p.set(9, c.tt + 2, CREAM[2]!)
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.olive!)
+    hairCap(p, c, HAIR.black!, -0.25, 0.15)
+    eyes(p, c, SKIN.olive!, { blush: true })
+    // a neat bun with a pink hairpin
+    p.ellipse(c.hc, c.ht - 0.5, 1.8, 1.4, (x, y) => rampDither(HAIR.black!, 0.6, x, y))
+    p.set(c.hc + 2, c.ht - 1, SAKURA[3]!)
+  },
+  propR: (p, c) => {
+    // a round clay teapot
+    const [hx, hy] = c.handR
+    p.ellipse(hx, hy + 2, 2.2, 1.7, (x, y, u, v) => rampDither(RUST, clamp01(0.6 - u * 0.3 - v * 0.3), x, y))
+    p.set(hx + 2, hy + 1, RUST[2]!)
+    p.set(hx, hy, RUST[3]!)
+  },
+}
+
+const ferrymanSpec: PersonSpec = {
+  skin: SKIN.tan!,
+  torso: MOSS,
+  sleeve: MOSS,
+  hands: SKIN.tan!,
+  legs: LEATHER,
+  boots: SOOT,
+  belt: LEATHER[1]!,
+  buckle: STEEL[3]!,
+  head: (p, c) => {
+    faceBase(p, c, SKIN.tan!)
+    eyes(p, c, SKIN.tan!, { brow: '#3a2a1a' })
+    beard(p, c, HAIR.grey!, 1, true)
+    brimHat(p, c, WHEAT, RED[2]!, 6)
+  },
+  propR: (p, c) => {
+    // a long punting pole
+    const [hx, hy] = c.handR
+    for (let y = hy - 16; y <= hy + 8; y++) p.set(hx + 1, y, y % 3 ? WOOD[2]! : WOOD[3]!)
+  },
+}
+
+const beachcomberSpec: PersonSpec = {
+  skin: SKIN.dark!,
+  torso: STRIPE,
+  sleeve: SKIN.dark!,
+  hands: SKIN.dark!,
+  legs: DENIM,
+  boots: SKIN.dark!,
+  bareLegs: true,
+  deco: (p, c) => {
+    // sailor stripes
+    for (let y = c.tt + 1; y <= c.tb; y += 2) for (let x = 4; x <= 11; x++) if (p.get(x, y)) p.set(x, y, DENIM[2]!)
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.dark!)
+    hairCap(p, c, HAIR.black!, -0.4, 0.1)
+    eyes(p, c, SKIN.dark!, { mouth: true })
+    brimHat(p, c, SUN, TEAL[2]!, 5)
+  },
+  propR: (p, c) => {
+    // a little bucket of shells
+    const [hx, hy] = c.handR
+    p.rect(hx - 1, hy + 1, 4, 3, TEAL[2]!)
+    p.rect(hx - 1, hy + 1, 4, 1, TEAL[3]!)
+    p.set(hx, hy, '#f4c8b0')
+    p.set(hx + 1, hy, '#fff0dc')
+    p.set(hx - 1, hy - 1 + 1, STEEL[3]!)
+  },
+}
+
+const shepherdSpec: PersonSpec = {
+  skin: SKIN.ruddy!,
+  torso: WOOL,
+  sleeve: MOSS,
+  hands: SKIN.ruddy!,
+  legs: LEATHER,
+  boots: LEATHER,
+  belt: LEATHER[1]!,
+  back: (p, c) => fillRows(p, 3, 12, c.tt, c.tb + 4, lit(MOSS, 0.55, 0.3, 0.1)),
+  deco: (p, c) => {
+    p.set(7, c.tt, MOSS[3]!)
+    p.set(8, c.tt, MOSS[3]!)
+  },
+  head: plainHead(HAIR.chestnut!, SKIN.ruddy!, { brow: true, blush: true }),
+  propL: (p, c) => {
+    // a hooked crook
+    const [hx, hy] = c.handL
+    for (let y = hy - 14; y <= hy + 9; y++) p.set(hx - 1, y, WOOD[2]!)
+    p.set(hx, hy - 15, WOOD[2]!)
+    p.set(hx + 1, hy - 15, WOOD[3]!)
+    p.set(hx + 2, hy - 14, WOOD[2]!)
+    p.set(hx + 2, hy - 13, WOOD[1]!)
+  },
+}
+
 /* ------------------------------ exports ------------------------------ */
 
 export const knightSprite: PixelSprite = walker(knightSpec)
@@ -1116,6 +1280,11 @@ export const farmerNpcSprite: PixelSprite = walker(farmerSpec)
 export const merchantNpcSprite: PixelSprite = walker(merchantSpec)
 export const elderNpcSprite: PixelSprite = walker(elderSpec)
 export const smithNpcSprite: PixelSprite = walker(smithSpec)
+export const astronomerNpcSprite: PixelSprite = walker(astronomerSpec)
+export const teaMasterNpcSprite: PixelSprite = walker(teaMasterSpec)
+export const ferrymanNpcSprite: PixelSprite = walker(ferrymanSpec)
+export const beachcomberNpcSprite: PixelSprite = walker(beachcomberSpec)
+export const shepherdNpcSprite: PixelSprite = walker(shepherdSpec)
 
 export const peopleSprites = {
   knight: knightSprite,
@@ -1130,4 +1299,9 @@ export const peopleSprites = {
   merchantNpc: merchantNpcSprite,
   elderNpc: elderNpcSprite,
   smithNpc: smithNpcSprite,
+  astronomerNpc: astronomerNpcSprite,
+  teaMasterNpc: teaMasterNpcSprite,
+  ferrymanNpc: ferrymanNpcSprite,
+  beachcomberNpc: beachcomberNpcSprite,
+  shepherdNpc: shepherdNpcSprite,
 }

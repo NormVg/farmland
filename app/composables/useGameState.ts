@@ -3,6 +3,7 @@
  * has been found. One shared reactive object, so the world loop and the HUD
  * read and write the same state, persisted to localStorage on change.
  */
+import { MAP_REV, migrateSave } from '~/utils/world-shift'
 import { reactive, watch } from 'vue'
 import {
   ITEMS,
@@ -39,6 +40,8 @@ export interface GameState {
   chestsOpened: number
   /** Tile to respawn at after a fall: the last portal gate used. */
   respawn: { x: number; y: number } | null
+  /** Map revision the saved positions belong to (see world-shift.ts). */
+  mapRev: number
   /** The quest pinned in the tracker. */
   tracked: string | null
   /** How often each interaction was used, for quests. */
@@ -96,6 +99,7 @@ function fresh(): GameState {
     totalKills: 0,
     chestsOpened: 0,
     respawn: null,
+    mapRev: MAP_REV,
     tracked: null,
     actions: {},
     discovered: 0,
@@ -121,7 +125,7 @@ function load(): GameState {
   try {
     const raw = window.localStorage.getItem(SAVE_KEY)
     if (!raw) return fresh()
-    const saved = JSON.parse(raw) as Partial<GameState>
+    const saved = migrateSave(JSON.parse(raw) as Partial<GameState>)
     return { ...fresh(), ...saved, life: { ...fresh().life, ...(saved.life ?? {}) }, willow: { ...fresh().willow, ...(saved.willow ?? {}) } }
   } catch {
     return fresh()
