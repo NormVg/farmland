@@ -681,7 +681,8 @@ cat.aimY = cat.y
 /** Object types that walk around instead of standing on their placed tile. */
 const ROAMER_TYPES = new Set([
   'knight', 'witch', 'soldier', 'archer', 'spearman', 'captain',
-  'villagerMan', 'villagerWoman', 'villagerChild', 'farmerNpc', 'merchantNpc', 'elderNpc', 'smithNpc', 'minerNpc', 'foremanNpc', 'snowVillager'
+  'villagerMan', 'villagerWoman', 'villagerChild', 'farmerNpc', 'merchantNpc', 'elderNpc', 'smithNpc', 'minerNpc', 'foremanNpc', 'snowVillager',
+  'vampireLord', 'nightHunter', 'ghoul', 'legionary', 'senator'
 ])
 
 const interactions = useWorldInteractions({
@@ -1328,7 +1329,11 @@ const MAP_ZOOM_MAX = 10
 const mapPointers = new Map<number, { x: number; y: number }>()
 let mapPinchDistance = 0
 
-const mapAspect = { aspectRatio: `${worldMap.width} / ${worldMap.height}` }
+const mapAspect = {
+  aspectRatio: `${worldMap.width} / ${worldMap.height}`,
+  '--pw-map-w': String(worldMap.width),
+  '--pw-map-h': String(worldMap.height)
+}
 const mapBoxStyle = computed(() => (mapOpen.value
   ? { transform: `translate(${mapPan.value.x}px, ${mapPan.value.y}px) scale(${mapZoom.value})` }
   : undefined))
@@ -1850,7 +1855,7 @@ defineExpose({
 /* Short landscape screens: size the corner map by height, not width. */
 @media (max-height: 480px) and (orientation: landscape) {
   .pixel-world__map:not(.pixel-world__map--open) {
-    width: calc(34vh * 256 / 356);
+    width: calc(34vh * var(--pw-map-w, 256) / var(--pw-map-h, 356));
     min-width: 0;
   }
 }

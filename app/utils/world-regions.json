@@ -1,5 +1,5 @@
 {
-  "width": 256,
+  "width": 320,
   "height": 356,
   "spawn": {
     "x": 144,
@@ -121,7 +121,9 @@
         "witchwood",
         "haunted",
         "hauntedDeep",
-        "beach"
+        "beach",
+        "covenWell",
+        "ravenhollow"
       ]
     },
     {
@@ -367,11 +369,56 @@
       "label": "The Southern Sea",
       "x0": 0,
       "y0": 348,
-      "x1": 255,
+      "x1": 319,
       "y1": 355,
       "biome": "open sea",
       "focal": "the far horizon",
       "landmarks": []
+    },
+    {
+      "id": "nightfall-reach",
+      "label": "Nightfall Reach",
+      "x0": 256,
+      "y0": 0,
+      "x1": 319,
+      "y1": 119,
+      "biome": "a gothic moor under a red moon",
+      "focal": "Duskmourne castle, a cemetery, a clock tower",
+      "landmarks": [
+        "duskmourne",
+        "gravewatch",
+        "nightClock"
+      ]
+    },
+    {
+      "id": "temple-of-dawn",
+      "label": "Temple of Dawn",
+      "x0": 256,
+      "y0": 120,
+      "x1": 319,
+      "y1": 191,
+      "biome": "sun-bleached ruins in the sand",
+      "focal": "a ruined sun temple and fallen columns",
+      "landmarks": [
+        "dawnTemple",
+        "dawnArches"
+      ]
+    },
+    {
+      "id": "aurelia",
+      "label": "Aurelia",
+      "x0": 256,
+      "y0": 192,
+      "x1": 319,
+      "y1": 347,
+      "biome": "an ancient city of marble and terracotta",
+      "focal": "colosseum, forum, baths, aqueduct",
+      "landmarks": [
+        "colosseum",
+        "forum",
+        "baths",
+        "aqueduct"
+      ]
     }
   ]
 }

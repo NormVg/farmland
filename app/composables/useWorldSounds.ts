@@ -1,6 +1,7 @@
 import { getCurrentInstance, onBeforeUnmount, onMounted, type Ref } from 'vue'
 import { useState } from '#imports'
 import { createCollisionGrid, worldMap } from '~/utils/world-map'
+import { musicEnabled, startMusic, stopMusic } from '~/utils/chiptune'
 import {
   configureUISounds,
   getAudioContext,
@@ -1182,6 +1183,8 @@ export function useWorldSounds (): WorldSounds {
     const seaAlive = startLoopIfFresh(SEA_LOOP_ID, desiredSeaVolume)
     const riverAlive = startLoopIfFresh(RIVER_LOOP_ID, desiredRiverVolume)
     ambientPlaying.value = windAlive || waterAlive || seaAlive || riverAlive
+    // The soundtrack rides with the ambient beds (`?music=0` keeps it off).
+    if (musicEnabled()) startMusic(ctx)
   }
 
   /** Fade the ambient beds out, keeping whatever intent is set. */
@@ -1190,6 +1193,7 @@ export function useWorldSounds (): WorldSounds {
     stopLoop(POND_LOOP_ID, { fadeOut: 1.6 })
     stopLoop(SEA_LOOP_ID, { fadeOut: 2 })
     stopLoop(RIVER_LOOP_ID, { fadeOut: 1.4 })
+    stopMusic(1.4)
     ambientPlaying.value = false
     bedFadeTailUntil = Date.now() + 2200
   }

@@ -529,10 +529,10 @@ const BUG_TYPES: ReadonlySet<string> = new Set([
 ])
 
 /** Water-bound floaters: anchored like furniture, but never cast a shadow. */
-const FLOATER_TYPES: ReadonlySet<string> = new Set(['lily', 'lilyPad', 'railH', 'railV', 'stoneWall', 'skatingPond'])
+const FLOATER_TYPES: ReadonlySet<string> = new Set(['lily', 'lilyPad', 'railH', 'railV', 'stoneWall', 'skatingPond', 'spellCircle', 'ghost', 'floatingCandles'])
 
 /** Flat ground pieces: drawn under anything standing on their tile. */
-const FLOOR_TYPES: ReadonlySet<string> = new Set(['railH', 'railV', 'skatingPond'])
+const FLOOR_TYPES: ReadonlySet<string> = new Set(['railH', 'railV', 'skatingPond', 'spellCircle'])
 
 /** Contact-shadow geometry for one prop class. */
 interface ShadowProfile {
@@ -3420,15 +3420,28 @@ export class WorldRenderer {
         break
       }
       case 'throw-player': {
-        // The dragon rears: a shock ring, ember eyes, and a claw sweep.
+        // The dragon rears and roars: a shock ring, then a sweeping cone of
+        // fire rakes the ground before the tail sends you flying.
         rings('#c9a7ff', 9 + 8 * punch, 2)
-        ctx.fillStyle = '#ff8b3d'
-        ctx.fillRect(cx - 4 * unit, targetTop + Math.round(targetHeight * 0.3), 2 * unit, unit)
-        ctx.fillRect(cx + 2 * unit, targetTop + Math.round(targetHeight * 0.3), 2 * unit, unit)
-        ctx.fillStyle = '#8f76b8'
-        const sweep = Math.round(punch * 6 * unit)
-        ctx.fillRect(cx - sweep - 2 * unit, cy - 2 * unit, 3 * unit, unit)
-        ctx.fillRect(cx + sweep - unit, cy - 2 * unit, 3 * unit, unit)
+        const headX = targetCenterX - targetHeight * 0.3
+        const headY = targetTop + targetHeight * 0.3
+        ctx.fillStyle = '#ffcf4a'
+        ctx.fillRect(Math.round(headX - 2 * unit), Math.round(headY), 2 * unit, unit)
+        const k = clampNumber((progress - 0.1) / 0.6, 0, 1)
+        if (k > 0 && k < 1) {
+          const sweep = -0.5 + k * 1.0
+          for (let i = 0; i < 30; i++) {
+            const t = ((i / 30) + progress * 4) % 1
+            const d = t * 80 * unit
+            const ang = Math.PI * 0.75 + sweep + Math.sin(i * 1.9) * 0.18 * t
+            const x = headX + Math.cos(ang) * d
+            const y = headY + Math.sin(ang) * d * -0.5 + t * 20 * unit
+            ctx.fillStyle = t < 0.2 ? '#fff2a8' : t < 0.5 ? '#ffb03a' : t < 0.8 ? '#ff5a1c' : 'rgba(70, 50, 50, 0.5)'
+            ctx.beginPath()
+            ctx.arc(x, y, (2 + t * 6) * unit, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        }
         specks('#d9cfa8', 6, 10, 2)
         break
       }
@@ -3817,15 +3830,31 @@ export class WorldRenderer {
         break
       }
       case 'golem-shove': {
-        // Basalt joints grind: eyes kindle, a barrel fist swings, and the
-        // dust of the shove path rolls out ahead of it.
-        ctx.fillStyle = '#ffb23d'
+        // The golem wakes: runes light down its body, it raises a fist and
+        // STOMPS, and a quake ring with flying rubble rolls out.
         const eyeY = targetTop + Math.round(targetHeight * 0.22)
+        ctx.fillStyle = '#ffb23d'
         ctx.fillRect(cx - 4 * unit, eyeY, 2 * unit, unit)
         ctx.fillRect(cx + 2 * unit, eyeY, 2 * unit, unit)
-        ctx.fillStyle = '#8f8272'
-        const swing = Math.round(punch * 7 * unit)
-        ctx.fillRect(cx - swing - 2 * unit, cy - 2 * unit, 4 * unit, 2 * unit)
+        for (let i = 0; i < 5; i++) {
+          if (progress * 5 < i) break
+          ctx.fillStyle = `rgba(255, 178, 61, ${0.8 - i * 0.1})`
+          ctx.fillRect(Math.round(targetCenterX - unit), Math.round(eyeY + (4 + i * 5) * unit), 2 * unit, 2 * unit)
+        }
+        if (progress > 0.35) {
+          const k = (progress - 0.35) / 0.65
+          ctx.strokeStyle = `rgba(200, 180, 150, ${0.8 * (1 - k)})`
+          ctx.lineWidth = 2 * unit
+          ctx.beginPath()
+          ctx.ellipse(targetCenterX, targetBaseY, k * 60 * unit, k * 22 * unit, 0, 0, Math.PI * 2)
+          ctx.stroke()
+          for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2
+            const r = k * 40 * unit
+            ctx.fillStyle = '#8f8272'
+            ctx.fillRect(Math.round(targetCenterX + Math.cos(a) * r), Math.round(targetBaseY + Math.sin(a) * r * 0.4 - Math.sin(k * Math.PI) * 14 * unit), 2 * unit, 2 * unit)
+          }
+        }
         specks('#b8b09c', 8, 9, 4)
         break
       }
@@ -4549,6 +4578,203 @@ export class WorldRenderer {
           ctx.fillRect(Math.round(x), Math.round(y), 2 * unit, 2 * unit)
           ctx.fillStyle = '#fff6c8'
           ctx.fillRect(Math.round(x), Math.round(y), unit, unit)
+        }
+        break
+      }
+      case 'coffin-open': {
+        // The lid creaks open, two red eyes blink in the dark, a cloud of
+        // bats bursts out, and the lid slams shut.
+        const ey = targetTop + targetHeight * 0.3
+        if (progress > 0.15 && progress < 0.6) {
+          ctx.fillStyle = '#ff3040'
+          ctx.fillRect(Math.round(targetCenterX - 3 * unit), Math.round(ey), 2 * unit, unit)
+          ctx.fillRect(Math.round(targetCenterX + unit), Math.round(ey), 2 * unit, unit)
+        }
+        for (let i = 0; i < 10; i++) {
+          const t = clampNumber((progress - 0.3) * 1.8 - (i % 5) * 0.04, 0, 1)
+          if (t <= 0 || t >= 1) continue
+          const dir = i % 2 ? 1 : -1
+          const x = targetCenterX + dir * (4 + (i * 7) % 30) * unit * t
+          const y = ey - t * (24 + (i * 5) % 20) * unit
+          const flap = Math.sin(progress * 60 + i) > 0 ? 1 : 0
+          ctx.fillStyle = '#2a1a2a'
+          ctx.fillRect(Math.round(x - 2 * unit), Math.round(y - flap * unit), 2 * unit, unit)
+          ctx.fillRect(Math.round(x + unit), Math.round(y - flap * unit), 2 * unit, unit)
+          ctx.fillRect(Math.round(x), Math.round(y), unit, unit)
+        }
+        break
+      }
+      case 'bat-burst': {
+        // A great swirl of bats pours from the towers under a blood moon.
+        const sky = targetTop + targetHeight * 0.1
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.fillStyle = `rgba(200, 30, 50, ${0.25 * punch})`
+        ctx.beginPath()
+        ctx.arc(targetCenterX + 30 * unit, sky - 30 * unit, 14 * unit, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+        for (let i = 0; i < 26; i++) {
+          const a = (i / 26) * Math.PI * 2 + progress * 5
+          const r = (10 + progress * 50 + (i % 4) * 6) * unit
+          const x = targetCenterX + Math.cos(a) * r
+          const y = sky + Math.sin(a) * r * 0.45 - progress * 20 * unit
+          const flap = Math.sin(progress * 50 + i) > 0 ? 1 : 0
+          ctx.fillStyle = '#1e1420'
+          ctx.fillRect(Math.round(x - 2 * unit), Math.round(y - flap * unit), 2 * unit, unit)
+          ctx.fillRect(Math.round(x + unit), Math.round(y - flap * unit), 2 * unit, unit)
+        }
+        break
+      }
+      case 'clock-chime': {
+        // BONG: the clock face flares, rings roll out and notes drift.
+        const cy3 = targetTop + targetHeight * 0.3
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.fillStyle = `rgba(255, 230, 160, ${0.4 * punch})`
+        ctx.beginPath()
+        ctx.arc(targetCenterX, cy3, 10 * unit, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+        ctx.strokeStyle = `rgba(255, 240, 200, ${0.8 * (1 - progress)})`
+        ctx.lineWidth = unit
+        for (let i = 0; i < 3; i++) {
+          const r = ((progress * 2 + i / 3) % 1) * 50 * unit
+          ctx.beginPath()
+          ctx.ellipse(targetCenterX, cy3, r, r * 0.6, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        this.drawNote(ctx, Math.round(targetCenterX + 14 * unit), Math.round(cy3 - progress * 24 * unit), unit, '#fff1c8')
+        break
+      }
+      case 'cauldron-bubble': {
+        // The great cauldron boils over: green bubbles balloon and pop, a
+        // column of glowing steam twists up, and sparks spiral round it.
+        const top = targetTop + targetHeight * 0.35
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        for (let i = 0; i < 8; i++) {
+          const k = (progress * 1.5 + i / 8) % 1
+          ctx.fillStyle = `rgba(120, 255, 140, ${0.35 * (1 - k)})`
+          ctx.beginPath()
+          ctx.arc(targetCenterX + Math.sin(i * 1.7 + k * 4) * 8 * unit, top - k * 50 * unit, (4 + k * 8) * unit, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.restore()
+        for (let i = 0; i < 10; i++) {
+          const k = (progress * 2 + i / 10) % 1
+          const a = k * Math.PI * 4 + i
+          ctx.fillStyle = i % 2 ? '#c8a0ff' : '#a0ffb0'
+          ctx.fillRect(Math.round(targetCenterX + Math.cos(a) * 14 * unit), Math.round(top - k * 40 * unit + Math.sin(a) * 4 * unit), unit, unit)
+        }
+        for (let i = 0; i < 5; i++) {
+          const k = (progress * 3 + i / 5) % 1
+          ctx.strokeStyle = `rgba(160, 255, 170, ${1 - k})`
+          ctx.lineWidth = unit
+          ctx.beginPath()
+          ctx.arc(targetCenterX + (i - 2) * 6 * unit, top, (1 + k * 4) * unit, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        break
+      }
+      case 'ghost-wail': {
+        // The manor's windows flare green and ghosts drift out, wailing.
+        for (let i = 0; i < 4; i++) {
+          const t = clampNumber(progress * 1.4 - i * 0.12, 0, 1)
+          if (t <= 0) continue
+          const x = targetCenterX + (i - 1.5) * 18 * unit + Math.sin(t * 6 + i) * 6 * unit
+          const y = targetTop + targetHeight * 0.4 - t * 40 * unit
+          ctx.globalAlpha = 0.8 * (1 - t)
+          ctx.fillStyle = '#e8f4ff'
+          ctx.beginPath()
+          ctx.arc(x, y, 4 * unit, Math.PI, 0)
+          ctx.fill()
+          ctx.fillRect(Math.round(x - 4 * unit), Math.round(y), 8 * unit, 4 * unit)
+          ctx.fillStyle = '#24303a'
+          ctx.fillRect(Math.round(x - 2 * unit), Math.round(y - unit), unit, unit)
+          ctx.fillRect(Math.round(x + unit), Math.round(y - unit), unit, unit)
+          ctx.fillRect(Math.round(x - unit), Math.round(y + unit), 2 * unit, unit)
+          ctx.globalAlpha = 1
+        }
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.fillStyle = `rgba(120, 255, 170, ${0.18 * punch})`
+        ctx.fillRect(Math.round(targetCenterX - targetHeight * 0.4), Math.round(targetTop + targetHeight * 0.2), Math.round(targetHeight * 0.8), Math.round(targetHeight * 0.5))
+        ctx.restore()
+        break
+      }
+      case 'sun-flare': {
+        // The golden disc blazes: a sunburst of rays and drifting motes.
+        const sy = targetTop + targetHeight * 0.25
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2 + progress
+          const len = (20 + punch * 40) * unit
+          ctx.strokeStyle = `rgba(255, 220, 120, ${0.4 * (1 - progress * 0.6)})`
+          ctx.lineWidth = 2 * unit
+          ctx.beginPath()
+          ctx.moveTo(targetCenterX + Math.cos(a) * 8 * unit, sy + Math.sin(a) * 8 * unit)
+          ctx.lineTo(targetCenterX + Math.cos(a) * len, sy + Math.sin(a) * len)
+          ctx.stroke()
+        }
+        ctx.fillStyle = `rgba(255, 240, 180, ${0.5 * punch})`
+        ctx.beginPath()
+        ctx.arc(targetCenterX, sy, 10 * unit, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+        break
+      }
+      case 'crowd-roar': {
+        // The colosseum erupts: confetti and petals rain, sound rings roll
+        // out over the stands, and the banners snap.
+        for (let i = 0; i < 30; i++) {
+          const seed = ((i * 37) % 100) / 100
+          const t = (progress * 1.2 + seed) % 1
+          const x = targetCenterX + (seed - 0.5) * targetHeight * 1.4
+          const y = targetTop - 10 * unit + t * targetHeight * 0.6
+          ctx.fillStyle = ['#ff6b6b', '#ffd24a', '#ffffff', '#c84aff', '#ff9a3d'][i % 5]!
+          ctx.fillRect(Math.round(x + Math.sin(t * 10 + i) * 3 * unit), Math.round(y), unit, unit)
+        }
+        ctx.strokeStyle = `rgba(255, 245, 220, ${0.7 * (1 - progress)})`
+        ctx.lineWidth = unit
+        for (let i = 0; i < 3; i++) {
+          const r = ((progress * 2 + i / 3) % 1) * targetHeight * 0.8
+          ctx.beginPath()
+          ctx.ellipse(targetCenterX, targetTop + targetHeight * 0.4, r, r * 0.4, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        break
+      }
+      case 'chariot-dash': {
+        // The horse rears, wheels spin, and a dust trail streaks away.
+        const run = Math.round(progress * progress * 40 * unit)
+        for (let i = 0; i < 8; i++) {
+          const k = (progress * 3 + i / 8) % 1
+          ctx.fillStyle = `rgba(220, 200, 160, ${0.7 * (1 - k)})`
+          ctx.beginPath()
+          ctx.arc(targetCenterX + run + (k * 20 + 6) * unit, targetBaseY - 2 * unit - k * 6 * unit, (2 + k * 4) * unit, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.strokeStyle = '#6a4a2a'
+        ctx.lineWidth = unit
+        ctx.beginPath()
+        ctx.arc(targetCenterX - run * 0.2, targetBaseY - 4 * unit, 4 * unit, progress * 30, progress * 30 + Math.PI * 1.5)
+        ctx.stroke()
+        break
+      }
+      case 'aqueduct-flow': {
+        // Water gushes along the channel and spills sparkling off the end.
+        const top = targetTop + 3 * unit
+        for (let i = 0; i < 12; i++) {
+          const k = (progress * 3 + i / 12) % 1
+          ctx.fillStyle = i % 3 ? '#7ac8f0' : '#e0f6ff'
+          ctx.fillRect(Math.round(targetCenterX - targetHeight * 0.5 + k * targetHeight), Math.round(top), 2 * unit, unit)
+        }
+        for (let i = 0; i < 8; i++) {
+          const k = (progress * 2 + i / 8) % 1
+          ctx.fillStyle = `rgba(160, 220, 255, ${1 - k})`
+          ctx.fillRect(Math.round(targetCenterX + targetHeight * 0.3 + Math.sin(i) * 3 * unit), Math.round(top + k * targetHeight * 0.9), unit, 2 * unit)
         }
         break
       }

@@ -439,25 +439,6 @@
     "response": "The lamp glows a little warmer.",
     "consequence": "lantern-glow"
   },
-  "witchHouse": {
-    "verb": "Knock",
-    "label": "Knock at the witch house",
-    "effect": "open",
-    "cooldownMs": 900,
-    "sound": "interact",
-    "particle": "sparkle",
-    "consequence": "witch-smoke"
-  },
-  "witchWell": {
-    "verb": "Peer",
-    "label": "Peer into the witch well",
-    "effect": "drink",
-    "cooldownMs": 900,
-    "sound": "interact",
-    "particle": "sparkle",
-    "response": "The water glows faintly green.",
-    "consequence": "water-ripple"
-  },
   "potionPot": {
     "verb": "Stir",
     "label": "Stir the potion pot",
@@ -467,16 +448,6 @@
     "particle": "sparkle",
     "response": "The pot burps a violet bubble.",
     "consequence": "potion-bubble"
-  },
-  "hauntedHouse": {
-    "verb": "Knock",
-    "label": "Knock at the haunted house",
-    "effect": "open",
-    "cooldownMs": 900,
-    "sound": "interact",
-    "particle": "sparkle",
-    "response": "Something knocks back.",
-    "consequence": "ghost-appear"
   },
   "castle": {
     "verb": "Explore",
@@ -2448,5 +2419,215 @@
     "sound": "interact",
     "particle": "sparkle",
     "response": "Welcome to Snowhollow! Try the hot springs, and mind the yeti's snowballs."
+  },
+  "grandWitchHouse": {
+    "verb": "Knock",
+    "label": "Knock at the Crooked Spire",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A dozen locks click open, then shut again. Someone giggles inside.",
+    "consequence": "witch-smoke"
+  },
+  "cauldronWell": {
+    "verb": "Stir",
+    "label": "Stir the great cauldron",
+    "effect": "watch",
+    "cooldownMs": 3000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The brew boils over in a glowing green fountain!",
+    "consequence": "cauldron-bubble"
+  },
+  "crystalBall": {
+    "verb": "Gaze",
+    "label": "Gaze into the crystal ball",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The mist parts. You see... a farm, and a very fat cat.",
+    "consequence": "aurora-burst"
+  },
+  "grandManor": {
+    "verb": "Knock",
+    "label": "Knock at Ravenhollow Manor",
+    "effect": "open",
+    "cooldownMs": 3000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The door swings open by itself, and the ghosts come out to see who knocked.",
+    "consequence": "ghost-wail"
+  },
+  "ghost": {
+    "verb": "Wave",
+    "label": "Wave at the ghost",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The ghost waves back, then giggles and fades.",
+    "consequence": "ghost-appear"
+  },
+  "duskmourneCastle": {
+    "verb": "Ring",
+    "label": "Ring the castle bell",
+    "effect": "watch",
+    "cooldownMs": 3200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A deep bell tolls, and a storm of bats pours from the towers.",
+    "consequence": "bat-burst"
+  },
+  "clockTower": {
+    "verb": "Listen",
+    "label": "Listen to the clock",
+    "effect": "watch",
+    "cooldownMs": 2800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "BONG. Midnight, again.",
+    "consequence": "clock-chime"
+  },
+  "coffin": {
+    "verb": "Knock",
+    "label": "Knock on the coffin",
+    "effect": "open",
+    "cooldownMs": 3000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The lid creaks... two red eyes blink... and out burst the bats!",
+    "consequence": "coffin-open"
+  },
+  "crypt": {
+    "verb": "Open",
+    "label": "Peek into the crypt",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A cold breath drifts out of the dark.",
+    "consequence": "ghost-appear"
+  },
+  "moonFountain": {
+    "verb": "Peer",
+    "label": "Peer into the fountain",
+    "effect": "drink",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The crimson water shows the moon, though it is day.",
+    "consequence": "water-ripple"
+  },
+  "gargoyle": {
+    "verb": "Stare",
+    "label": "Stare at the gargoyle",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Its eyes glow, just for a moment.",
+    "consequence": "statue-eyes"
+  },
+  "dawnTemple": {
+    "verb": "Pray",
+    "label": "Pray at the Temple of Dawn",
+    "effect": "watch",
+    "cooldownMs": 3200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The golden disc blazes like a second sun!",
+    "consequence": "sun-flare"
+  },
+  "sunAltar": {
+    "verb": "Kindle",
+    "label": "Kindle the sun altar",
+    "effect": "warm",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The little flame leaps up, golden and warm.",
+    "consequence": "sun-flare"
+  },
+  "colosseum": {
+    "verb": "Cheer",
+    "label": "Cheer with the crowd",
+    "effect": "watch",
+    "cooldownMs": 3600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The whole Colosseum roars back at you!",
+    "consequence": "crowd-roar"
+  },
+  "chariot": {
+    "verb": "Race",
+    "label": "Start the chariot",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The horse rears and the chariot thunders off!",
+    "consequence": "chariot-dash"
+  },
+  "aqueduct": {
+    "verb": "Listen",
+    "label": "Listen to the aqueduct",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Water rushes overhead, all the way from the mountains.",
+    "consequence": "aqueduct-flow"
+  },
+  "romanFountain": {
+    "verb": "Toss",
+    "label": "Toss a coin",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Plink! The coin sparkles as it sinks. Good luck!",
+    "consequence": "ship-coins"
+  },
+  "bathHouse": {
+    "verb": "Bathe",
+    "label": "Visit the baths",
+    "effect": "warm",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Warm steam and splashing. You come out pink and happy.",
+    "consequence": "water-sprinkle"
+  },
+  "forumTemple": {
+    "verb": "Enter",
+    "label": "Enter the forum temple",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Light pours down through the oculus.",
+    "consequence": "temple-light"
+  },
+  "emperorStatue": {
+    "verb": "Salute",
+    "label": "Salute the emperor",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The statue seems to nod.",
+    "consequence": "statue-eyes"
+  },
+  "triumphalArch": {
+    "verb": "March",
+    "label": "March through the arch",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Somewhere, trumpets sound a fanfare.",
+    "consequence": "crowd-roar"
   }
 }

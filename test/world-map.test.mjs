@@ -51,7 +51,7 @@ for (const object of world.objects) {
 }
 
 test('world dimensions and ground rows are valid', () => {
-  assert.equal(world.width, 256, 'the world is 256 tiles wide')
+  assert.equal(world.width, 320, 'the world is 320 tiles wide')
   assert.equal(world.height, 356, 'the world is 356 tiles tall')
   assert.equal(world.tileSize, 32)
   assert.equal(world.ground.length, world.height)
@@ -67,7 +67,7 @@ test('world dimensions and ground rows are valid', () => {
 
 test('the twenty-four regions tile the map exactly', () => {
   const regions = regionData.regions
-  assert.equal(regions.length, 25, 'the world declares twenty-five regions')
+  assert.equal(regions.length, 28, 'the world declares twenty-eight regions')
   const covered = new Uint8Array(world.width * world.height)
   for (const region of regions) {
     assert.ok(region.x0 >= 0 && region.y0 >= 0 && region.x1 < world.width && region.y1 < world.height)
@@ -107,7 +107,7 @@ test('lake, rivers, delta, and sea form one connected waterway', () => {
       if (fluidChars.has(world.ground[y][x])) fluidTiles.push({ x, y })
     }
   }
-  assert.equal(fluidTiles.length, 9859, 'the waterway should carry 9859 fluid tiles')
+  assert.equal(fluidTiles.length, 10819, 'the waterway should carry 10819 fluid tiles')
 
   const fluidKeys = new Set(fluidTiles.map(({ x, y }) => `${x},${y}`))
   const queue = [fluidTiles[0]]
@@ -249,8 +249,8 @@ test('the landmark roster carries exactly the sixty-four named places', () => {
   for (const id of required) {
     assert.equal(ids.has(id), true, `world needs a ${id} landmark`)
   }
-  assert.equal(ids.size, 72, 'the landmark roster should carry exactly the seventy-two named ids')
-  assert.equal(world.landmarks.length, 72, 'the landmark roster should not duplicate ids')
+  assert.equal(ids.size, 83, 'the landmark roster should carry exactly the eighty-three named ids')
+  assert.equal(world.landmarks.length, 83, 'the landmark roster should not duplicate ids')
 })
 
 test('the great structures sit at their region-scale footprints', () => {
@@ -259,8 +259,8 @@ test('the great structures sit at their region-scale footprints', () => {
     ['gatehouse', 224, 112, 4, 4],
     ['chapel', 208, 96, 4, 4],
     ['stable', 240, 96, 4, 3],
-    ['witchHouse', 32, 152, 4, 4],
-    ['hauntedHouse', 56, 164, 5, 5],
+    ['grandWitchHouse', 24, 149, 7, 5],
+    ['grandManor', 54, 164, 8, 6],
     ['dragonDenBig', 12, 104, 6, 4],
     ['princessTower', 32, 96, 3, 6],
     ['volcanoMassif', 208, 172, 12, 10],
@@ -274,7 +274,7 @@ test('the great structures sit at their region-scale footprints', () => {
     ['mountainShrine', 96, 16, 2, 2],
     ['mineEntrance', 168, 16, 2, 2],
     ['dragon', 20, 102, 1, 1],
-    ['witchWell', 36, 156, 1, 1]
+    ['cauldronWell', 33, 153, 4, 3]
   ]
   for (const [type, x, y, width, height] of footprints) {
     const object = objectOf(type)
@@ -323,10 +323,10 @@ test('the wild places keep their signatures', () => {
   const tower = objectOf('princessTower')
   const towerDistance = Math.abs(tower.x - den.x) + Math.abs(tower.y - den.y)
   assert.equal(towerDistance <= 32, true, `the tower guards the den, got ${towerDistance}`)
-  const witch = objectOf('witchHouse')
-  const mansion = objectOf('hauntedHouse')
+  const witch = objectOf('grandWitchHouse')
+  const mansion = objectOf('grandManor')
   const mansionDistance = Math.abs(mansion.x - witch.x) + Math.abs(mansion.y - witch.y)
-  assert.equal(mansionDistance <= 40, true, `the mansion sits near the witch, got ${mansionDistance}`)
+  assert.equal(mansionDistance <= 48, true, `the mansion sits near the witch, got ${mansionDistance}`)
   // The Cinder Crown is ash and lava, not grass.
   let ashInCrown = 0
   let lavaInCrown = 0

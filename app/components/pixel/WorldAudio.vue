@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { getAudioContext } from '@thenormvg/web-have-sounds'
+import { musicEnabled, setMusicEnabled, startMusic, stopMusic } from '~/utils/chiptune'
 /**
  * WorldAudio - the app-wide sound layer, mounted once in app.vue.
  *
@@ -29,6 +31,27 @@ const emit = defineEmits<{
 }>()
 
 const sounds = useWorldSounds()
+
+/* ---- The music key: the chill chiptune soundtrack, on by default ---- */
+const musicOn = ref(true)
+onMounted(() => { musicOn.value = musicEnabled() })
+
+function toggleMusic (): void {
+  const next = !musicOn.value
+  musicOn.value = next
+  setMusicEnabled(next)
+  if (!next) {
+    stopMusic(1)
+    return
+  }
+  // Turning music on also wakes a muted world.
+  if (sounds.muted.value) {
+    sounds.setMuted(false)
+    return
+  }
+  const ctx = getAudioContext()
+  if (ctx) void ctx.resume().then(() => startMusic(ctx))
+}
 
 /** Template-friendly view of the shared mute state. */
 const isMuted = computed(() => sounds.muted.value)
@@ -80,6 +103,34 @@ watch(sounds.muted, (value) => {
       <g v-else fill="currentColor">
         <rect x="6" y="4" width="1" height="4" />
         <rect x="8" y="2" width="1" height="8" />
+      </g>
+    </svg>
+  </button>
+  <button
+    type="button"
+    class="pw-audio pw-audio--music"
+    :class="musicOn && !isMuted ? 'pw-audio--on' : 'pw-audio--muted'"
+    aria-label="Toggle music"
+    :aria-pressed="musicOn"
+    :title="musicOn ? 'Music is on. Click to turn it off.' : 'Music is off. Click to play the chill soundtrack.'"
+    @click="toggleMusic"
+  >
+    <span class="pw-audio__led" aria-hidden="true"></span>
+    <svg class="pw-audio__icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+      <!-- a pixel eighth-note pair -->
+      <g fill="currentColor">
+        <rect x="3" y="2" width="7" height="1" />
+        <rect x="3" y="3" width="1" height="5" />
+        <rect x="9" y="3" width="1" height="5" />
+        <rect x="1" y="7" width="3" height="2" />
+        <rect x="7" y="7" width="3" height="2" />
+      </g>
+      <g v-if="!musicOn" fill="currentColor">
+        <rect x="1" y="1" width="1" height="1" />
+        <rect x="2" y="2" width="1" height="1" />
+        <rect x="10" y="10" width="1" height="1" />
+        <rect x="11" y="11" width="1" height="1" />
+        <rect x="5" y="5" width="2" height="2" />
       </g>
     </svg>
   </button>
@@ -156,6 +207,15 @@ watch(sounds.muted, (value) => {
 .pw-audio:focus-visible {
   outline: 3px solid var(--pw-amber-300);
   outline-offset: 2px;
+}
+
+.pw-audio--music {
+  right: calc(clamp(0.85rem, 1rem + 1.5vmin, 1.6rem) + 2.85rem);
+}
+
+:global(.pw-touch) .pw-audio--music {
+  left: calc(clamp(0.85rem, 1rem + 1.5vmin, 1.6rem) + 2.85rem);
+  right: auto;
 }
 
 .pw-audio__icon {
