@@ -43,7 +43,8 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'soup', needs: { carrot: 2 }, makes: 'carrotSoup' },
   { id: 'stew', needs: { fish: 1, carrot: 1, glowcap: 1 }, makes: 'heartyStew' },
   { id: 'feast', needs: { bigFish: 1 }, makes: 'feast' },
-  { id: 'sushi', needs: { goldenFish: 1 }, makes: 'goldenSushi' }
+  { id: 'sushi', needs: { goldenFish: 1 }, makes: 'goldenSushi' },
+  { id: 'pie', needs: { pumpkin: 1, carrot: 1 }, makes: 'pumpkinPie' }
 ]
 
 /** How long a meal takes over the fire. */
@@ -67,7 +68,8 @@ export const FOOD: readonly FoodDef[] = [
   { item: 'carrotSoup', heal: 4, fill: 45, buff: { id: 'mending', ms: 45000 } },
   { item: 'heartyStew', heal: 8, fill: 80, buff: { id: 'mending', ms: 120000 } },
   { item: 'feast', heal: 10, fill: 100 },
-  { item: 'goldenSushi', heal: 24, fill: 100, buff: { id: 'lucky', ms: 120000 } }
+  { item: 'goldenSushi', heal: 24, fill: 100, buff: { id: 'lucky', ms: 120000 } },
+  { item: 'pumpkinPie', heal: 6, fill: 90, buff: { id: 'mending', ms: 150000 } }
 ]
 
 export const BUFFS: Readonly<Record<BuffId, { name: string; text: string }>> = {
@@ -91,8 +93,16 @@ export const TIRED = 15
 export const GROW_STAGE_MS = 50000
 export const CROP_STAGES = 3
 
-export function cropStage(plantedAt: number, now: number): number {
-  return Math.min(CROP_STAGES - 1, Math.floor((now - plantedAt) / GROW_STAGE_MS))
+export type CropKind = 'carrot' | 'pumpkin'
+
+/** Per crop: how long each stage takes, what it needs, what it gives. */
+export const CROPS: Readonly<Record<CropKind, { name: string; seed: 'seeds' | 'pumpkinSeeds'; stageMs: number }>> = {
+  carrot: { name: 'carrots', seed: 'seeds', stageMs: GROW_STAGE_MS },
+  pumpkin: { name: 'pumpkin', seed: 'pumpkinSeeds', stageMs: 80000 }
+}
+
+export function cropStage(plantedAt: number, now: number, kind: CropKind = 'carrot'): number {
+  return Math.min(CROP_STAGES - 1, Math.floor((now - plantedAt) / CROPS[kind].stageMs))
 }
 
 /* ------------------------------ trading ------------------------------ */
@@ -102,6 +112,7 @@ export const SELL_PRICES: Partial<Record<ItemId, number>> = {
   bigFish: 12,
   goldenFish: 80,
   carrot: 5,
+  pumpkin: 14,
   glowcap: 6
 }
 
@@ -109,7 +120,7 @@ export const SELL_PRICES: Partial<Record<ItemId, number>> = {
 export const STALL_GOODS: Readonly<Record<string, { item: ItemId; count: number; price: number }>> = {
   marketStallRed: { item: 'potion', count: 1, price: 15 },
   marketStallBlue: { item: 'seeds', count: 4, price: 6 },
-  marketStallGreen: { item: 'carrot', count: 1, price: 6 }
+  marketStallGreen: { item: 'pumpkinSeeds', count: 2, price: 10 }
 }
 
 /* ------------------------------ upgrades ----------------------------- */

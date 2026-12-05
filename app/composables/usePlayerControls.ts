@@ -125,7 +125,7 @@ export function usePlayerControls(target: Readonly<Ref<HTMLElement | null | unde
     const element = target.value
     if (!element || joystickId !== null) return
     // Overlays (the world map, HUD buttons) keep their own gestures.
-    if (event.target instanceof Element && event.target.closest('[data-no-stick]')) return
+    if (event.target instanceof Element && event.target.closest('[data-no-stick], button, a, input, select, textarea, .gh-panel, .gh-dialog, .gh-hotbar, .gh-book')) return
     joystickId = event.pointerId
     const onAnchor = anchor !== null && Math.hypot(event.clientX - anchor.x, event.clientY - anchor.y) <= anchor.r * 1.4
     joystickOrigin = onAnchor && anchor ? { x: anchor.x, y: anchor.y } : { x: event.clientX, y: event.clientY }

@@ -9,6 +9,7 @@ export type ItemId =
   | 'silverSword' | 'dashCharm' | 'swimCharm'
   | 'fish' | 'bigFish' | 'goldenFish' | 'cookedFish' | 'feast' | 'seeds' | 'carrot' | 'horseshoe'
   | 'carrotSoup' | 'heartyStew' | 'goldenSushi'
+  | 'pumpkinSeeds' | 'pumpkin' | 'pumpkinPie'
 
 export interface ItemDef {
   name: string
@@ -37,6 +38,9 @@ export const ITEMS: Readonly<Record<ItemId, ItemDef>> = {
   carrotSoup: { name: 'Carrot Soup', icon: 'iconSoup', description: 'Warming: heals 2 hearts and slowly mends you for a while.', stack: true },
   heartyStew: { name: 'Hearty Stew', icon: 'iconStew', description: 'Heals 4 hearts, fills you up, and mends you for a long while.', stack: true },
   goldenSushi: { name: 'Golden Sushi', icon: 'iconSushi', description: 'Full heal, and luck: coins drop double for two minutes.', stack: true },
+  pumpkinSeeds: { name: 'Pumpkin Seeds', icon: 'iconPumpkinSeeds', description: 'Plant on homestead soil. Pumpkins grow slowly but sell well. Tab picks which seed to sow.', stack: true },
+  pumpkin: { name: 'Pumpkin', icon: 'iconPumpkin', description: 'A big round pumpkin. Bake it into a pie, or sell it.', stack: true },
+  pumpkinPie: { name: 'Pumpkin Pie', icon: 'iconPie', description: 'Heals 3 hearts, fills you up, and mends you for a long while.', stack: true },
   seeds: { name: 'Carrot Seeds', icon: 'iconSeeds', description: 'Plant them on soil at your homestead (E on bare soil).', stack: true },
   carrot: { name: 'Carrot', icon: 'iconCarrot', description: 'Horses love them. Sell, or eat for half a heart.', stack: true },
   horseshoe: { name: 'Horse Whistle', icon: 'iconHorseshoe', description: 'Your horse comes when called. Press R to ride.', stack: false }
@@ -122,6 +126,10 @@ export type QuestGoal =
   | { kind: 'interact'; types: readonly string[]; count: number; what: string }
   /** Discover this many places in total. */
   | { kind: 'discover'; count: number }
+  /** Raise a life stat this much (or reach it, when absolute). */
+  | { kind: 'stat'; stat: QuestStat; count: number; what: string; absolute?: boolean }
+
+export type QuestStat = 'harvested' | 'cooked' | 'homeCooked' | 'travels' | 'watered' | 'catFed' | 'gifts' | 'pumpkins' | 'fishCaught' | 'bondLevel'
 
 export interface QuestReward {
   item?: ItemId
@@ -381,6 +389,75 @@ export const QUESTS: readonly QuestDef[] = [
     done: 'It let you! Oh, you must take this, for luck.',
     goal: { kind: 'interact', types: ['unicorn'], count: 1, what: 'unicorns petted' },
     reward: { coins: 40, item: 'potion', count: 1 }
+  },
+  {
+    id: 'willow-trust',
+    title: 'A Cat\'s Trust',
+    giver: 'villagerChild',
+    giverName: 'Little Wren',
+    offer: 'Is that your cat? She looks lonely! Cats need pets and fish, you know. Make her your friend! Press C to give her attention.',
+    nudge: 'Pet Willow (C) and share a fish with her when she asks. Her bond shows on the Willow card.',
+    done: 'She\'s purring at you! You two are proper friends now. Here, for her treats.',
+    goal: { kind: 'stat', stat: 'bondLevel', count: 2, what: 'bond level', absolute: true },
+    reward: { item: 'fish', count: 3, coins: 30 }
+  },
+  {
+    id: 'secret-paths',
+    title: 'Paths Only Cats Know',
+    giver: 'villagerChild',
+    giverName: 'Little Wren',
+    offer: 'Grandma says cats know secret paths between places. Open your map (M), pick a place you have found, and let Willow lead you there. Three trips!',
+    nudge: 'Open the world map (M) and tap a gold pin or Home. Willow needs to be in a good mood.',
+    done: 'You really did it! Secret cat paths! This compass belonged to my grandpa.',
+    goal: { kind: 'stat', stat: 'travels', count: 3, what: 'secret paths taken' },
+    reward: { coins: 60, item: 'potion', count: 2 },
+    after: ['willow-trust']
+  },
+  {
+    id: 'green-thumb',
+    title: 'The Green Thumb',
+    giver: 'farmerNpc',
+    giverName: 'Farmer Tilly',
+    offer: 'Your homestead soil is the best for miles. Water your crops (E on a growing plant) and they grow faster. Bring in a good harvest for me!',
+    nudge: 'Plant seeds on the soil at your homestead, water them, and harvest 8 crops.',
+    done: 'That\'s farming! Here, try pumpkins next. They grow slow, but they\'re worth it.',
+    goal: { kind: 'stat', stat: 'harvested', count: 8, what: 'crops harvested' },
+    reward: { item: 'pumpkinSeeds', count: 4, coins: 25 }
+  },
+  {
+    id: 'pumpkin-season',
+    title: 'Pumpkin Season',
+    giver: 'farmerNpc',
+    giverName: 'Farmer Tilly',
+    offer: 'Grow me three fat pumpkins! Press Tab at the soil to choose pumpkin seeds. The green stall sells more.',
+    nudge: 'Sow pumpkin seeds (Tab switches seeds), water them, and harvest 3 pumpkins.',
+    done: 'Now THOSE are pumpkins. Bake one into a pie at your home kitchen!',
+    goal: { kind: 'stat', stat: 'pumpkins', count: 3, what: 'pumpkins grown' },
+    reward: { coins: 80, item: 'pumpkinPie', count: 1 },
+    after: ['green-thumb']
+  },
+  {
+    id: 'home-cooking',
+    title: 'Home Cooking',
+    giver: 'elderNpc',
+    giverName: 'Elder Bram',
+    offer: 'A home is not a home until something is bubbling in the pot. Cook three meals in your own kitchen beside the farmhouse. It makes double!',
+    nudge: 'Your home kitchen is beside your farmhouse (the house on your map). Cook 3 dishes there.',
+    done: 'I can smell it from here! Well done. Take this for the pantry.',
+    goal: { kind: 'stat', stat: 'homeCooked', count: 3, what: 'home meals cooked' },
+    reward: { coins: 50, item: 'carrot', count: 4 }
+  },
+  {
+    id: 'gift-from-willow',
+    title: 'Little Presents',
+    giver: 'villagerMan',
+    giverName: 'Trader Oswin',
+    offer: 'A happy cat brings presents. Old wives\' tale? Keep that cat of yours happy and see what she brings you. Two gifts!',
+    nudge: 'Reach a Trusting bond with Willow and keep her happy. She will bring gifts on her own.',
+    done: 'Ha! A cat that brings gifts. You\'re a lucky one. Here\'s a gift from me too.',
+    goal: { kind: 'stat', stat: 'gifts', count: 2, what: 'gifts from Willow' },
+    reward: { item: 'goldenFish', count: 1, coins: 40 },
+    after: ['willow-trust']
   }
 ]
 

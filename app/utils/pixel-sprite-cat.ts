@@ -359,28 +359,37 @@ function standing(s: Stand): Paint {
   return out
 }
 
+/** Frames in the walk cycle. */
+const WALK_FRAMES = 6
+
+/**
+ * A real cat walk: diagonal pairs (near-front with far-back, far-front with
+ * near-back) swing on a sine, each paw lifting as it comes forward. The
+ * body dips on each footfall, the head nods a beat behind, and the tail
+ * sways the other way.
+ */
 function walkFrame(f: number): Paint {
-  const bob = f % 2 === 0 ? 1 : 0
-  const by = 16 + bob
-  const off = [-2.6, 0, 2.6, 0]
-  const lift = [0, 0, 0, 2.2]
-  const legAt = (front: boolean, hip: readonly [number, number], base: number, phase: number): Leg => ({
-    front,
-    hip,
-    foot: base + off[(f + phase) % 4]!,
-    lift: lift[(f + phase) % 4]!
-  })
-  const sway = [0, 1, 0, -1][f]!
+  const t = (f / WALK_FRAMES) * Math.PI * 2
+  const dip = Math.abs(Math.sin(t)) > 0.5 ? 0 : 1
+  const by = 16 + dip
+  const STRIDE = 4.2
+  const legAt = (front: boolean, hip: readonly [number, number], base: number, phase: number): Leg => {
+    const a = t + phase
+    // cos drives the paw back and forth; it lifts only while swinging forward.
+    return { front, hip, foot: base - Math.cos(a) * STRIDE, lift: Math.max(0, Math.sin(a)) * 2.6 }
+  }
+  const nod = Math.round(Math.sin(t - 0.8) * 0.8)
+  const sway = Math.sin(t + Math.PI) * 1.4
   return standing({
     bx: 20,
     by,
-    head: { x: 8, y: 10 + bob, turn: 1 },
-    tail: [[29.5, by - 2], [33.5, by - 6], [35.5 + sway * 0.5, by - 11], [34.5 + sway, 2.5 + bob], [31.8 + sway, 1.5 + bob]],
+    head: { x: 8, y: 10 + dip + nod, turn: 1 },
+    tail: [[29.5, by - 2], [33.5, by - 6], [35.5 + sway * 0.5, by - 11], [34.5 + sway, 2.5 + dip], [31.8 + sway, 1.5 + dip]],
     legs: {
-      nearFront: legAt(true, [12.5, by + 2], 11.5, 0),
-      farBack: legAt(false, [27, by + 2], 28, 0),
-      farFront: legAt(true, [14.5, by + 2], 14.5, 2),
-      nearBack: legAt(false, [29, by + 2], 29.5, 2)
+      nearFront: legAt(true, [12.5, by + 2], 12, 0),
+      farBack: legAt(false, [27, by + 2], 27.5, 0),
+      farFront: legAt(true, [14.5, by + 2], 14.5, Math.PI),
+      nearBack: legAt(false, [29, by + 2], 29.5, Math.PI)
     }
   })
 }
@@ -436,7 +445,7 @@ function sitFrame(f: number): Paint {
 }
 
 export const catSprites = {
-  walk: spriteFrom([0, 1, 2, 3].map(walkFrame), 140, 1),
+  walk: spriteFrom(Array.from({ length: WALK_FRAMES }, (_, i) => walkFrame(i)), 110, 1),
   sit: spriteFrom([0, 1].map(sitFrame), 900, 1),
   stare: spriteFrom([0, 1].map(stareFrame), 520, 1)
 } as const satisfies Record<string, PixelSprite>

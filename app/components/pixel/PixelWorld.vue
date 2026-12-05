@@ -4,10 +4,13 @@ import { useAutopilot, type AutopilotStatus } from '~/composables/useAutopilot'
 import { usePlayerControls } from '~/composables/usePlayerControls'
 import { useWorldInteractions } from '~/composables/useWorldInteractions'
 import { objectKey } from '~/utils/world-interactions'
+import { propSprites } from '~/utils/pixel-sprite-bank'
 import { useGameState } from '~/composables/useGameState'
 import { createCombat } from '~/utils/game-combat'
 import { ENEMIES } from '~/utils/game-data'
-import { ARMOR_TIERS, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, ENERGY_PER_S, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollCatch } from '~/utils/game-life'
+import { ARMOR_TIERS, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, CROPS, ENERGY_PER_S, FOOD, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollCatch, type CropKind } from '~/utils/game-life'
+import { BOND_LEVELS, FISH_TREATS, GIFT_EVERY_MS, GRUMPY_BELOW, HISS_EVERY_MS, HISS_RANGE_TILES, MOOD_PER_S, PET_BOND, PET_BOND_COOLDOWN_MS, PET_MOOD, PURR_COOLDOWN_MS, SNIFF_EVERY_MS, SNIFF_RANGE_TILES, TRAVEL_ENERGY_COST, TRAVEL_MOOD_COST, TRAVEL_MOOD_NEEDED, WANT_BELOW, bondLevel, rollGift } from '~/utils/game-willow'
+import type { RenderCatBubble } from '~/utils/world-renderer'
 import GameHud from '~/components/pixel/GameHud.vue'
 import { useWorldRoamers } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
@@ -209,9 +212,9 @@ const CAT_PET_SIT_MS = 3500
 type CatMode = 'follow' | 'notice' | 'run' | 'wander' | 'sit' | 'stare' | 'idle'
 
 /** Her walk cycle: four frames at 140ms, a full stride every 560ms. */
-const catWalkAnimation = { frameCount: 4, frameMs: 140 }
+const catWalkAnimation = { frameCount: 6, frameMs: 115 }
 /** The same stride at 90ms while she is genuinely running. */
-const catRunAnimation = { frameCount: 4, frameMs: 90 }
+const catRunAnimation = { frameCount: 6, frameMs: 70 }
 /** Sit and stare hold each frame much longer, so idle poses breathe. */
 const catSitAnimation = { frameCount: 2, frameMs: 900 }
 const catStareAnimation = { frameCount: 2, frameMs: 520 }
@@ -726,6 +729,7 @@ const interactions = useWorldInteractions({
     cat.stepping = false
     resetCatSteering()
     dispatchCatMeow()
+    willowPetted(now)
   },
   onHarvest: (key: string, harvested: boolean) => {
     renderer.setObjectHidden(key, harvested)
@@ -1280,20 +1284,34 @@ function lifeHint(): LifePrompt | null {
   if (fishing) return fishing.bite ? { label: 'Strike!', verb: 'Strike', type: 'fishing' } : { label: 'Reel in your line', verb: 'Reel', type: 'fishing' }
   const tiles = frontTiles()
   for (const [x, y] of [tiles[0]!, tiles[2]!]) {
-    const planted = game.state.plots[`${x}:${y}`]
+    const key = `${x}:${y}`
+    const planted = game.state.plots[key]
     if (planted !== undefined) {
-      return cropStage(planted, Date.now()) >= 2
-        ? { label: 'Harvest the carrots', verb: 'Pick', type: 'crop' }
-        : { label: 'Carrots growing...', verb: 'Look', type: 'crop' }
+      const kind: CropKind = game.state.plotKind[key] ?? 'carrot'
+      const name = CROPS[kind].name
+      const stage = cropStage(planted, Date.now(), kind)
+      if (stage >= 2) return { label: `Harvest the ${name}`, verb: 'Pick', type: 'crop' }
+      if (game.state.watered[key] !== stage) return { label: `Water the ${name} (grows faster)`, verb: 'Water', type: 'crop' }
+      return { label: `${name.charAt(0).toUpperCase()}${name.slice(1)} growing...`, verb: 'Look', type: 'crop' }
     }
     if (bareSoil(x, y)) {
-      return game.count('seeds') > 0
-        ? { label: `Plant seeds (${game.count('seeds')} left)`, verb: 'Plant', type: 'soil' }
-        : { label: 'Bare soil · seeds at the blue stall', verb: 'Look', type: 'soil' }
+      const seed = chosenSeed()
+      if (!seed) return { label: 'Bare soil · seeds at the blue and green stalls', verb: 'Look', type: 'soil' }
+      const both = game.count('seeds') > 0 && game.count('pumpkinSeeds') > 0
+      const left = game.count(CROPS[seed].seed)
+      return { label: `Plant ${seed === 'pumpkin' ? 'pumpkin' : 'carrot'} seeds (${left})${both ? ' · Tab switches' : ''}`, verb: 'Plant', type: 'soil' }
     }
   }
   for (const [x, y] of [tiles[0]!, tiles[1]!]) if (worldMap.ground[y]?.charAt(x) === '~' && !swimming) return { label: 'Cast your line', verb: 'Fish', type: 'water' }
   return null
+}
+
+/** The seed E would sow: your pick if you have it, else whatever you have. */
+function chosenSeed(): CropKind | null {
+  const pick = game.state.seedChoice
+  if (game.count(CROPS[pick].seed) > 0) return pick
+  const other: CropKind = pick === 'carrot' ? 'pumpkin' : 'carrot'
+  return game.count(CROPS[other].seed) > 0 ? other : null
 }
 
 /** The prompt the HUD shows: farming and fishing win over nearby props. */
@@ -1350,23 +1368,50 @@ function freeAction(now: number): boolean {
     const key = `${x}:${y}`
     const planted = game.state.plots[key]
     if (planted !== undefined) {
-      if (cropStage(planted, Date.now()) < 2) { say('Not ripe yet. Carrots take a few minutes to grow.'); return true }
+      const kind: CropKind = game.state.plotKind[key] ?? 'carrot'
+      const stage = cropStage(planted, Date.now(), kind)
+      if (stage < 2) {
+        if (game.state.watered[key] === stage) { say(`Already watered. The ${CROPS[kind].name} are drinking it up.`); return true }
+        // Watering skips most of the current stage.
+        game.state.plots[key] = planted - CROPS[kind].stageMs * 0.6
+        game.state.watered[key] = cropStage(game.state.plots[key]!, Date.now(), kind)
+        game.state.life.watered += 1
+        sfx('potion')
+        combat.floaters.push({ x: (x + 0.5) * tileSize, y: y * tileSize, text: 'splash!', color: '#8ac8f0', bornAt: now })
+        say(`You water the ${CROPS[kind].name}. They perk right up!`)
+        cropsAt = 0
+        return true
+      }
       delete game.state.plots[key]
-      const n = 2 + (Math.random() < 0.35 ? 1 : 0)
-      game.addItem('carrot', n)
-      if (Math.random() < 0.5) game.addItem('seeds')
-      game.state.life.harvested += n
-      sfx('coin')
-      say(`You pull up ${n} plump carrots!`)
+      delete game.state.plotKind[key]
+      delete game.state.watered[key]
+      if (kind === 'pumpkin') {
+        game.addItem('pumpkin', 1)
+        if (Math.random() < 0.4) game.addItem('pumpkinSeeds')
+        game.state.life.pumpkins += 1
+        game.state.life.harvested += 1
+        sfx('chest')
+        say('You heave up a big round pumpkin!')
+      } else {
+        const n = 2 + (Math.random() < 0.35 ? 1 : 0)
+        game.addItem('carrot', n)
+        if (Math.random() < 0.5) game.addItem('seeds')
+        game.state.life.harvested += n
+        sfx('coin')
+        say(`You pull up ${n} plump carrots!`)
+      }
       cropsAt = 0
       return true
     }
     if (bareSoil(x, y)) {
-      if (game.count('seeds') <= 0) { say('You need seeds. The blue market stall in Hearthwick sells them.'); return true }
-      game.state.items.seeds = game.count('seeds') - 1
+      const seed = chosenSeed()
+      if (!seed) { say('You need seeds. Carrot seeds at the blue stall, pumpkin seeds at the green stall in Hearthwick.'); return true }
+      const item = CROPS[seed].seed
+      game.state.items[item] = game.count(item) - 1
       game.state.plots[key] = Date.now()
+      if (seed === 'pumpkin') game.state.plotKind[key] = 'pumpkin'
       sfx('dash')
-      say('You sow carrot seeds. They will be ready in a few minutes.')
+      say(seed === 'pumpkin' ? 'You plant a pumpkin seed. Pumpkins take a while; water them to help.' : 'You sow carrot seeds. Water them to grow faster.')
       cropsAt = 0
       return true
     }
@@ -1396,7 +1441,9 @@ function updateLife(now: number): void {
     const wall = Date.now()
     for (const [key, at] of Object.entries(game.state.plots)) {
       const [x, y] = key.split(':').map(Number) as [number, number]
-      crops.push({ x: (x + 0.5) * tileSize, y: (y + 1) * tileSize - 1, stage: cropStage(at, wall) })
+      const kind: CropKind = game.state.plotKind[key] ?? 'carrot'
+      const stage = cropStage(at, wall, kind)
+      crops.push({ x: (x + 0.5) * tileSize, y: (y + 1) * tileSize - 1, stage, kind, wet: stage < 2 && game.state.watered[key] === stage })
     }
   }
   // Night and day.
@@ -1484,10 +1531,172 @@ function afterEat(now: number, item: string, buff?: string): void {
   if (buff === 'lucky') game.banner('Lucky!', 'Coins drop double for two minutes')
 }
 
+/* ------------------------------ Willow ------------------------------ */
+
+/** Treasure Willow can sniff out: chests, relics and glowcaps not yet taken. */
+const TREASURE = worldMap.objects.filter((o) => o.type === 'chest' || o.type === 'relic' || o.type === 'glowcap')
+let catBubble: RenderCatBubble | null = null
+/** A one-off bubble (gift, treasure, hiss, love) shows over her want for a while. */
+let catBubbleUntil = 0
+let giftClock = 0
+let sniffAt = 0
+let hissAt = 0
+
+function catDistanceTiles(): number {
+  return Math.hypot(cat.x - player.x, cat.y - player.y) / tileSize
+}
+
+function showCatBubble(kind: RenderCatBubble['kind'], now: number, ms: number, dx = 0, dy = 0): void {
+  catBubble = { kind, dx, dy, bornAt: now }
+  catBubbleUntil = now + ms
+}
+
+/** C: give Willow what she wants. A fish when she asks for one, else a pet. */
+function careForWillow(now: number): void {
+  if (catDistanceTiles() > 2.6) { say('Willow is too far away. She follows you, so walk a few steps and try again.'); return }
+  const w = game.state.willow
+  const treat = FISH_TREATS.find((t) => game.count(t.item) > 0)
+  if (w.want === 'food' && treat) { feedWillow(now, treat); return }
+  if (w.want === 'food') say('Willow wants a fish. Catch one at any water, or grill one at a fire.')
+  cat.mode = 'sit'
+  cat.modeUntil = now + 1400
+  cat.sitting = true
+  cat.moving = false
+  resetCatSteering()
+  dispatchCatMeow()
+  willowPetted(now)
+}
+
+function willowPetted(now: number): void {
+  const w = game.state.willow
+  const wanted = w.want === 'pet'
+  w.mood = Math.min(100, w.mood + PET_MOOD * (wanted ? 1.5 : 1))
+  const wall = Date.now()
+  let gained = 0
+  if (wall - w.lastBondPetAt > PET_BOND_COOLDOWN_MS || wanted) {
+    gained = PET_BOND * (wanted ? 2 : 1)
+    w.lastBondPetAt = wall
+  }
+  if (wanted) w.want = null
+  bondUp(now, gained)
+  showCatBubble('love', now, 1400)
+  // Friendly and up: her purr mends you.
+  if (bondLevel(w.bond) >= 2 && wall - w.lastPurrAt > PURR_COOLDOWN_MS && game.state.health < game.state.maxHearts * 2 && w.mood >= GRUMPY_BELOW) {
+    w.lastPurrAt = wall
+    game.state.health = Math.min(game.state.maxHearts * 2, game.state.health + 1)
+    combat.floaters.push({ x: player.x, y: player.y - tileSize, text: 'purr +\u2665', color: '#ff9ab0', bornAt: now })
+  }
+}
+
+function feedWillow(now: number, treat: (typeof FISH_TREATS)[number]): void {
+  const w = game.state.willow
+  game.state.items[treat.item] = game.count(treat.item) - 1
+  w.mood = Math.min(100, w.mood + treat.mood)
+  w.want = null
+  game.state.life.catFed += 1
+  bondUp(now, treat.bond)
+  cat.mode = 'sit'
+  cat.modeUntil = now + 2200
+  dispatchCatMeow()
+  sfx('eat')
+  showCatBubble('love', now, 1800)
+  say(treat.item === 'cookedFish' ? 'Willow gobbles the grilled fish and purrs like a little engine.' : 'Willow munches the fish happily.')
+}
+
+function bondUp(now: number, points: number): void {
+  if (points <= 0) return
+  const w = game.state.willow
+  const before = bondLevel(w.bond)
+  w.bond += points
+  const after = bondLevel(w.bond)
+  combat.floaters.push({ x: cat.x, y: cat.y - tileSize, text: `+${points} bond`, color: '#ff9ab0', bornAt: now })
+  if (after > before) {
+    const level = BOND_LEVELS[after]!
+    game.banner(`Willow is ${level.name}!`, level.perk)
+    sfx('ability')
+  }
+}
+
+function updateWillow(now: number, dt: number, active: boolean): void {
+  const w = game.state.willow
+  const level = bondLevel(w.bond)
+  if (active) {
+    w.mood = Math.max(0, w.mood - MOOD_PER_S * dt)
+    if (w.want === null && w.mood < WANT_BELOW) w.want = Math.random() < 0.55 ? 'pet' : 'food'
+    if (w.mood >= 85) w.want = null
+  }
+  const happy = w.mood >= GRUMPY_BELOW
+  // Trusting: a present every so often while she is content.
+  if (active && level >= 3 && w.mood >= 50) {
+    giftClock += dt * 1000
+    if (giftClock >= GIFT_EVERY_MS) {
+      giftClock = 0
+      const gift = rollGift(Math.random())
+      game.addItem(gift.item, gift.count)
+      game.state.life.gifts += 1
+      showCatBubble('gift', now, 3000)
+      sfx('chest')
+      say(`Willow drops ${gift.text} at your feet!`)
+    }
+  }
+  // Devoted: she noses out treasure nearby and points the way.
+  if (level >= 4 && happy && now >= sniffAt) {
+    sniffAt = now + SNIFF_EVERY_MS
+    let best: { dx: number; dy: number; d: number } | null = null
+    const cx = cat.x / tileSize
+    const cy = cat.y / tileSize
+    for (const o of TREASURE) {
+      if (game.state.taken.includes(objectKey(o))) continue
+      const dx = o.x + 0.5 - cx
+      const dy = o.y + 0.5 - cy
+      const d = Math.hypot(dx, dy)
+      if (d <= SNIFF_RANGE_TILES && d > 1.5 && (!best || d < best.d)) best = { dx, dy, d }
+    }
+    if (best && now >= catBubbleUntil) showCatBubble('sense', now, 3200, best.dx, best.dy)
+  }
+  // Soulmate: at night she hisses, and nearby foes flee.
+  if (level >= 5 && happy && combat.night && now >= hissAt) {
+    const scared = combat.enemies.filter((e) => e.alive && Math.hypot(e.x - cat.x, e.y - cat.y) < HISS_RANGE_TILES * tileSize)
+    if (scared.length > 0) {
+      hissAt = now + HISS_EVERY_MS
+      for (const e of scared) {
+        const d = Math.hypot(e.x - cat.x, e.y - cat.y) || 1
+        e.kx = ((e.x - cat.x) / d) * 0.9
+        e.ky = ((e.y - cat.y) / d) * 0.9
+        e.hurtUntil = now + 900
+      }
+      showCatBubble('hiss', now, 1500)
+      say('Willow arches her back and HISSES. The night creatures back away!')
+    }
+  }
+  // Bubble: a one-off moment first, else what she wants.
+  if (now >= catBubbleUntil) {
+    catBubble = w.want ? { kind: w.want === 'pet' ? 'heart' : 'fish', bornAt: catBubble?.kind === (w.want === 'pet' ? 'heart' : 'fish') ? catBubble.bornAt : now } : null
+  }
+  renderState.catBubble = catBubble
+}
+
+/** Walk away from the fire and the cooking menu folds itself away. */
+function updateCookRange(): void {
+  if (game.ui.panel !== 'cook' || !cookFire) return
+  if (Math.hypot(player.x - cookFire.x, player.y - cookFire.y) > tileSize * 3.2) {
+    game.ui.panel = null
+    if (cooking) {
+      cooking = null
+      game.ui.cooking = null
+      say('You walked away from the fire. Nothing burned, at least.')
+    }
+  }
+}
+
+let needsTickAt = 0
 function updateNeeds(now: number, dt: number): void {
+  updateCookRange()
+  if (now - needsTickAt > 500) { needsTickAt = now; tickNeeds.value++ }
   if (cooking && now - cooking.bornAt >= cooking.durationMs) {
     const home = game.ui.cookAt === 'home'
     const made = game.cook(cooking.recipe, home ? 2 : 1)
+    if (made && home) game.state.life.homeCooked += 1
     cooking = null
     game.ui.cooking = null
     if (made) {
@@ -1497,6 +1706,7 @@ function updateNeeds(now: number, dt: number): void {
   }
   if (eating && now - eating.bornAt > 700) eating = null
   const active = !autopilot.status.value.active && !fallen && !sleepScene.value && !game.ui.dialog && !game.ui.panel
+  updateWillow(now, dt, active)
   if (active) {
     const drain = riding ? 0.8 : 1
     game.state.hunger = Math.max(0, game.state.hunger - HUNGER_PER_S * dt)
@@ -1747,7 +1957,7 @@ function updateAdventure(now: number, dt: number): void {
   const hostile = !autopilot.status.value.active && !fallen && now >= warpUntil && !game.ui.dialog
   const events = combat.update(now, now < hitStopUntil ? 0 : dt * 1000, player.x, player.y, hostile)
   for (const p of events.picked) {
-    if (p.kind === 'coin') game.addItem('coin', p.value * (game.buffActive('lucky') ? 2 : 1))
+    if (p.kind === 'coin') game.addItem('coin', Math.round(p.value * (game.buffActive('lucky') ? 2 : 1) * (bondLevel(game.state.willow.bond) >= 5 ? 1.25 : 1)))
     else game.heal(p.value)
     sfx(p.kind)
   }
@@ -2100,6 +2310,21 @@ function buildBigMapBase(): void {
   bigMapBase = base
 }
 
+/** Willow's face, for the travel card and the journey scene. */
+const willowIcon = ref('')
+onMounted(() => {
+  const sprite = (propSprites as unknown as Record<string, { palette: Record<string, string>; frames: string[][] }>).iconWillow
+  const rows = sprite?.frames[0]
+  if (!sprite || !rows) return
+  const c = document.createElement('canvas')
+  c.width = rows[0]!.length
+  c.height = rows.length
+  const g = c.getContext('2d')
+  if (!g) return
+  rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const col = sprite.palette[row.charAt(x)]; if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1) } } })
+  willowIcon.value = c.toDataURL()
+})
+
 /** Your farmhouse, the one place on the map that is home. */
 const HOME = (() => {
   const house = worldMap.objects.find((o) => o.type === 'farmhouse')
@@ -2278,9 +2503,13 @@ function mapCentre(): { x: number; y: number } {
   return rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : { x: 0, y: 0 }
 }
 
+/** Where a press on the map began, to tell a tap from a drag. */
+let mapTapStart: { x: number; y: number; id: number } | null = null
+
 function onMapPointerDown(event: PointerEvent): void {
   if (!mapOpen.value) return
-  if (event.target instanceof Element && event.target.closest('button')) return
+  if (event.target instanceof Element && event.target.closest('button, .pw-travel')) return
+  mapTapStart = mapPointers.size === 0 ? { x: event.clientX, y: event.clientY, id: event.pointerId } : null
   mapPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
   ;(event.currentTarget as Element).setPointerCapture?.(event.pointerId)
   if (mapPointers.size === 2) {
@@ -2310,8 +2539,112 @@ function onMapPointerMove(event: PointerEvent): void {
 }
 
 function onMapPointerUp(event: PointerEvent): void {
+  const tap = mapTapStart
+  if (tap && tap.id === event.pointerId && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 7) mapTap(event.clientX, event.clientY)
+  mapTapStart = null
   mapPointers.delete(event.pointerId)
   if (mapPointers.size < 2) mapPinchDistance = 0
+}
+
+/* --------------------- Willow's secret paths ---------------------- */
+
+/** A tap on the world map: pick the found place (or home) under it. */
+function mapTap(clientX: number, clientY: number): void {
+  const canvas = bigMapEl.value
+  if (!canvas) return
+  const rect = canvas.getBoundingClientRect()
+  const pxPerTile = rect.width / worldMap.width
+  const tx = (clientX - rect.left) / pxPerTile
+  const ty = (clientY - rect.top) / pxPerTile
+  const reach = Math.max(2.5, 22 / pxPerTile)
+  let best: { id: string; name: string; x: number; y: number; d: number; home?: boolean } | null = null
+  for (const landmark of worldMap.landmarks) {
+    if (!discovered.has(landmark.id)) continue
+    const d = Math.hypot(landmark.x + 0.5 - tx, landmark.y + 0.5 - ty)
+    if (d <= reach && (!best || d < best.d)) best = { id: landmark.id, name: landmark.label, x: landmark.x, y: landmark.y, d }
+  }
+  if (HOME) {
+    // The house icon sits just above the farmhouse centre.
+    const d = Math.hypot(HOME.x - tx, HOME.y - 1.5 - ty)
+    if (d <= reach * 1.2 && (!best || d < best.d)) best = { id: 'home', name: 'Home', x: Math.round(HOME.x), y: Math.round(HOME.y + 2), d, home: true }
+  }
+  game.ui.travel = best ? { id: best.id, name: best.name, x: best.x, y: best.y, home: best.home } : null
+}
+
+/** Why Willow can't lead you right now, or null when she can. */
+const travelBlock = computed((): string | null => {
+  void tickNeeds.value
+  const w = game.state.willow
+  if (bondLevel(w.bond) < 1) return 'Willow does not trust you enough yet. Pet her (C) and share a fish when she asks.'
+  if (w.mood < TRAVEL_MOOD_NEEDED) return 'Willow is grumpy. Give her some attention (C) first.'
+  if (game.state.energy < TRAVEL_ENERGY_COST) return 'You are too tired for the journey. Sleep first.'
+  if (performance.now() < combatUntil) return 'Not in the middle of a fight!'
+  return null
+})
+/** Bumped by the needs loop so the travel card re-checks mood and energy. */
+const tickNeeds = ref(0)
+
+const travelScene = ref<{ name: string } | null>(null)
+
+/* H hides every piece of HUD for a clean view; a class on <html> reaches the page HUD too. */
+watch(() => game.ui.hudHidden || !!travelScene.value, (hidden) => {
+  if (typeof document !== 'undefined') document.documentElement.classList.toggle('pw-hud-hidden', hidden)
+})
+
+
+function startTravel(): void {
+  const dest = game.ui.travel
+  if (!dest || travelBlock.value) return
+  game.ui.travel = null
+  toggleMap(false)
+  if (riding) riding = false
+  stopFishing()
+  travelScene.value = { name: dest.name }
+  sfx('dash')
+  const now = performance.now()
+  warpUntil = now + 2400
+  combat.grantInvuln(now, 3200)
+  window.setTimeout(() => {
+    // Land on the first open tile around the place, spiralling out.
+    let placed = false
+    for (let r = 1; r < 7 && !placed; r++) {
+      for (let dy = -r; dy <= r && !placed; dy++) {
+        for (let dx = -r; dx <= r && !placed; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
+          const x = (dest.x + dx) * tileSize + tileSize / 2
+          const y = (dest.y + dy + 1) * tileSize - PLAYER_HALF_H - 1
+          if (!boxBlocked(x, y) && worldMap.ground[dest.y + dy]?.charAt(dest.x + dx) !== '~') {
+            player.x = x
+            player.y = y
+            placed = true
+          }
+        }
+      }
+    }
+    player.direction = 'down'
+    cat.x = player.x - tileSize
+    cat.y = player.y
+    if (catBoxBlocked(cat.x, cat.y)) cat.x = player.x + tileSize
+    cat.targetX = cat.x
+    cat.targetY = cat.y
+    resetCatSteering()
+    knockback.active = false
+    const target = cameraTarget()
+    camera.x = target.x
+    camera.y = target.y
+    updateNearby(Math.floor(player.x / tileSize), Math.floor(player.y / tileSize))
+    const w = game.state.willow
+    w.mood = Math.max(0, w.mood - TRAVEL_MOOD_COST)
+    game.state.energy = Math.max(0, game.state.energy - TRAVEL_ENERGY_COST)
+    game.state.life.travels += 1
+    const t = performance.now()
+    clock.setHour(t, (clock.hourAt(t) + 1) % 24)
+  }, 1150)
+  window.setTimeout(() => {
+    travelScene.value = null
+    game.banner(dest.name, 'Willow found the way')
+    showCatBubble('love', performance.now(), 1600)
+  }, 2300)
 }
 
 function onMapWheel(event: WheelEvent): void {
@@ -2468,6 +2801,8 @@ function ownsEventTarget(event: KeyboardEvent): boolean {
   const element = rootEl.value
   const node = event.target
   if (!element || !(node instanceof Node)) return false
+  // After a HUD button closes itself, focus falls back to <body>: still ours.
+  if (node === document.body || node === document.documentElement) return true
   return node === element || element.contains(node)
 }
 
@@ -2497,12 +2832,21 @@ function onInteractionKey(event: KeyboardEvent): void {
   if (event.code === 'KeyQ') {
     event.preventDefault()
     const used = game.eatOrDrink()
-    if (used) afterEat(now, used, used === 'goldenSushi' ? 'lucky' : used === 'carrotSoup' || used === 'heartyStew' ? 'mending' : undefined)
+    if (used) afterEat(now, used, FOOD.find((f) => f.item === used)?.buff?.id)
     else say('You are full, and your hearts are full too.')
     return
   }
   if (event.code === 'KeyI' || event.code === 'KeyB') { event.preventDefault(); game.ui.panel = game.ui.panel === 'bag' ? null : 'bag'; return }
   if (event.code === 'KeyR') { event.preventDefault(); toggleRide(now); return }
+  if (event.code === 'KeyC') { event.preventDefault(); careForWillow(now); return }
+  if (event.code === 'KeyH') { event.preventDefault(); game.ui.hudHidden = !game.ui.hudHidden; return }
+  if (event.code === 'Tab' && farmTile()) {
+    event.preventDefault()
+    game.state.seedChoice = game.state.seedChoice === 'carrot' ? 'pumpkin' : 'carrot'
+    say(`You'll sow ${game.state.seedChoice} seeds.`)
+    shownPrompt = ''
+    return
+  }
   if (event.code === 'KeyJ') { event.preventDefault(); game.ui.panel = game.ui.panel === 'journal' ? null : 'journal'; return }
   if (event.code !== 'KeyE' && event.code !== 'Space') return
   event.preventDefault()
@@ -2630,6 +2974,13 @@ defineExpose({
       <div class="pixel-world__sleep-z"><span>z</span><span>z</span><span>Z</span></div>
       <div class="pixel-world__sleep-text">{{ sleepScene.text }}</div>
     </div>
+    <div v-if="travelScene" class="pw-journey" aria-hidden="true">
+      <div class="pw-journey__trail">
+        <span v-for="i in 9" :key="i" class="pw-journey__paw" :style="{ animationDelay: (i * 0.11) + 's', left: (6 + i * 9.5) + '%', top: (52 + Math.sin(i * 1.2) * 9) + '%' }">🐾</span>
+        <img v-if="willowIcon" :src="willowIcon" alt="" class="pw-journey__cat" />
+      </div>
+      <p class="pw-journey__text">Willow leads you along a secret path to <b>{{ travelScene.name }}</b>…</p>
+    </div>
     <ClientOnly><GameHud v-show="!mapOpen" :minimap="minimapVisible" /></ClientOnly>
     <canvas
       ref="canvasEl"
@@ -2659,6 +3010,26 @@ defineExpose({
         <button type="button" aria-label="Fill the screen with the map" @click.stop="fillMapScreen">⤢</button>
         <button type="button" class="pixel-world__map-close" aria-label="Close the map" @click.stop="toggleMap(false)">✕</button>
       </div>
+      <div v-if="mapOpen && !game.ui.travel" class="pw-travel-hint">Tap a <b>gold pin</b> or <b>Home</b> to follow Willow's secret path</div>
+      <Transition name="pw-travel">
+        <div v-if="mapOpen && game.ui.travel" class="pw-travel" role="dialog" aria-label="Travel with Willow">
+          <img v-if="willowIcon" :src="willowIcon" alt="" class="pw-travel__cat" />
+          <div class="pw-travel__body">
+            <div class="pw-travel__kicker">Willow's secret path</div>
+            <strong class="pw-travel__to">{{ game.ui.travel.name }}</strong>
+            <p v-if="travelBlock" class="pw-travel__block">{{ travelBlock }}</p>
+            <p v-else class="pw-travel__cost">
+              <span>⚡ −{{ TRAVEL_ENERGY_COST }} energy</span>
+              <span>♥ Willow −{{ TRAVEL_MOOD_COST }} mood</span>
+              <span>☾ 1 hour passes</span>
+            </p>
+            <div class="pw-travel__actions">
+              <button type="button" class="pw-travel__go" :disabled="!!travelBlock" @click.stop="startTravel">Follow Willow</button>
+              <button type="button" class="pw-travel__no" @click.stop="game.ui.travel = null">Not now</button>
+            </div>
+          </div>
+        </div>
+      </Transition>
       <div class="pixel-world__map-stage">
       <div ref="mapBoxEl" class="pixel-world__map-box" :style="[mapAspect, mapBoxStyle]">
         <canvas
@@ -2881,6 +3252,94 @@ defineExpose({
     min-width: 0;
   }
 }
+.pw-travel-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 3.2rem;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 0.35rem 0.8rem;
+  font-family: var(--pw-font-pixel);
+  font-size: 0.72rem;
+  color: #fff4d8;
+  background: rgba(44, 36, 22, 0.78);
+  border-radius: 3px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.pw-travel-hint b { color: #ffd24a; font-weight: 700; }
+.pw-travel {
+  position: absolute;
+  left: 50%;
+  bottom: 3rem;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  width: min(25rem, 92vw);
+  padding: 0.8rem 0.9rem 0.75rem;
+  font-family: var(--pw-font-pixel);
+  color: #2c2416;
+  background:
+    radial-gradient(circle at 88% 14%, rgba(201, 144, 94, 0.18), transparent 40%),
+    #f8eed9;
+  border: 2px solid #2c2416;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(255, 252, 240, 0.6), 0 4px 0 0 #2c2416, 0 14px 30px rgba(16, 26, 19, 0.45);
+  pointer-events: auto;
+}
+.pw-travel::before {
+  /* A dotted path doodled along the top edge, like a hand-drawn map route. */
+  content: '';
+  position: absolute;
+  left: 4.4rem;
+  right: 1rem;
+  top: 0.45rem;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #c9905e 0 4px, transparent 4px 9px);
+  opacity: 0.7;
+}
+.pw-travel__cat { width: 3.2rem; height: 3.2rem; image-rendering: pixelated; flex: none; animation: pw-cat-bob 1.4s ease-in-out infinite; }
+.pw-travel__body { display: grid; gap: 0.25rem; min-width: 0; }
+.pw-travel__kicker { margin-top: 0.3rem; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a5a34; }
+.pw-travel__to { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.02em; }
+.pw-travel__cost { display: flex; flex-wrap: wrap; gap: 0.25rem 0.7rem; margin: 0; font-size: 0.64rem; color: #55482e; }
+.pw-travel__block { margin: 0; font-size: 0.68rem; line-height: 1.4; color: #a0402a; }
+.pw-travel__actions { display: flex; gap: 0.45rem; margin-top: 0.3rem; }
+.pw-travel__actions button { padding: 0.3rem 0.75rem; font: inherit; font-size: 0.72rem; font-weight: 700; color: #2c2416; border: 2px solid #2c2416; border-radius: 2px; cursor: pointer; }
+.pw-travel__go { background: #f6e2a4; box-shadow: 0 2px 0 0 #2c2416; }
+.pw-travel__go:hover:not(:disabled) { background: #fbeec0; }
+.pw-travel__go:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.pw-travel__go:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+.pw-travel__no { background: #f1e2c4; }
+.pw-travel-enter-active, .pw-travel-leave-active { transition: opacity 0.18s, transform 0.18s; }
+.pw-travel-enter-from, .pw-travel-leave-to { opacity: 0; transform: translate(-50%, 8px); }
+@keyframes pw-cat-bob { 50% { transform: translateY(-3px) rotate(-3deg); } }
+
+/* The journey: night-blue parchment, paw prints stepping across, Willow trotting ahead. */
+.pw-journey {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 55%, #2a3256 0%, #141a2c 70%);
+  animation: pw-journey 2.3s ease-in-out forwards;
+}
+.pw-journey__trail { position: absolute; inset: 0; }
+.pw-journey__paw { position: absolute; font-size: 1.3rem; opacity: 0; filter: sepia(1) saturate(3) hue-rotate(-10deg) brightness(1.2); animation: pw-paw 1.6s ease-out forwards; }
+.pw-journey__paw:nth-child(even) { margin-top: 1.4rem; }
+.pw-journey__cat { position: absolute; top: 44%; left: 4%; width: 3.6rem; height: 3.6rem; image-rendering: pixelated; animation: pw-trot 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards; }
+.pw-journey__text { position: absolute; bottom: 22%; margin: 0; font-family: var(--pw-font-pixel); font-size: 1rem; letter-spacing: 0.04em; color: #e5d0a8; text-align: center; }
+.pw-journey__text b { color: #ffd24a; }
+@keyframes pw-journey { 0% { opacity: 0; } 14% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pw-paw { 0% { opacity: 0; transform: scale(0.4); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 0.25; } }
+@keyframes pw-trot { 0% { left: 4%; transform: translateY(0); } 25% { transform: translateY(-6px); } 50% { transform: translateY(0); } 75% { transform: translateY(-6px); } 100% { left: 92%; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .pw-journey__cat, .pw-journey__paw, .pw-travel__cat { animation: none; opacity: 1; }
+}
+
 .pixel-world__sleep {
   position: absolute;
   inset: 0;
