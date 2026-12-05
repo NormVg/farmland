@@ -7,6 +7,7 @@
 export type ItemId =
   | 'potion' | 'glowcap' | 'runeKey' | 'relic' | 'coin' | 'heartContainer'
   | 'silverSword' | 'dashCharm' | 'swimCharm'
+  | 'fish' | 'bigFish' | 'goldenFish' | 'cookedFish' | 'feast' | 'seeds' | 'carrot' | 'horseshoe'
 
 export interface ItemDef {
   name: string
@@ -26,10 +27,18 @@ export const ITEMS: Readonly<Record<ItemId, ItemDef>> = {
   heartContainer: { name: 'Heart Container', icon: 'iconHeartContainer', description: 'One more heart, forever.', stack: true },
   silverSword: { name: 'Silver Sword', icon: 'iconSilverSword', description: 'A blessed blade. Deals double damage.', stack: false },
   dashCharm: { name: 'Winged Boots', icon: 'iconDash', description: 'Press Shift to dash.', stack: false },
-  swimCharm: { name: 'Selkie Scale', icon: 'iconSwim', description: 'You can swim across deep water.', stack: false }
+  swimCharm: { name: 'Selkie Scale', icon: 'iconSwim', description: 'You can swim across deep water.', stack: false },
+  fish: { name: 'Raw Fish', icon: 'iconFish', description: 'Cook it at a campfire, or sell it to the merchant.', stack: true },
+  bigFish: { name: 'Big Pike', icon: 'iconBigFish', description: 'A whopper! Cook it into a feast.', stack: true },
+  goldenFish: { name: 'Golden Fish', icon: 'iconGoldenFish', description: 'Rare and shining. The merchant pays a fortune.', stack: true },
+  cookedFish: { name: 'Grilled Fish', icon: 'iconCookedFish', description: 'Heals 2 hearts. Q eats food before potions.', stack: true },
+  feast: { name: 'Fish Feast', icon: 'iconFeast', description: 'Heals 5 hearts.', stack: true },
+  seeds: { name: 'Carrot Seeds', icon: 'iconSeeds', description: 'Plant them on soil at your homestead (E on bare soil).', stack: true },
+  carrot: { name: 'Carrot', icon: 'iconCarrot', description: 'Horses love them. Sell, or eat for half a heart.', stack: true },
+  horseshoe: { name: 'Horse Whistle', icon: 'iconHorseshoe', description: 'Your horse comes when called. Press R to ride.', stack: false }
 }
 
-export type AbilityId = 'dash' | 'swim' | 'unseal'
+export type AbilityId = 'dash' | 'swim' | 'unseal' | 'ride'
 
 export interface EnemyDef {
   name: string

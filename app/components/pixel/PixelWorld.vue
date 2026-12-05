@@ -6,7 +6,8 @@ import { useWorldInteractions } from '~/composables/useWorldInteractions'
 import { objectKey } from '~/utils/world-interactions'
 import { useGameState } from '~/composables/useGameState'
 import { createCombat } from '~/utils/game-combat'
-import { ENEMIES, POTION_PRICE, SWORD_DAMAGE } from '~/utils/game-data'
+import { ENEMIES } from '~/utils/game-data'
+import { ARMOR_TIERS, BITE_MAX_MS, BITE_MIN_MS, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, cropStage, rollCatch } from '~/utils/game-life'
 import GameHud from '~/components/pixel/GameHud.vue'
 import { useWorldRoamers } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
@@ -14,7 +15,7 @@ import { createCollisionGrid, getLandmarkAt, getObjectFootprint, solidObjectType
 import { WorldClock, formatHour, regionAt, skyAt, type RegionBox } from '~/utils/world-atmosphere'
 import worldRegions from '~/utils/world-regions.json'
 import { clearJournal, loadJournal, saveJournal } from '~/utils/world-save'
-import { WorldRenderer, type PlayerDirection, type RenderCompanionState, type RenderDash, type RenderEnemy, type RenderState } from '~/utils/world-renderer'
+import { WorldRenderer, type PlayerDirection, type RenderCompanionState, type RenderCrop, type RenderDash, type RenderEnemy, type RenderFishing, type RenderState, type SwordTier } from '~/utils/world-renderer'
 
 /**
  * Gameplay is defined in tiles, not pixels, so it follows the map's own tile
@@ -1167,18 +1168,8 @@ type AdvTarget = { key: string; type: string; x: number; y: number; width: numbe
 function adventureInteract(target: AdvTarget, now: number): boolean {
   game.noteAction(target.type)
   if (game.talkTo(target.type)) return true
-  // Market stalls sell healing potions.
-  if (target.type.startsWith('marketStall')) {
-    if (game.state.coins >= POTION_PRICE) {
-      game.state.coins -= POTION_PRICE
-      game.addItem('potion')
-      sfx('coin')
-      interactions.arrive(target, `You buy a healing potion for ${POTION_PRICE} coins. (${game.count('potion')} potions)`, 'market-coins')
-    } else {
-      interactions.arrive(target, `Potions cost ${POTION_PRICE} coins. Monsters drop coins; so do chests!`, 'market-coins')
-    }
-    return true
-  }
+  const life = lifeInteract(target, now)
+  if (life) return true
   const scene = (text: string, consequence: Parameters<typeof interactions.arrive>[2]): void => {
     interactions.arrive(target, text, consequence)
     window.dispatchEvent(new CustomEvent('pw:interact', { detail: { cue: 'interact', type: target.type, x: target.x, y: target.y } }))
@@ -1242,22 +1233,289 @@ function adventureInteract(target: AdvTarget, now: number): boolean {
   return false
 }
 
+/* ------------------------------------------------------------------ */
+/* Life: fishing, farming, cooking, sleeping, riding, shops, boards    */
+/* ------------------------------------------------------------------ */
+
+let riding = false
+let fishing: RenderFishing & { biteAt: number; strikeUntil: number } | null = null
+const crops: RenderCrop[] = []
+let cropsAt = 0
+let lastTrophyCheck = 0
+let pendingOffer: { kind: 'sword' | 'armor'; until: number } | null = null
+const sleepFade = ref(false)
+const HOUSE_TYPES = new Set(['cottage', 'house', 'hut', 'tent', 'farmhouse', 'villageHouseA', 'villageHouseB', 'villageHouseC', 'teaHouse', 'armyTent', 'commandTent'])
+
+function say(text: string): void {
+  interactions.say(text)
+}
+
+function isNightHour(now: number): boolean {
+  const h = clock.hourAt(now)
+  return h >= 20 || h < 5.5
+}
+
+/** The tile in front of the player, and the one underfoot. */
+function frontTiles(): Array<[number, number]> {
+  const tx = Math.floor(player.x / tileSize)
+  const ty = Math.floor((player.y + PLAYER_HALF_H) / tileSize)
+  const fx = player.direction === 'left' ? -1 : player.direction === 'right' ? 1 : 0
+  const fy = player.direction === 'up' ? -1 : player.direction === 'down' ? 1 : 0
+  return [[tx + fx, ty + fy], [tx + fx * 2, ty + fy * 2], [tx, ty]]
+}
+
+const objectAt = new Set(worldMap.objects.flatMap((o) => getObjectFootprint(o).map((t) => `${t.x}:${t.y}`)))
+function bareSoil(x: number, y: number): boolean {
+  return worldMap.ground[y]?.charAt(x) === 'd' && !objectAt.has(`${x}:${y}`)
+}
+
+/** Soil in front or underfoot, planted or bare: farming wins E over nearby props. */
+function farmTile(): [number, number] | null {
+  const tiles = frontTiles()
+  for (const [x, y] of [tiles[0]!, tiles[2]!]) {
+    if (game.state.plots[`${x}:${y}`] !== undefined || bareSoil(x, y)) return [x, y]
+  }
+  return null
+}
+
+/** What E would do with no object in reach: harvest, plant, or fish. */
+function lifeHint(): string | null {
+  if (fishing) return fishing.bite ? 'E  Strike!' : 'E  Reel in'
+  for (const [x, y] of frontTiles().slice(0, 1).concat(frontTiles().slice(2))) {
+    const key = `${x}:${y}`
+    const planted = game.state.plots[key]
+    if (planted !== undefined) return cropStage(planted, Date.now()) >= 2 ? 'E  Harvest carrots' : 'Growing...'
+    if (bareSoil(x, y)) return game.count('seeds') > 0 ? 'E  Plant seeds' : 'Bare soil (seeds at the blue stall)'
+  }
+  const [a, b] = frontTiles()
+  for (const [x, y] of [a!, b!]) if (worldMap.ground[y]?.charAt(x) === '~' && !swimming) return 'E  Cast your line'
+  return null
+}
+
+function stopFishing(text?: string): void {
+  fishing = null
+  if (text) say(text)
+}
+
+function freeAction(now: number): boolean {
+  if (fishing) {
+    if (fishing.bite && now <= fishing.strikeUntil) {
+      const got = rollCatch(Math.random())
+      fishing = null
+      game.state.life.fishCaught += got === 'junk' ? 0 : 1
+      if (got === 'junk') {
+        game.addItem('coin', 2)
+        say('You reel in an old boot... with two coins inside!')
+      } else {
+        game.addItem(got)
+        if (got === 'goldenFish') game.banner('A Golden Fish!', 'The merchant will pay a fortune')
+        say(`You caught a ${got === 'fish' ? 'fish' : got === 'bigFish' ? 'big pike' : 'golden fish'}! Cook it at a campfire.`)
+      }
+      sfx(got === 'goldenFish' ? 'relic' : 'coin')
+      return true
+    }
+    stopFishing(fishing.bite ? 'Too slow, it got away!' : 'You reel in your line.')
+    return true
+  }
+  const tiles = frontTiles()
+  for (const [x, y] of [tiles[0]!, tiles[2]!]) {
+    const key = `${x}:${y}`
+    const planted = game.state.plots[key]
+    if (planted !== undefined) {
+      if (cropStage(planted, Date.now()) < 2) { say('Not ripe yet. Carrots take a few minutes to grow.'); return true }
+      delete game.state.plots[key]
+      const n = 2 + (Math.random() < 0.35 ? 1 : 0)
+      game.addItem('carrot', n)
+      if (Math.random() < 0.5) game.addItem('seeds')
+      game.state.life.harvested += n
+      sfx('coin')
+      say(`You pull up ${n} plump carrots!`)
+      cropsAt = 0
+      return true
+    }
+    if (bareSoil(x, y)) {
+      if (game.count('seeds') <= 0) { say('You need seeds. The blue market stall in Hearthwick sells them.'); return true }
+      game.state.items.seeds = game.count('seeds') - 1
+      game.state.plots[key] = Date.now()
+      sfx('dash')
+      say('You sow carrot seeds. They will be ready in a few minutes.')
+      cropsAt = 0
+      return true
+    }
+  }
+  for (const [x, y] of [tiles[0]!, tiles[1]!]) {
+    if (worldMap.ground[y]?.charAt(x) !== '~' || swimming) continue
+    fishing = { x: (x + 0.5) * tileSize, y: (y + 0.5) * tileSize, castAt: now, bite: false, biteAt: now + BITE_MIN_MS + Math.random() * (BITE_MAX_MS - BITE_MIN_MS), strikeUntil: 0 }
+    sfx('swing')
+    return true
+  }
+  return false
+}
+
+function updateLife(now: number): void {
+  if (fishing && !fishing.bite && now >= fishing.biteAt) {
+    fishing.bite = true
+    fishing.strikeUntil = now + STRIKE_MS
+    sfx('tink')
+  } else if (fishing && fishing.bite && now > fishing.strikeUntil) {
+    stopFishing('It got away! Press E the moment the float dips.')
+  }
+  if (riding && swimming) { riding = false; say('Your horse will not swim. You hop off.') }
+  // Crops near the view, refreshed every second.
+  if (now - cropsAt > 1000) {
+    cropsAt = now
+    crops.length = 0
+    const wall = Date.now()
+    for (const [key, at] of Object.entries(game.state.plots)) {
+      const [x, y] = key.split(':').map(Number) as [number, number]
+      crops.push({ x: (x + 0.5) * tileSize, y: (y + 1) * tileSize - 1, stage: cropStage(at, wall) })
+    }
+  }
+  // Night and day.
+  const night = isNightHour(now)
+  if (night !== combat.night) {
+    combat.setNight(night, now, player.x, player.y)
+    game.banner(night ? 'Night falls' : 'Dawn breaks', night ? 'Wraiths rise and monsters grow bold. Coins drop double.' : 'The night-born fade away')
+  }
+  game.ui.hint = interactions.prompt.value && !fishing && !farmTile() ? null : lifeHint()
+  if (now - lastTrophyCheck > 1000) {
+    lastTrophyCheck = now
+    for (const name of game.checkTrophies()) {
+      game.banner('Trophy unlocked!', name)
+      sfx('ability')
+    }
+  }
+}
+
+function toggleRide(now: number): void {
+  if (!game.hasAbility('ride')) { say('You need a horse. Bring one a carrot to win it over.'); return }
+  if (swimming || fishing) return
+  riding = !riding
+  if (riding) game.state.life.rides += 1
+  sfx('dash')
+  autopilot.noteUserInput(now)
+}
+
+function sleep(now: number, target: AdvTarget): void {
+  const night = isNightHour(now)
+  sleepFade.value = true
+  warpUntil = now + 1800
+  window.setTimeout(() => {
+    if (night) clock.setHour(performance.now(), 7)
+    else clock.setHour(performance.now(), (clock.hourAt(performance.now()) + 2) % 24)
+    game.state.health = game.state.maxHearts * 2
+    game.state.respawn = { x: target.x + Math.floor(target.width / 2), y: target.y + target.height }
+  }, 800)
+  window.setTimeout(() => {
+    sleepFade.value = false
+    game.banner(night ? 'Good morning!' : 'What a nice nap', night ? 'Rested and healed. You will wake here if you faint.' : 'Hearts restored')
+    sfx('heart')
+  }, 1800)
+}
+
+/** Life interactions on objects. True when handled. */
+function lifeInteract(target: AdvTarget, now: number): boolean {
+  const t = target.type
+  const goods = STALL_GOODS[t]
+  if (goods) {
+    const name = goods.item === 'seeds' ? 'carrot seeds' : goods.item === 'carrot' ? 'a carrot' : 'a healing potion'
+    if (game.state.coins < goods.price) {
+      say(`${goods.count > 1 ? `${goods.count} ` : ''}${name} for ${goods.price} coins. Come back with more gold!`)
+      return true
+    }
+    game.state.coins -= goods.price
+    game.addItem(goods.item, goods.count)
+    sfx('coin')
+    interactions.arrive(target, `You buy ${goods.count > 1 ? `${goods.count} ` : ''}${name} for ${goods.price} coins.`, 'market-coins')
+    return true
+  }
+  if (t === 'bountyBoard') { game.visitBoard(); sfx('chest'); return true }
+  if (t === 'campfire') {
+    let cooked = 0
+    for (const r of RECIPES) {
+      const n = game.count(r.from)
+      if (n <= 0) continue
+      game.state.items[r.from] = 0
+      game.addItem(r.to, n)
+      cooked += n
+    }
+    if (!cooked) return false
+    game.state.life.cooked += cooked
+    sfx('potion')
+    interactions.arrive(target, `You cook ${cooked} meal${cooked > 1 ? 's' : ''} over the fire. Mmm! Press Q to eat.`, 'harvest-pop')
+    return true
+  }
+  if (t === 'horse') {
+    if (game.hasAbility('ride')) return false
+    if (game.count('carrot') <= 0) { interactions.arrive(target, 'The horse sniffs your empty hands. A carrot might win it over.', 'harvest-pop'); return true }
+    game.state.items.carrot = game.count('carrot') - 1
+    game.addItem('horseshoe')
+    game.state.abilities.push('ride')
+    game.banner('You befriended a horse!', 'Press R anywhere to whistle and ride')
+    sfx('ability')
+    interactions.arrive(target, 'The horse munches the carrot and nuzzles you. It will come when you whistle.', 'harvest-pop')
+    return true
+  }
+  if (HOUSE_TYPES.has(t) && (isNightHour(now) || game.state.health < game.state.maxHearts * 2)) {
+    sleep(now, target)
+    interactions.arrive(target, isNightHour(now) ? 'You curl up in a warm bed and sleep till morning...' : 'You lie down for a quick nap...', 'harvest-pop')
+    return true
+  }
+  if (t === 'smithNpc' || t === 'merchantNpc') {
+    const sword = t === 'smithNpc'
+    const level = sword ? game.state.swordLevel : game.state.armorLevel
+    const tiers = sword ? SWORD_TIERS : ARMOR_TIERS
+    const speaker = sword ? 'Smith Garrick' : 'Merchant Pell'
+    let lead = ''
+    if (!sword) {
+      const earned = game.sellProduce()
+      if (earned) { lead = `I'll buy your produce: ${earned} coins! `; sfx('coin') }
+    }
+    const next = tiers[level + 1]
+    if (!next) { game.ui.dialog = { speaker, text: `${lead}${sword ? 'Your blade is the finest I can make.' : 'You have the best armour I sell. Bring me fish and carrots any time!'}` }; return true }
+    const kind = sword ? 'sword' : 'armor'
+    if (pendingOffer?.kind === kind && now < pendingOffer.until && game.state.coins >= next.price) {
+      game.state.coins -= next.price
+      if (sword) game.state.swordLevel += 1
+      else game.state.armorLevel += 1
+      pendingOffer = null
+      game.banner(`${next.name}!`, sword ? 'Your sword hits harder' : 'You take less damage')
+      sfx('ability')
+      game.ui.dialog = { speaker, text: sword ? `There. A fine ${next.name}. Swing it well.` : `${next.name}, a perfect fit. Stay safe out there.` }
+      return true
+    }
+    pendingOffer = { kind, until: now + 12000 }
+    const afford = game.state.coins >= next.price
+    game.ui.dialog = {
+      speaker,
+      text: `${lead}${sword ? `I can forge you an ${next.name}` : `I can sell you ${next.name}`} for ${next.price} coins.${afford ? ' Talk to me again to buy it.' : ` You have ${game.state.coins}.`}`,
+      reward: sword ? '+1 sword damage' : 'Blocks half a heart from every hit'
+    }
+    return true
+  }
+  return false
+}
+
 function onTouchAct(event: Event): void {
   const name = (event as CustomEvent<string>).detail
   const now = performance.now()
   if (name === 'attack') attack(now)
   else if (name === 'dash') dash(now)
-  else if (name === 'potion') { if (game.drinkPotion()) sfx('potion') }
+  else if (name === 'potion') { const used = game.eatOrDrink(); if (used) sfx(used === 'potion' ? 'potion' : 'heart') }
   else if (name === 'interact') {
     if (game.ui.dialog) game.ui.dialog = null
+    else if ((fishing || farmTile() || !interactions.prompt.value) && freeAction(now)) return
     else interactions.interact(now)
   }
 }
 
 function attack(now: number): void {
   if (fallen || now < warpUntil || interactions.sitting.value) return
+  if (fishing) stopFishing('You drop the rod and draw your sword!')
   const silver = game.count('silverSword') > 0
-  const events = combat.attack(now, player.x, player.y, player.direction, silver ? SWORD_DAMAGE.silver : SWORD_DAMAGE.wood, silver)
+  const level = game.state.swordLevel
+  const tier: SwordTier = silver ? 'silver' : level >= 2 ? 'steel' : level === 1 ? 'iron' : 'wood'
+  const events = combat.attack(now, player.x, player.y, player.direction, 1 + level + (silver ? 1 : 0), silver, tier)
   autopilot.noteUserInput(now)
   onKills(now, events.killed)
   if (events.killed.length) jolt(now, 5, 180, 90)
@@ -1358,6 +1616,7 @@ function bossCheck(now: number): void {
 function onKills(now: number, killed: readonly string[]): void {
   for (const type of killed) {
     game.noteKill(type)
+    if (combat.night) game.state.life.nightKills += 1
     const def = ENEMIES[type]
     if (!def?.boss) continue
     jolt(now, 9, 500, 160)
@@ -1467,7 +1726,9 @@ function tick(now: number): void {
     player.moving = moveX !== 0 || moveY !== 0
     if (player.moving) {
       player.direction = directionFrom(moveX, moveY)
-      tryMove(moveX * MOVE_SPEED * dt, moveY * MOVE_SPEED * dt)
+      const speed = riding ? MOVE_SPEED * 1.9 : MOVE_SPEED
+      tryMove(moveX * speed * dt, moveY * speed * dt)
+      if (fishing) stopFishing('You reel in your line.')
 
       // The walk cycle runs on the shared animation clock: `walkTime` only
       // advances while moving, and `frameAt` picks the schedule's frame.
@@ -1487,6 +1748,7 @@ function tick(now: number): void {
   updateCat(now, dt)
   updateRoamers(now, dt, player.x, player.y)
   updateAdventure(now, dt)
+  updateLife(now)
 
   const target = cameraTarget()
   const follow = 1 - Math.exp(-CAMERA_LERP * dt)
@@ -1507,6 +1769,9 @@ function tick(now: number): void {
     renderState.player.actionPose = interactions.action.value !== null
     renderState.player.hurt = combat.invulnerable(now) && Date.now() - game.ui.hurtAt < 1000
     renderState.player.swimming = swimming
+    renderState.player.riding = riding
+    renderState.crops = crops
+    renderState.fishing = fishing
     renderState.enemies = enemyStates
     renderState.pickups = combat.pickups
     renderState.swing = combat.swing
@@ -2081,16 +2346,21 @@ function onInteractionKey(event: KeyboardEvent): void {
   if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') { event.preventDefault(); dash(now); return }
   if (event.code === 'KeyQ') {
     event.preventDefault()
-    if (game.drinkPotion() && (sfx('potion'), true)) combat.floaters.push({ x: player.x, y: player.y - tileSize, text: '+3\u2665', color: '#ff5a6a', bornAt: now })
+    const used = game.eatOrDrink()
+    if (used) { sfx(used === 'potion' ? 'potion' : 'heart'); combat.floaters.push({ x: player.x, y: player.y - tileSize, text: '+\u2665', color: '#ff5a6a', bornAt: now }) }
     return
   }
   if (event.code === 'KeyI' || event.code === 'KeyB') { event.preventDefault(); game.ui.panel = game.ui.panel === 'bag' ? null : 'bag'; return }
+  if (event.code === 'KeyR') { event.preventDefault(); toggleRide(now); return }
   if (event.code === 'KeyJ') { event.preventDefault(); game.ui.panel = game.ui.panel === 'journal' ? null : 'journal'; return }
   if (event.code !== 'KeyE' && event.code !== 'Space') return
   event.preventDefault()
   if (game.ui.dialog) {
     game.ui.dialog = null
     return
+  }
+  if (fishing || farmTile() || !interactions.prompt.value) {
+    if (freeAction(now)) return
   }
   interactions.interact(now)
 }
@@ -2207,7 +2477,8 @@ defineExpose({
 <template>
   <div ref="rootEl" class="pixel-world" :style="frameStyle">
     <div v-if="warpFlash" class="pixel-world__warp" aria-hidden="true"></div>
-    <GameHud />
+    <div v-if="sleepFade" class="pixel-world__sleep" aria-hidden="true"></div>
+    <ClientOnly><GameHud /></ClientOnly>
     <canvas
       ref="canvasEl"
       class="pixel-world__canvas"
@@ -2458,6 +2729,15 @@ defineExpose({
     min-width: 0;
   }
 }
+.pixel-world__sleep {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: #05040c;
+  animation: pw-sleep 1.8s ease-in-out forwards;
+}
+@keyframes pw-sleep { 0% { opacity: 0; } 35%, 60% { opacity: 1; } 100% { opacity: 0; } }
 .pixel-world__warp {
   position: absolute;
   inset: 0;

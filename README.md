@@ -4,7 +4,7 @@
 
 ### A cozy pixel-art open world you can play right in your browser.
 
-**Explore 28 hand-built regions · Fight monsters · Take on quests · Warp through ancient portals · Or just sit on a bench and watch the sun go down.**
+**Explore 28 hand-built regions · Fight monsters and bosses · Take on quests and bounties · Fish, farm, cook and ride · Or just sit on a bench and watch the sun go down.**
 
 [**▶ Play now — farmland.taohq.org**](https://farmland.taohq.org/)
 
@@ -34,7 +34,11 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 ### ⚔️ Adventure
 - **Light, snappy combat.** Swing your sword with `F`. Hits freeze for a beat and the camera jolts, so every strike lands with weight. Knock thrown bones out of the air.
 - **Six kinds of foes** (slimes, fire slimes, bats, skeletons, wraiths, scorpions) roam every wild region. **Villages are always safe.**
-- **Eight quests** from the people of the world, starting with Elder Bram in Hearthwick.
+- **Three bosses**: the King of Slimes (splits when struck), the Bone King (bone volleys) and the Wraith Queen (cursed orbs).
+- **Twenty quests** from the people of the world, starting with Elder Bram in Hearthwick. A bouncing **!** marks anyone with work for you.
+- **Bounty boards** in five towns hand out endless repeatable jobs.
+- **Dangerous nights**: wraiths and bats rise after dark and monsters grow bold, but coins drop double.
+- **Upgrades**: the smith forges Iron and Steel swords; the merchant sells Leather Armour and Chainmail.
 - **Earn new powers:** dash with Winged Boots, swim the open sea with the Selkie Scale, unseal rune vaults with the Rune Key, and wield the Silver Sword.
 - **Grow stronger** with heart containers, from 3 hearts up to 12.
 
@@ -43,6 +47,15 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 - **33 treasure chests, 12 golden relics, 3 sealed vaults.** Your collection is tracked in your bag.
 - **12 portal gates** link the corners of the world. Step in and wake up somewhere new, and watch the jump streak across your minimap.
 - **A journal of discoveries.** Every place you find is pinned on the world map (`M`).
+
+### 🌾 Life in the world
+- **Fishing**: face any water, press `E` to cast, and strike when the float dips. Catch fish, big pike, and the rare golden fish.
+- **Cooking**: campfires turn your catch into grilled fish and feasts. `Q` eats food before potions.
+- **Farming**: buy seeds at the market, plant them on your homestead's soil, and harvest carrots a few minutes later.
+- **Riding**: win over a horse with a carrot, then press `R` anywhere to whistle and ride at double speed.
+- **Sleeping**: sleep in any cottage or tent at night to wake at dawn, healed, with a new respawn point.
+- **Trading**: sell fish, carrots and glowcaps to the merchant.
+- **18 trophies** to collect.
 
 ### 🌙 A living world
 - **Day and night.** An eight-minute day, golden hours, and a deep blue night lit by lamps, campfires, lava and glowing crystals.
@@ -81,11 +94,12 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 | Input | Action |
 | --- | --- |
 | `W A S D` / arrow keys / touch-drag | Walk |
-| `E` / `Space` / tap the prompt | Talk, open chests, interact, step into portals |
+| `E` / `Space` / tap the prompt | Talk, open chests, fish, plant, harvest, cook, sleep, step into portals |
 | `F` / `X` | Swing your sword |
 | `Shift` | Dash (once you've earned the Winged Boots) |
-| `Q` | Drink a healing potion |
-| `I` / `J` | Open your bag / quest journal |
+| `Q` | Eat food, or drink a potion |
+| `R` | Ride your horse (once you've befriended one) |
+| `I` / `J` | Open your bag / quest journal (trophies are a tab) |
 | `M` | World map |
 | Do nothing | The autopilot plays for you |
 

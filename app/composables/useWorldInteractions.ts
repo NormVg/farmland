@@ -100,6 +100,8 @@ export interface UseWorldInteractionsOptions {
 /** The interaction layer's public surface. */
 export interface WorldInteractions {
   prompt: Readonly<Ref<InteractionTarget | null>>
+  /** Show a message in the toast with no object effect. */
+  say: (text: string) => void
   toast: Readonly<Ref<InteractionToast | null>>
   effects: Readonly<Ref<readonly InteractionEffectEvent[]>>
   action: Readonly<Ref<WorldAction | null>>
@@ -417,6 +419,11 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
     return true
   }
 
+  /** A message in the toast, with no object effect. */
+  function say(text: string): void {
+    toast.value = { text, at: performance.now() }
+  }
+
   function arrive(gate: { type: string; x: number; y: number; width?: number; height?: number }, text: string, consequence: InteractionConsequence = 'portal-arrive'): void {
     const now = performance.now()
     const width = Math.max(1, Math.floor(gate.width ?? 1))
@@ -453,6 +460,7 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
   }
 
   return {
+    say,
     prompt: readonly(prompt),
     toast: readonly(toast),
     effects: readonly(effects),

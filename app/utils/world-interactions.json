@@ -2708,5 +2708,14 @@
     "particle": "sparkle",
     "response": "The runes are sealed tight.",
     "consequence": "aurora-burst"
+  },
+  "bountyBoard": {
+    "verb": "Read",
+    "label": "Read the bounty board",
+    "effect": "read",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "response": "Notices flutter on the board.",
+    "consequence": "read"
   }
 }
