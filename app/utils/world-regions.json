@@ -29,10 +29,16 @@
       "y0": 0,
       "x1": 255,
       "y1": 79,
-      "biome": "snow and ice",
+      "biome": "snow and ice, an ice palace, an igloo village and a frozen lake",
       "focal": "glacier",
       "landmarks": [
-        "frozen"
+        "frozen",
+        "frostPalace",
+        "snowhollow",
+        "iceboundWreck",
+        "auroraCircle",
+        "steamwell",
+        "fallenGiant"
       ]
     },
     {

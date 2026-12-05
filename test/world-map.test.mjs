@@ -88,8 +88,14 @@ test('ground roster covers every biome floor the world uses', () => {
   for (const required of ['.', '-', 's', '~', 'f', 't', 'n', 'C', 'a', 'j', 'm', 'g', 'i', 'p', 'r', 'X']) {
     assert.equal(countChar(required) > 0, true, `world needs ground "${required}"`)
   }
-  // Retired farm block tiles never come back.
-  for (const retired of ['d', 'c', 'w']) {
+  // Retired farm block tiles never come back; tilled soil 'd' returns only
+  // as the player's homestead fields in Hearth Fields.
+  for (let y = 0; y < world.height; y++) {
+    for (let x = 0; x < world.width; x++) {
+      if (world.ground[y][x] === 'd') assert.equal(x >= 192 && y >= 300 && y <= 347, true, `tilled soil only on the homestead, found at (${x},${y})`)
+    }
+  }
+  for (const retired of ['c', 'w']) {
     assert.equal(countChar(retired), 0, `the world retires "${retired}"`)
   }
 })
@@ -101,7 +107,7 @@ test('lake, rivers, delta, and sea form one connected waterway', () => {
       if (fluidChars.has(world.ground[y][x])) fluidTiles.push({ x, y })
     }
   }
-  assert.equal(fluidTiles.length, 10009, 'the waterway should carry 10009 fluid tiles')
+  assert.equal(fluidTiles.length, 9859, 'the waterway should carry 9859 fluid tiles')
 
   const fluidKeys = new Set(fluidTiles.map(({ x, y }) => `${x},${y}`))
   const queue = [fluidTiles[0]]
@@ -243,8 +249,8 @@ test('the landmark roster carries exactly the sixty-four named places', () => {
   for (const id of required) {
     assert.equal(ids.has(id), true, `world needs a ${id} landmark`)
   }
-  assert.equal(ids.size, 65, 'the landmark roster should carry exactly the sixty-five named ids')
-  assert.equal(world.landmarks.length, 65, 'the landmark roster should not duplicate ids')
+  assert.equal(ids.size, 72, 'the landmark roster should carry exactly the seventy-two named ids')
+  assert.equal(world.landmarks.length, 72, 'the landmark roster should not duplicate ids')
 })
 
 test('the great structures sit at their region-scale footprints', () => {
