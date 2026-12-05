@@ -1,6 +1,6 @@
 {
   "width": 256,
-  "height": 300,
+  "height": 356,
   "spawn": {
     "x": 144,
     "y": 72
@@ -98,7 +98,8 @@
       "focal": "the fortress keep",
       "landmarks": [
         "castle",
-        "fortress"
+        "fortress",
+        "garrisonCamp"
       ]
     },
     {
@@ -289,16 +290,69 @@
     },
     {
       "id": "rim-ocean",
-      "label": "The Rim Ocean",
+      "label": "The Hearth Sound",
       "x0": 0,
       "y0": 292,
       "x1": 255,
       "y1": 299,
-      "biome": "open ocean swell",
+      "biome": "a quiet sound crossed by the causeway",
       "focal": "the endless south",
       "landmarks": [
         "capeLight"
       ]
+    },
+    {
+      "id": "hearth-woods",
+      "label": "Hearth Woods",
+      "x0": 0,
+      "y0": 300,
+      "x1": 63,
+      "y1": 347,
+      "biome": "quiet woodland",
+      "focal": "the woodcutter's hut",
+      "landmarks": [
+        "hearthWoods"
+      ]
+    },
+    {
+      "id": "hearthwick",
+      "label": "Hearthwick",
+      "x0": 64,
+      "y0": 300,
+      "x1": 191,
+      "y1": 347,
+      "biome": "a busy riverside village",
+      "focal": "the village square and the mill",
+      "landmarks": [
+        "hearthwick",
+        "hearthMill",
+        "hearthTavern",
+        "hearthCauseway"
+      ]
+    },
+    {
+      "id": "hearth-fields",
+      "label": "Hearth Fields",
+      "x0": 192,
+      "y0": 300,
+      "x1": 255,
+      "y1": 347,
+      "biome": "farmland and pasture",
+      "focal": "the red barn",
+      "landmarks": [
+        "hearthFields"
+      ]
+    },
+    {
+      "id": "south-sea",
+      "label": "The Southern Sea",
+      "x0": 0,
+      "y0": 348,
+      "x1": 255,
+      "y1": 355,
+      "biome": "open sea",
+      "focal": "the far horizon",
+      "landmarks": []
     }
   ]
 }

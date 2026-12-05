@@ -52,7 +52,7 @@ for (const object of world.objects) {
 
 test('world dimensions and ground rows are valid', () => {
   assert.equal(world.width, 256, 'the world is 256 tiles wide')
-  assert.equal(world.height, 300, 'the world is 300 tiles tall')
+  assert.equal(world.height, 356, 'the world is 356 tiles tall')
   assert.equal(world.tileSize, 32)
   assert.equal(world.ground.length, world.height)
   for (const row of world.ground) {
@@ -65,9 +65,9 @@ test('world dimensions and ground rows are valid', () => {
   assert.equal(world.spawn.y, 72)
 })
 
-test('the twenty regions tile the map exactly', () => {
+test('the twenty-four regions tile the map exactly', () => {
   const regions = regionData.regions
-  assert.equal(regions.length, 20, 'the world declares twenty regions')
+  assert.equal(regions.length, 24, 'the world declares twenty-four regions')
   const covered = new Uint8Array(world.width * world.height)
   for (const region of regions) {
     assert.ok(region.x0 >= 0 && region.y0 >= 0 && region.x1 < world.width && region.y1 < world.height)
@@ -101,7 +101,7 @@ test('lake, rivers, delta, and sea form one connected waterway', () => {
       if (fluidChars.has(world.ground[y][x])) fluidTiles.push({ x, y })
     }
   }
-  assert.equal(fluidTiles.length, 7792, 'the waterway should carry 7792 fluid tiles')
+  assert.equal(fluidTiles.length, 10009, 'the waterway should carry 10009 fluid tiles')
 
   const fluidKeys = new Set(fluidTiles.map(({ x, y }) => `${x},${y}`))
   const queue = [fluidTiles[0]]
@@ -214,7 +214,7 @@ test('every landmark is reachable from spawn', () => {
   }
 })
 
-test('the landmark roster carries exactly the fifty-seven named places', () => {
+test('the landmark roster carries exactly the sixty-four named places', () => {
   const ids = new Set(world.landmarks.map((landmark) => landmark.id))
   const required = [
     'shepherd', 'peaks', 'bellVale', 'delve',
@@ -236,13 +236,15 @@ test('the landmark roster carries exactly the fifty-seven named places', () => {
     'heartwood', 'unicornGlade', 'wispMire',
     'obelisk', 'golemCircle', 'giantStair',
     'coralLagoon', 'serpentLair', 'smugglersCove',
-    'wreckBell', 'capeLight'
+    'wreckBell', 'capeLight',
+    // Hearthwick and the garrison.
+    'hearthwick', 'hearthMill', 'hearthTavern', 'hearthFields', 'hearthWoods', 'hearthCauseway', 'garrisonCamp'
   ]
   for (const id of required) {
     assert.equal(ids.has(id), true, `world needs a ${id} landmark`)
   }
-  assert.equal(ids.size, 57, 'the landmark roster should carry exactly the fifty-seven named ids')
-  assert.equal(world.landmarks.length, 57, 'the landmark roster should not duplicate ids')
+  assert.equal(ids.size, 64, 'the landmark roster should carry exactly the sixty-four named ids')
+  assert.equal(world.landmarks.length, 64, 'the landmark roster should not duplicate ids')
 })
 
 test('the great structures sit at their region-scale footprints', () => {

@@ -192,7 +192,16 @@ const validConsequences = new Set([
   'crate-shift',
   // Southern expansion consequences.
   'golem-shove', 'phoenix-scorch', 'unicorn-bolt', 'troll-toll', 'serpent-surge', 'wisp-lure',
-  'griffin-gust', 'treant-sweep', 'tower-spark', 'isle-drift', 'rune-flare', 'pixie-swirl', 'beam-sweep'
+  'griffin-gust', 'treant-sweep', 'tower-spark', 'isle-drift', 'rune-flare', 'pixie-swirl', 'beam-sweep',
+  'siege-fire',
+  'salute',
+  'villager-chat',
+  'market-coins',
+  'target-hit',
+  'dummy-whack',
+  'forge-sparks',
+  'bell-ring',
+  'chimney-puff'
 ])
 
 const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0

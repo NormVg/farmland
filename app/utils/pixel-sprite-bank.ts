@@ -46,6 +46,9 @@ import { garrisonSprites } from '~/utils/pixel-sprite-garrison'
 import { bridgeSprites } from '~/utils/pixel-sprite-bridges'
 import { fantasySprites } from '~/utils/pixel-sprite-fantasy'
 import { southSprites } from '~/utils/pixel-sprite-south'
+import { armySprites } from '~/utils/pixel-sprite-army'
+import { hamletSprites } from '~/utils/pixel-sprite-hamlet'
+import { peopleSprites } from '~/utils/pixel-sprite-people'
 import {
   dragonDenSprite,
   dragonSprite,
@@ -129,7 +132,6 @@ export const propSprites = {
   well: buildingSprites.well,
   waterWheel: buildingSprites.waterWheel,
   wheel: buildingSprites.waterWheel,
-  waterWheelHouse: buildingSprites.waterWheelHouse,
   house: buildingSprites.house,
   hut: buildingSprites.hut,
   mudHut: buildingSprites.mudHut,
@@ -332,7 +334,9 @@ export const propSprites = {
   portcullis: castleSprites.portcullis,
 
   // Castle Hill garrison.
-  knight: garrisonSprites.knight,
+  ...armySprites,
+  ...hamletSprites,
+  ...peopleSprites,
   cannon: garrisonSprites.cannon,
   weaponRack: garrisonSprites.weaponRack,
 

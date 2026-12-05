@@ -12,7 +12,7 @@
 import { Paint, noise, rampDither, shade, smooth, spriteFrom, type Hex } from '~/utils/pixel-paint'
 import type { PixelSprite } from '~/utils/pixel-sprite-types'
 
-export type BridgeKind = 'stone' | 'pale' | 'basalt' | 'wood'
+export type BridgeKind = 'stone' | 'pale' | 'basalt' | 'wood' | 'dam'
 
 export interface BridgeBlock {
   kind: BridgeKind
@@ -22,6 +22,8 @@ export interface BridgeBlock {
   len: number
   /** Width across the deck, in tiles. */
   thick: number
+  /** For a dam: which tiles along its length stand in the river (sluices go there). */
+  water?: boolean[]
 }
 
 /** Margin around the deck block in the painted canvas, in tiles. */
@@ -31,7 +33,7 @@ const PAD = PAD_TILES * T
 
 type Ramp = readonly Hex[]
 
-const STONES: Record<Exclude<BridgeKind, 'wood'>, { stone: Ramp; mortar: Hex; accent: Hex }> = {
+const STONES: Record<Exclude<BridgeKind, 'wood' | 'dam'>, { stone: Ramp; mortar: Hex; accent: Hex }> = {
   stone: { stone: ['#3d3638', '#564c4c', '#706361', '#8a7c76', '#a3958b', '#bbad9f', '#d3c6b6'], mortar: '#463d3d', accent: '#ffcf6e' },
   pale: { stone: ['#4d4a52', '#68656e', '#85828a', '#a29fa5', '#bebbbf', '#d8d6d6', '#efeeec'], mortar: '#5c5960', accent: '#a8e0ff' },
   basalt: { stone: ['#141216', '#211d22', '#302a30', '#413940', '#544a50', '#6a5e62', '#827474'], mortar: '#5a2014', accent: '#ff8a3a' }
@@ -286,8 +288,109 @@ function woodV(b: BridgeBlock): Paint {
   return p
 }
 
+/* ------------------------------------------------------------------ */
+/* The weir dam                                                         */
+/* ------------------------------------------------------------------ */
+
+const DAM_STONE: Ramp = ['#3b3a3e', '#525057', '#6b6870', '#86828a', '#a29ea3', '#bfbbbd', '#dad6d4']
+const WATER_R: Ramp = ['#1d4f7a', '#2a6a9a', '#3f86b6', '#62a7cf', '#8fc8e2', '#c4e6f2', '#f2fbff']
+const MOSS_R: Ramp = ['#2d4a2a', '#3f6a38', '#58884a']
+
+/**
+ * A stone weir across the river: a walkway along the crest with posts and
+ * a chain rail, an upstream pool held level behind it, and timber sluice
+ * gates over the channel where white water spills down the stepped face
+ * into churning foam. Four frames of falling water.
+ */
+function damFrame(b: BridgeBlock, phase: number): Paint {
+  const W = (b.len + 2 * PAD_TILES) * T
+  const H = (1 + 2 * PAD_TILES) * T
+  const p = new Paint(W, H)
+  const x0 = PAD - 6
+  const x1 = PAD + b.len * T + 5
+  const crestTop = PAD + 1
+  const crestBottom = PAD + 8
+  const faceBottom = PAD + T + 6
+  const inWater = (x: number): boolean => {
+    const i = Math.floor((x - PAD) / T)
+    return i >= 0 && i < b.len && (b.water?.[i] ?? false)
+  }
+  // Held-back pool: a calm, brighter band of water upstream of the crest.
+  for (let y = PAD - 6; y < crestTop; y++) {
+    for (let x = PAD; x < PAD + b.len * T; x++) {
+      if (!inWater(x)) continue
+      const glint = (x * 3 + y * 5 + phase * 2) % 23 === 0
+      p.set(x, y, glint ? WATER_R[6]! : rampDither(WATER_R, 0.45 + (y - PAD + 6) * 0.03, x, y))
+    }
+  }
+  // Downstream face: stepped masonry with water sheeting over the sluices.
+  for (let y = crestBottom + 1; y <= faceBottom; y++) {
+    const step = Math.floor((y - crestBottom - 1) / 4)
+    for (let x = x0 + 2 + step; x <= x1 - 2 - step; x++) {
+      if (inWater(x)) {
+        const gate = ((x - PAD) % T)
+        const sill = gate < 2 || gate > T - 3
+        if (!sill) {
+          const streak = smooth(x * 0.9, (y - phase * 3) / 3, 7)
+          p.set(x, y, rampDither(WATER_R, 0.62 + streak * 0.35 - (y - crestBottom) * 0.008, x, y + phase))
+          continue
+        }
+      }
+      const joint = (y - crestBottom - 1) % 4 === 0 || (x + step * 3) % 6 === 0
+      p.set(x, y, joint ? DAM_STONE[1]! : rampDither(DAM_STONE, 0.42 - (y - crestBottom) * 0.012 + (noise(x, y, 3) - 0.5) * 0.12, x, y))
+    }
+  }
+  // Moss where the spray keeps the stone wet.
+  p.map((x, y, c) => (y > crestBottom + 6 && !inWater(x) && smooth(x / 3, y / 2, 9) > 0.62 ? rampDither(MOSS_R, 0.5, x, y) : c))
+  // Foam churning at the foot of each sluice.
+  for (let x = PAD; x < PAD + b.len * T; x++) {
+    if (!inWater(x)) continue
+    for (let k = 0; k < 4; k++) {
+      const y = faceBottom + 1 + k
+      if (noise(x, k, phase + 11) < 0.55 - k * 0.12) p.set(x, y, k < 2 ? WATER_R[6]! : WATER_R[5]!)
+    }
+  }
+  // The crest walkway: dressed coping stones, lit on top.
+  for (let y = crestTop; y <= crestBottom; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const joint = (x - x0) % 7 === 0
+      const l = y === crestTop ? 0.9 : y === crestBottom ? 0.35 : 0.68 - (y - crestTop) * 0.03
+      p.set(x, y, joint && y > crestTop ? DAM_STONE[2]! : rampDither(DAM_STONE, l + (noise(x, y, 5) - 0.5) * 0.08, x, y))
+    }
+  }
+  // Timber sluice gates with iron winches over the channel.
+  for (let i = 0; i < b.len; i++) {
+    if (!b.water?.[i]) continue
+    const gx = PAD + i * T + T / 2
+    p.rect(gx - 5, crestTop - 5, 10, 4, (x, y, u) => rampDither(WOOD, 0.65 - u * 0.4 + ((x % 3) === 0 ? -0.15 : 0), x, y))
+    p.rect(gx - 6, crestTop - 7, 2, 7, (x, y) => rampDither(WOOD, 0.5, x, y))
+    p.rect(gx + 4, crestTop - 7, 2, 7, (x, y) => rampDither(WOOD, 0.35, x, y))
+    p.rect(gx - 6, crestTop - 8, 12, 1, WOOD[4]!)
+    p.ellipse(gx, crestTop - 9, 1.6, 1.6, '#4a4f58')
+    p.set(gx - 1, crestTop - 10, '#8a909a')
+  }
+  // Posts and a sagging chain along the downstream edge.
+  for (let x = x0 + 2; x <= x1 - 2; x += 8) {
+    p.rect(x - 1, crestBottom - 5, 2, 6, (px, py, u) => rampDither(DAM_STONE, 0.75 - u * 0.4, px, py))
+    if (x + 8 <= x1 - 2) for (let i = 1; i < 8; i++) p.set(x + i, crestBottom - 4 + Math.round(Math.sin((i / 8) * Math.PI) * 1.5), '#4a4f58')
+  }
+  // Bank footings.
+  for (const bx of [PAD - 8, PAD + b.len * T + 7]) {
+    boulder(p, bx, crestBottom + 3, 5, RUBBLE, 61)
+    boulder(p, bx, crestTop - 2, 3.5, RUBBLE, 62)
+  }
+  p.outline(0.55)
+  // Spray drifting over the foam.
+  for (let i = 0; i < 8; i++) {
+    const x = PAD + ((i * 13 + phase * 5) % (b.len * T))
+    if (inWater(x)) p.set(x, faceBottom - 2 - ((i * 7 + phase * 3) % 6), '#ffffff')
+  }
+  return p
+}
+
 /** Paint one crossing. The canvas has `PAD_TILES` of margin on every side. */
 export function paintBridge(b: BridgeBlock): PixelSprite {
+  if (b.kind === 'dam') return spriteFrom([0, 1, 2, 3].map((k) => damFrame(b, k)), 130)
   const canvas = b.kind === 'wood'
     ? (b.dir === 'h' ? woodH(b) : woodV(b))
     : (b.dir === 'h' ? stoneH(b, STONES[b.kind]) : stoneV(b, STONES[b.kind]))
