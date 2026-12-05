@@ -10,6 +10,8 @@
 
 No download. No account. Keyboard, mouse or touch.
 
+⭐ **If you enjoy Farmland, please [star it on GitHub](https://github.com/NormVg/farmland)!** It really helps more people find it.
+
 <img src="public/screenshots/witch-glade.jpg" width="100%" alt="The grand witch glade with its bubbling cauldron well" />
 
 </div>
@@ -226,3 +228,11 @@ Open `http://localhost:3000` (dev) or the port Nitro prints (production). The wo
 ### Testing
 
 `pnpm test` runs the world contract suite with `node --test`: dimensions and charset, twenty-eight regions tiling the map exactly, one connected waterway from the mountain lake to the rim ocean, the three strait arches as whole crossings, all 83 landmarks reachable from spawn, the southern fantasy floors, and object footprint hygiene (nothing sits on water, cliffs, decks, or lanes). The engine tests cover A* correctness (no corner cutting), multi-goal search, line-of-sight smoothing, a full-world flood time budget, and the procedural floor painters.
+
+---
+
+<div align="center">
+
+**Had fun? [⭐ Star Farmland on GitHub](https://github.com/NormVg/farmland)**
+
+</div>

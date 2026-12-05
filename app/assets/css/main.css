@@ -599,6 +599,25 @@ body {
   text-shadow: none;
 }
 
+.pw-title__star {
+  display: inline-block;
+  margin-top: 0.9rem;
+  padding: 0.3rem 0.7rem;
+  font-family: var(--pw-font-pixel);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--pw-ink-900);
+  text-decoration: none;
+  background: var(--pw-parchment-200);
+  border: 2px solid var(--pw-ink-900);
+  border-radius: 2px;
+  box-shadow: 0 2px 0 0 var(--pw-ink-900);
+}
+
+.pw-title__star:hover {
+  background: #f6e2a4;
+}
+
 .pw-title__go {
   margin: 1rem 0 0;
   font-family: var(--pw-font-pixel);

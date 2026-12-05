@@ -434,6 +434,7 @@ onBeforeUnmount(() => {
             <li>rest, and he walks on his own</li>
           </ul>
           <p class="pw-title__go">{{ isTouch ? 'Tap to begin' : 'Press any key or tap to begin' }}</p>
+          <a class="pw-title__star" href="https://github.com/NormVg/farmland" target="_blank" rel="noopener" @pointerdown.stop @keydown.stop>★ Enjoying it? Star Farmland on GitHub</a>
         </div>
       </div>
     </Transition>

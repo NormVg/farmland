@@ -312,6 +312,7 @@ function track (id: string): void { state.tracked = id }
             <span><kbd>F</kbd> attack</span><span><kbd>⇧</kbd> dash</span><span><kbd>Q</kbd> eat / potion</span>
             <span><kbd>R</kbd> ride</span><span><kbd>E</kbd> talk, fish, plant, cook</span><span><kbd>M</kbd> map</span>
           </footer>
+          <a class="gh-star" href="https://github.com/NormVg/farmland" target="_blank" rel="noopener">★ Like Farmland? Give it a star on GitHub</a>
         </div>
 
         <div v-else-if="ui.panel === 'cook'" class="gh-panel__body">
@@ -576,6 +577,8 @@ function track (id: string): void { state.tracked = id }
 .gh-lead { margin: 0; font-size: 0.76rem; }
 .gh-tip, .gh-empty { margin: 0; font-size: 0.66rem; line-height: 1.45; color: var(--ink-soft); }
 .gh-keys { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; padding-top: 0.45rem; border-top: 1px dashed var(--paper-3); font-size: 0.62rem; color: var(--ink-soft); }
+.gh-star { justify-self: center; padding: 0.3rem 0.7rem; font-size: 0.68rem; font-weight: 700; color: var(--ink); text-decoration: none; background: #f6e2a4; border: 2px solid var(--ink); border-radius: 2px; box-shadow: 0 2px 0 0 var(--ink); }
+.gh-star:hover { background: #fbeec0; }
 .gh-keys span { display: inline-flex; align-items: center; gap: 0.25rem; }
 
 /* ---- warnings ---- */
