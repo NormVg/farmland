@@ -97,7 +97,7 @@ interface Ctx {
 
 type Draw = (p: Paint, c: Ctx) => void
 
-interface PersonSpec {
+export interface PersonSpec {
   child?: boolean
   skin: Ramp
   torso: Ramp
@@ -363,7 +363,7 @@ function kiteShield(p: Paint, c: Ctx): void {
 
 /* ------------------------------ painter ------------------------------ */
 
-function paintPerson(spec: PersonSpec, frame: number): Paint {
+export function paintPerson(spec: PersonSpec, frame: number): Paint {
   const po = POSES[frame]!
   const g = spec.child ? CHILD : ADULT
   const p = new Paint(16, 32)

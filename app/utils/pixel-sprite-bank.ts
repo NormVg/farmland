@@ -49,12 +49,13 @@ import { southSprites } from '~/utils/pixel-sprite-south'
 import { armySprites } from '~/utils/pixel-sprite-army'
 import { hamletSprites } from '~/utils/pixel-sprite-hamlet'
 import { peopleSprites } from '~/utils/pixel-sprite-people'
+import { phoenixSprite } from '~/utils/pixel-sprite-phoenix'
+import { miningSprites } from '~/utils/pixel-sprite-mining'
 import {
   dragonDenSprite,
   dragonSprite,
   frozenFallsSprite,
   lavaFallSprite,
-  phoenixSprite,
   princessSprite,
   princessTowerSprite,
   waterfallSprite
@@ -335,6 +336,7 @@ export const propSprites = {
 
   // Castle Hill garrison.
   ...armySprites,
+  ...miningSprites,
   ...hamletSprites,
   ...peopleSprites,
   cannon: garrisonSprites.cannon,

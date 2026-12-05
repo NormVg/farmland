@@ -524,8 +524,8 @@
     "cooldownMs": 900,
     "sound": "interact",
     "particle": "sparkle",
-    "response": "You explore the keep, where cool stone halls lead up toward the banners.",
-    "consequence": "banner-snap"
+    "response": "Trumpets sound from the battlements, and fireworks burst over the keep!",
+    "consequence": "keep-fanfare"
   },
   "dragonDen": {
     "verb": "Peer",
@@ -1155,11 +1155,11 @@
     "verb": "Watch",
     "label": "Watch the waterfall",
     "effect": "watch",
-    "consequence": "water-ripple",
+    "consequence": "falls-rainbow",
     "cooldownMs": 1200,
     "sound": "interact",
     "particle": "sparkle",
-    "response": "The water folds over the lip and roars into the pool."
+    "response": "Spray drifts off the falls, and a rainbow blooms across the mist."
   },
   "ropeBridge": {
     "verb": "Cross",
@@ -1880,14 +1880,14 @@
     "consequence": "market-coins"
   },
   "fountain": {
-    "verb": "Toss",
+    "verb": "Wish",
     "label": "Toss a coin in",
     "effect": "drink",
     "cooldownMs": 2400,
     "sound": "interact",
     "particle": "sparkle",
-    "response": "Plink! The coin sinks and the water sparkles. Make a wish.",
-    "consequence": "water-ripple"
+    "response": "Plink! The coin sinks, and something golden rises with your wish.",
+    "consequence": "wish-coin"
   },
   "villageWell": {
     "verb": "Draw",
@@ -1978,5 +1978,145 @@
     "particle": "sparkle",
     "response": "Flour, heavy and soft.",
     "consequence": "crate-shift"
+  },
+  "mineShaft": {
+    "verb": "Peer",
+    "label": "Peer into the mine",
+    "effect": "watch",
+    "consequence": "mine-cart",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A rumble from the dark, and a laden cart trundles out into the light."
+  },
+  "mineHeadframe": {
+    "verb": "Ring",
+    "label": "Ring for the cage",
+    "effect": "watch",
+    "consequence": "hoist-ride",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The wheel spins, the cable sings, and the cage rises from the deep. Clang!"
+  },
+  "stampMill": {
+    "verb": "Engage",
+    "label": "Throw the mill lever",
+    "effect": "watch",
+    "consequence": "stamp-thud",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "THOOM. THOOM. The stamps drop together and the ground shivers."
+  },
+  "mineCart": {
+    "verb": "Push",
+    "label": "Push the cart",
+    "effect": "watch",
+    "consequence": "mine-cart",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You lean in, and the cart rattles away down the rails."
+  },
+  "oreCopper": {
+    "verb": "Mine",
+    "label": "Swing a pick",
+    "effect": "watch",
+    "consequence": "ore-strike",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Chink! A green-veined copper nugget bounces free."
+  },
+  "oreIron": {
+    "verb": "Mine",
+    "label": "Swing a pick",
+    "effect": "watch",
+    "consequence": "ore-strike",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Clang! Rusty iron ore splits open."
+  },
+  "oreGold": {
+    "verb": "Mine",
+    "label": "Swing a pick",
+    "effect": "watch",
+    "consequence": "ore-strike",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Ting! A fat gold nugget hops out and glints in the lamplight."
+  },
+  "crystalOre": {
+    "verb": "Tap",
+    "label": "Tap the crystals",
+    "effect": "watch",
+    "consequence": "crystal-chime",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The crystals hum a clear note and fill the quarry with violet light."
+  },
+  "timberSupport": {
+    "verb": "Check",
+    "label": "Check the prop",
+    "effect": "watch",
+    "consequence": "stone-dust",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Solid oak. A trickle of grit falls from the lintel."
+  },
+  "minerLamp": {
+    "verb": "Light",
+    "label": "Trim the lamp",
+    "effect": "warm",
+    "consequence": "lamp-lit",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The wick flares up warm and bright. Moths come visiting."
+  },
+  "toolRack": {
+    "verb": "Borrow",
+    "label": "Borrow a pick",
+    "effect": "watch",
+    "consequence": "ore-strike",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You heft a pick and test it on a stray rock. Chink!"
+  },
+  "rubblePile": {
+    "verb": "Sift",
+    "label": "Sift the rubble",
+    "effect": "watch",
+    "consequence": "stone-dust",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Mostly gravel... and a speck of copper."
+  },
+  "minerNpc": {
+    "verb": "Chat",
+    "label": "Chat with the miner",
+    "effect": "watch",
+    "consequence": "villager-chat",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Copper's been good this season. Gold, now that's luck."
+  },
+  "foremanNpc": {
+    "verb": "Chat",
+    "label": "Chat with the foreman",
+    "effect": "watch",
+    "consequence": "salute",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Hard hats on in the drifts, mind. And no whistling near the gold seam."
   }
 }

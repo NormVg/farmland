@@ -67,7 +67,7 @@ test('world dimensions and ground rows are valid', () => {
 
 test('the twenty-four regions tile the map exactly', () => {
   const regions = regionData.regions
-  assert.equal(regions.length, 24, 'the world declares twenty-four regions')
+  assert.equal(regions.length, 25, 'the world declares twenty-five regions')
   const covered = new Uint8Array(world.width * world.height)
   for (const region of regions) {
     assert.ok(region.x0 >= 0 && region.y0 >= 0 && region.x1 < world.width && region.y1 < world.height)
@@ -243,8 +243,8 @@ test('the landmark roster carries exactly the sixty-four named places', () => {
   for (const id of required) {
     assert.equal(ids.has(id), true, `world needs a ${id} landmark`)
   }
-  assert.equal(ids.size, 64, 'the landmark roster should carry exactly the sixty-four named ids')
-  assert.equal(world.landmarks.length, 64, 'the landmark roster should not duplicate ids')
+  assert.equal(ids.size, 65, 'the landmark roster should carry exactly the sixty-five named ids')
+  assert.equal(world.landmarks.length, 65, 'the landmark roster should not duplicate ids')
 })
 
 test('the great structures sit at their region-scale footprints', () => {
