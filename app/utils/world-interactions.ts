@@ -68,6 +68,8 @@ export type InteractionConsequence =
   | 'water-sprinkle'
   | 'hen-egg'
   | 'ship-coins'
+  | 'portal-warp'
+  | 'portal-arrive'
   | 'coffin-open'
   | 'bat-burst'
   | 'clock-chime'

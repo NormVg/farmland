@@ -183,7 +183,7 @@ const validConsequences = new Set([
   'window-appear', 'throw-player', 'cannon-fire', 'scatter-grain', 'milk-pail', 'ghost-appear', 'witch-smoke',
   'potion-bubble', 'eruption', 'lava-bubble', 'ice-crack', 'bell-ring', 'portcullis', 'banner-snap',
   'bucket-raise', 'letter-fly', 'shutter-open', 'sprout-pop', 'scarecrow-straighten', 'bee-swarm',
-  'sail-turn', 'wheel-splash', 'mine-cart', 'ore-strike', 'stamp-thud', 'hoist-ride', 'crystal-chime', 'lamp-lit', 'wish-coin', 'falls-rainbow', 'keep-fanfare', 'aurora-burst', 'fish-catch', 'mammoth-trumpet', 'yeti-snowball', 'harvest-pop', 'water-sprinkle', 'hen-egg', 'ship-coins', 'coffin-open', 'bat-burst', 'clock-chime', 'cauldron-bubble', 'ghost-wail', 'sun-flare', 'crowd-roar', 'chariot-dash', 'aqueduct-flow', 'gem-glint', 'cairn-wobble', 'snow-puff', 'penguin-slide',
+  'sail-turn', 'wheel-splash', 'mine-cart', 'ore-strike', 'stamp-thud', 'hoist-ride', 'crystal-chime', 'lamp-lit', 'wish-coin', 'falls-rainbow', 'keep-fanfare', 'aurora-burst', 'fish-catch', 'mammoth-trumpet', 'yeti-snowball', 'harvest-pop', 'water-sprinkle', 'hen-egg', 'ship-coins', 'portal-warp', 'portal-arrive', 'coffin-open', 'bat-burst', 'clock-chime', 'cauldron-bubble', 'ghost-wail', 'sun-flare', 'crowd-roar', 'chariot-dash', 'aqueduct-flow', 'gem-glint', 'cairn-wobble', 'snow-puff', 'penguin-slide',
   'cactus-spine', 'coconut-fall', 'tent-flap', 'ghost-explorer', 'scarab-roll', 'petal-fall',
   'tea-steam', 'lantern-glow', 'bunny-hop', 'temple-light', 'statue-eyes', 'vine-bird', 'owl-hoot',
   'den-smoke', 'croc-snap', 'bat-flutter', 'fire-vent', 'obsidian-reflect', 'ash-drift', 'snow-glint',

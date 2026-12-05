@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAutopilot, type AutopilotStatus } from '~/composables/useAutopilot'
 import { usePlayerControls } from '~/composables/usePlayerControls'
 import { useWorldInteractions } from '~/composables/useWorldInteractions'
+import { objectKey } from '~/utils/world-interactions'
 import { useWorldRoamers } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
 import { createCollisionGrid, getLandmarkAt, worldMap, type WorldObject } from '~/utils/world-map'
@@ -66,6 +67,9 @@ function fitView(cssW: number, cssH: number): { w: number; h: number } {
 let VIEW_W = VIEW_TILES_W * tileSize
 let VIEW_H = VIEW_TILES_H * tileSize
 const viewSize = ref({ w: VIEW_W, h: VIEW_H })
+/** Portal travel: the screen flash, and input frozen until the jump lands. */
+const warpFlash = ref(false)
+let warpUntil = 0
 const MOVE_SPEED = MOVE_TILES_PER_SEC * tileSize
 /** Feet box: a quarter tile wide and three-sixteenths of a tile tall. */
 const PLAYER_HALF_W = Math.round(tileSize / 4)
@@ -706,6 +710,45 @@ const interactions = useWorldInteractions({
   onSit: () => {
     // The render state reads interactions.sitting directly.
   },
+  onTeleport: (fromKey: string) => {
+    const gates = worldMap.objects.filter((object) => object.type === 'portalGate')
+    const others = gates.filter((gate) => objectKey(gate) !== fromKey)
+    if (others.length === 0) return
+    const dest = others[Math.floor(Math.random() * others.length)]!
+    const name = (dest.message ?? 'a far gate').split('.')[0]!
+    warpUntil = performance.now() + 900
+    warpFlash.value = false
+    requestAnimationFrame(() => { warpFlash.value = true })
+    // Jump while the flash is at full white, then step out of the far gate.
+    window.setTimeout(() => {
+      const w = dest.width ?? 1
+      const h = dest.height ?? 1
+      const tx = dest.x + Math.floor(w / 2)
+      // The first open tile in front of the gate, spiralling out if blocked.
+      let placed = false
+      for (let r = 0; r < 4 && !placed; r++) {
+        for (let dx = -r; dx <= r && !placed; dx++) {
+          const x = (tx + dx) * tileSize + tileSize / 2
+          const y = (dest.y + h + r + 1) * tileSize - PLAYER_HALF_H - 1
+          if (!boxBlocked(x, y)) {
+            player.x = x
+            player.y = y
+            placed = true
+          }
+        }
+      }
+      if (!placed) return
+      player.direction = 'down'
+      knockback.active = false
+      const target = cameraTarget()
+      camera.x = target.x
+      camera.y = target.y
+      updateNearby(Math.floor(player.x / tileSize), Math.floor(player.y / tileSize))
+      interactions.arrive(dest, `Whoosh! The portal spits you out at ${name}.`)
+      window.dispatchEvent(new CustomEvent('pw:interact', { detail: { cue: 'interact', type: 'portalGate', x: dest.x, y: dest.y } }))
+    }, 260)
+    window.setTimeout(() => { warpFlash.value = false }, 1300)
+  },
   onKnockback: (fromX: number, fromY: number, tiles: number, durationMs: number, mode: 'away' | 'toward' = 'away') => {
     const dx = player.x - fromX
     const dy = player.y - fromY
@@ -989,7 +1032,9 @@ function tick(now: number): void {
     moveY = autoAxis.y
   }
 
-  if (!knockback.active) {
+  if (now < warpUntil) {
+    player.moving = false
+  } else if (!knockback.active) {
     player.moving = moveX !== 0 || moveY !== 0
     if (player.moving) {
       player.direction = directionFrom(moveX, moveY)
@@ -1609,6 +1654,7 @@ defineExpose({
 
 <template>
   <div ref="rootEl" class="pixel-world" :style="frameStyle">
+    <div v-if="warpFlash" class="pixel-world__warp" aria-hidden="true"></div>
     <canvas
       ref="canvasEl"
       class="pixel-world__canvas"
@@ -1858,5 +1904,25 @@ defineExpose({
     width: calc(34vh * var(--pw-map-w, 256) / var(--pw-map-h, 356));
     min-width: 0;
   }
+}
+.pixel-world__warp {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 55%, #ffffff 0%, #f3d9ff 18%, #b06bff 42%, rgba(80, 30, 160, 0.9) 70%, rgba(20, 8, 50, 0.95) 100%);
+  animation: pw-warp 1.3s ease-out forwards;
+}
+
+@keyframes pw-warp {
+  0% { opacity: 0; transform: scale(0.2) rotate(-40deg); filter: blur(6px); }
+  18% { opacity: 1; transform: scale(1.4) rotate(0deg); filter: blur(0); }
+  32% { opacity: 1; transform: scale(1.4); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-world__warp { animation-duration: 0.6s; }
 }
 </style>

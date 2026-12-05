@@ -79,6 +79,8 @@ export interface UseWorldInteractionsOptions {
    * A collision-safe shove away from - or, for a lure, toward - a target,
    * applied by the movement loop. `mode` defaults to 'away'.
    */
+  /** A portal gate was activated: whisk the player to another gate. */
+  onTeleport?: (fromKey: string) => void
   onKnockback?: (
     fromX: number,
     fromY: number,
@@ -97,6 +99,8 @@ export interface WorldInteractions {
   sitting: Readonly<Ref<boolean>>
   update: (now: number, playerX: number, playerY: number, catX: number, catY: number) => void
   interact: (now: number) => boolean
+  /** Play the arrival scene at a portal gate and say where the player landed. */
+  arrive: (gate: { type: string; x: number; y: number; width?: number; height?: number }, text: string) => void
   stand: () => void
   dispose: () => void
 }
@@ -109,6 +113,9 @@ const ACTION_DURATION_MS = 700
  * How long each consequence plays out in the world. The player's own pose
  * stays short (ACTION_DURATION_MS); the world's answer takes its time.
  */
+/** How long the portal vortex plays before the jump. */
+const PORTAL_WARP_MS = 1150
+
 const CONSEQUENCE_MS: Partial<Record<string, number>> = {
   'window-appear': 6800,
   'throw-player': 1600,
@@ -138,6 +145,8 @@ const CONSEQUENCE_MS: Partial<Record<string, number>> = {
   'water-sprinkle': 2200,
   'hen-egg': 2200,
   'ship-coins': 2200,
+  'portal-warp': 1500,
+  'portal-arrive': 1400,
   'coffin-open': 3000,
   'bat-burst': 3400,
   'clock-chime': 2800,
@@ -366,6 +375,11 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
       poseMs: ACTION_DURATION_MS
     }
 
+    if (spec.consequence === 'portal-warp' && typeof window !== 'undefined') {
+      // The vortex spins up and swallows the player before the jump.
+      window.setTimeout(() => options.onTeleport?.(target.key), PORTAL_WARP_MS)
+    }
+
     if (spec.knockback) {
       options.onKnockback?.(
         target.worldX,
@@ -384,6 +398,25 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
 
     cooldowns.set(target.key, now + spec.cooldownMs)
     return true
+  }
+
+  function arrive(gate: { type: string; x: number; y: number; width?: number; height?: number }, text: string): void {
+    const now = performance.now()
+    const width = Math.max(1, Math.floor(gate.width ?? 1))
+    const height = Math.max(1, Math.floor(gate.height ?? 1))
+    action.value = {
+      kind: 'watch',
+      consequence: 'portal-arrive',
+      targetKey: objectKey(gate),
+      targetType: gate.type,
+      x: (gate.x + width / 2) * options.tileSize,
+      y: (gate.y + height / 2) * options.tileSize,
+      bornAt: now,
+      durationMs: CONSEQUENCE_MS['portal-arrive'] ?? DEFAULT_CONSEQUENCE_MS,
+      poseMs: ACTION_DURATION_MS
+    }
+    toast.value = { text, at: now }
+    cooldowns.set(objectKey(gate), now + 2500)
   }
 
   function stand(): void {
@@ -410,6 +443,7 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
     sitting: readonly(sitting),
     update,
     interact,
+    arrive,
     stand,
     dispose
   }

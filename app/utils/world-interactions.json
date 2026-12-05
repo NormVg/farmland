@@ -2629,5 +2629,15 @@
     "particle": "sparkle",
     "response": "Somewhere, trumpets sound a fanfare.",
     "consequence": "crowd-roar"
+  },
+  "portalGate": {
+    "verb": "Step",
+    "label": "Step into the portal",
+    "effect": "watch",
+    "cooldownMs": 3000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The runes blaze, and the vortex pulls you in!",
+    "consequence": "portal-warp"
   }
 }
