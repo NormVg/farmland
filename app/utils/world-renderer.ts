@@ -4779,7 +4779,7 @@ export class WorldRenderer {
         break
       }
       case 'portal-warp': {
-        // The gate wakes: its runes ignite, a violet vortex spins up, sparks
+        // The gate wakes: its runes ignite, the water surface swells, sparks
         // spiral into the arch, and a pillar of light swallows the traveller.
         const vx = targetCenterX
         const vy = targetTop + targetHeight * 0.5
@@ -4789,7 +4789,7 @@ export class WorldRenderer {
         // Swelling vortex glow inside the arch.
         const glow = clampNumber(progress * 1.6, 0, 1)
         for (let i = 3; i > 0; i--) {
-          ctx.fillStyle = `rgba(${150 + i * 30}, ${70 + i * 40}, 255, ${0.16 * glow})`
+          ctx.fillStyle = `rgba(${40 + i * 20}, ${170 + i * 25}, ${200 + i * 15}, ${0.16 * glow})`
           ctx.beginPath()
           ctx.ellipse(vx, vy, (8 + i * 7) * unit * (0.6 + glow * 0.6), (12 + i * 9) * unit * (0.6 + glow * 0.6), 0, 0, Math.PI * 2)
           ctx.fill()
@@ -4801,7 +4801,7 @@ export class WorldRenderer {
           const a = spin + i * 2.399 + k * 6
           const x = vx + Math.cos(a) * r
           const y = vy + Math.sin(a) * r * 0.6
-          const c = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#d58bff' : '#7ae8ff'
+          const c = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#5fe6f0' : '#7ae8ff'
           ctx.fillStyle = c
           const size = (k > 0.8 ? 4 : k > 0.4 ? 3 : 2) * unit
           ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size)
@@ -4811,7 +4811,7 @@ export class WorldRenderer {
           const a = -spin * 0.4 + (i / 6) * Math.PI * 2
           const x = vx + Math.cos(a) * 30 * unit
           const y = vy + Math.sin(a) * 18 * unit
-          ctx.fillStyle = `rgba(200, 160, 255, ${0.9 * glow})`
+          ctx.fillStyle = `rgba(170, 245, 255, ${0.9 * glow})`
           ctx.fillRect(Math.round(x - unit), Math.round(y - 2 * unit), 2 * unit, unit)
           ctx.fillRect(Math.round(x), Math.round(y - unit), unit, 3 * unit)
         }
@@ -4820,9 +4820,9 @@ export class WorldRenderer {
           const k = clampNumber((progress - 0.45) / 0.4, 0, 1)
           const bw = (4 + k * 22) * unit
           const grad = ctx.createLinearGradient(vx - bw, 0, vx + bw, 0)
-          grad.addColorStop(0, 'rgba(170, 90, 255, 0)')
-          grad.addColorStop(0.5, `rgba(255, 240, 255, ${0.85 * k})`)
-          grad.addColorStop(1, 'rgba(170, 90, 255, 0)')
+          grad.addColorStop(0, 'rgba(40, 190, 210, 0)')
+          grad.addColorStop(0.5, `rgba(230, 255, 255, ${0.85 * k})`)
+          grad.addColorStop(1, 'rgba(40, 190, 210, 0)')
           ctx.fillStyle = grad
           ctx.fillRect(Math.round(vx - bw), 0, Math.round(bw * 2), Math.round(targetBaseY + 30 * unit))
         }
@@ -4841,16 +4841,16 @@ export class WorldRenderer {
         // Beam fading out from the sky.
         const bw = (26 - progress * 22) * unit
         const grad = ctx.createLinearGradient(vx - bw, 0, vx + bw, 0)
-        grad.addColorStop(0, 'rgba(170, 90, 255, 0)')
-        grad.addColorStop(0.5, `rgba(255, 245, 255, ${0.8 * fade * fade})`)
-        grad.addColorStop(1, 'rgba(170, 90, 255, 0)')
+        grad.addColorStop(0, 'rgba(40, 190, 210, 0)')
+        grad.addColorStop(0.5, `rgba(230, 255, 255, ${0.8 * fade * fade})`)
+        grad.addColorStop(1, 'rgba(40, 190, 210, 0)')
         ctx.fillStyle = grad
         ctx.fillRect(Math.round(vx - bw), 0, Math.round(bw * 2), Math.round(base))
         // Shockwave rings on the ground.
         for (let i = 0; i < 3; i++) {
           const k = clampNumber(progress * 1.4 - i * 0.12, 0, 1)
           if (k <= 0 || k >= 1) continue
-          ctx.strokeStyle = i === 1 ? `rgba(122, 232, 255, ${1 - k})` : `rgba(213, 139, 255, ${1 - k})`
+          ctx.strokeStyle = i === 1 ? `rgba(122, 232, 255, ${1 - k})` : `rgba(110, 230, 240, ${1 - k})`
           ctx.lineWidth = 2 * unit
           ctx.beginPath()
           ctx.ellipse(vx, base, k * 90 * unit, k * 32 * unit, 0, 0, Math.PI * 2)
@@ -4863,11 +4863,11 @@ export class WorldRenderer {
           const t = progress
           const x = vx + Math.cos(a) * sp * t
           const y = vy - Math.sin(Math.abs(a)) * sp * t * 0.8 + t * t * 50 * unit
-          ctx.fillStyle = i % 4 === 0 ? `rgba(255, 255, 255, ${fade})` : i % 4 === 1 ? `rgba(122, 232, 255, ${fade})` : `rgba(213, 139, 255, ${fade})`
+          ctx.fillStyle = i % 4 === 0 ? `rgba(255, 255, 255, ${fade})` : i % 4 === 1 ? `rgba(122, 232, 255, ${fade})` : `rgba(110, 230, 240, ${fade})`
           ctx.fillRect(Math.round(x), Math.round(y), 2 * unit, 2 * unit)
         }
         // The vortex still swirling as it calms.
-        ctx.fillStyle = `rgba(190, 120, 255, ${0.35 * fade})`
+        ctx.fillStyle = `rgba(80, 210, 225, ${0.35 * fade})`
         ctx.beginPath()
         ctx.ellipse(vx, vy, 16 * unit, 22 * unit, 0, 0, Math.PI * 2)
         ctx.fill()
@@ -4979,7 +4979,7 @@ export class WorldRenderer {
       ctx.fillRect(cx - 4 * unit, topY - 2 * unit - rise, unit, unit)
       ctx.fillRect(cx + 3 * unit, topY - 4 * unit - rise, 2 * unit, 2 * unit)
       ctx.fillRect(cx, topY - 6 * unit - rise, unit, unit)
-    } else if (action.kind === 'read' || action.kind === 'watch') {
+    } else if ((action.kind === 'read' || action.kind === 'watch') && action.targetType !== 'portalGate') {
       ctx.strokeStyle = '#fff1af'
       ctx.lineWidth = unit
       ctx.beginPath()

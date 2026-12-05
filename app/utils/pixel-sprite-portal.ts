@@ -1,7 +1,7 @@
 /**
  * The ancient teleport gate: a ruined, mossy stone archway whose opening is
- * filled with a swirling violet / magenta / cyan vortex. Eight frames, the
- * spiral turning 45 degrees per frame so the loop is seamless.
+ * filled with a standing pool of shimmering teal water. Eight frames, the
+ * ripples and caustics cycling once so the loop is seamless.
  *
  * Art is painted at 16 px per tile and exported at 2x. 48x64 art px, a 3x2
  * tile footprint with the platform on the bottom rows.
@@ -17,7 +17,7 @@ const CX = 24
 
 const STONE: Hex[] = ['#2b2838', '#403c52', '#5a5570', '#7a7590', '#9d98ae', '#c0bccb']
 const MOSS: Hex[] = ['#25512b', '#37702f', '#52913a', '#7fb64c']
-const VOID: Hex = '#120a28'
+const VOID: Hex = '#06222c'
 
 /* ------------------------------ geometry ------------------------------ */
 
@@ -70,7 +70,7 @@ const GLYPHS: string[][] = [
 /** Rune sites in activation order (up the left pillar, over the crystal, down the right). */
 const RUNES: Array<[number, number]> = [[8, 45], [8, 38], [8, 31], [40, 31], [40, 38], [40, 45]]
 
-const RUNE_LIT: Hex[] = ['#3a3450', '#6a52a8', '#9a6be0', '#5fd6ee', '#e6fcff']
+const RUNE_LIT: Hex[] = ['#2f4450', '#2f7f96', '#3fb6c8', '#7fe8f0', '#e6fcff']
 
 function runeLevel(f: number, idx: number): number {
   const k = (((f - idx) % FRAMES) + FRAMES) % FRAMES
@@ -123,39 +123,40 @@ function stoneColor(x: number, y: number, f: number): Hex {
   }
   if (lit > 0) {
     const pulse = f % 4 < 2 ? 0 : 1
-    c = mix(c, lit > 3 ? '#c24cff' : '#9a52e8', Math.round((lit / 8) * 0.55 * 4 + pulse * 0.3) / 4)
+    c = mix(c, lit > 3 ? '#4fdce8' : '#2fa6be', Math.round((lit / 8) * 0.55 * 4 + pulse * 0.3) / 4)
   }
   return c
 }
 
 /* ------------------------------ portal ------------------------------ */
 
-const VORTEX: Hex[] = ['#1a0b3a', '#2c1266', '#46209a', '#6a2fc8', '#9440dc', '#c056e6', '#e483f0', '#b8e6ff', '#e8f8ff', '#ffffff']
+const WATER: Hex[] = ['#062a36', '#0a3d4c', '#0f5566', '#147084', '#1d8fa2', '#2fb2c0', '#5fd3da', '#9cecef', '#d4fbfb', '#ffffff']
 
 /**
- * Glowing energy, not blades: a wide soft core of light, many thin arms in
- * a tight swirl that only shade the glow, ripples rolling outward, and a
- * bright magenta rim where the energy meets the stone.
+ * A standing pool of shimmering water held in the arch: rings ripple out
+ * from the middle, caustic light shivers across it, and a few glints wink.
+ * Every motion is a whole cycle over the eight frames, so it loops clean.
  */
 function vortexColor(x: number, y: number, f: number): Hex {
   const dx = (x - CX) / 12
-  const dy = (y - 32) / 20
+  const dy = (y - 33) / 20
   const r = Math.hypot(dx, dy)
-  const a = Math.atan2(dy, dx)
-  const rot = (f * Math.PI) / 4
-  const swirl = 0.5 + 0.5 * Math.cos(4 * (a - rot) - 9 * r)
-  const streak = swirl ** 3
-  const glow = Math.exp(-((r / 0.62) ** 2))
-  const core = Math.exp(-((r / 0.26) ** 2)) * (0.9 + (f % 2) * 0.1)
-  const ripple = 0.5 + 0.5 * Math.cos(r * 16 - (f * Math.PI) / 2)
-  let t = 0.02 + 0.5 * glow + 0.42 * core
-  // Glowing streaks of energy curling in toward the light.
-  t += streak * 0.34 * (1 - core) * Math.min(1, r * 3)
-  t += (ripple - 0.5) * 0.07 * (1 - glow)
-  // A thin burning rim where the energy meets the stone.
-  if (r > 0.9 && r < 1.04) t = Math.max(t, 0.5 + 0.15 * swirl)
-  const tt = Math.max(0, Math.min(1, t)) * (VORTEX.length - 1) + (bayer(x, y) - 0.5) * 0.4
-  return VORTEX[Math.max(0, Math.min(VORTEX.length - 1, Math.round(tt)))]!
+  const ph = (f / FRAMES) * Math.PI * 2
+  // Depth: lighter in the middle, deep teal toward the stone.
+  let t = 0.22 + 0.4 * Math.exp(-((r / 0.75) ** 2))
+  // Rings rolling outward from the centre.
+  t += 0.13 * Math.cos(r * 15 - ph * 2) * (1 - Math.min(1, r) * 0.5)
+  // Caustics: crossing wavy light bands drifting down the surface.
+  const c1 = Math.sin(x * 0.85 + Math.sin(y * 0.45 + ph) * 1.6)
+  const c2 = Math.sin(y * 0.7 - ph + Math.sin(x * 0.5) * 1.4)
+  const caustic = Math.max(0, c1 * c2)
+  t += caustic ** 2 * 0.28
+  // A soft light reflection near the top, like sky on water.
+  t += 0.18 * Math.exp(-(((x - CX + 3) / 4) ** 2 + ((y - 20) / 5) ** 2))
+  // A thin bright meniscus where the water meets the stone.
+  if (r > 0.9 && r < 1.04) t = Math.max(t, 0.62)
+  const tt = Math.max(0, Math.min(1, t)) * (WATER.length - 1) + (bayer(x, y) - 0.5) * 0.35
+  return WATER[Math.max(0, Math.min(WATER.length - 1, Math.round(tt)))]!
 }
 
 /* ------------------------------ painting ------------------------------ */
@@ -192,7 +193,7 @@ function platform(p: Paint, f: number): void {
     const d = Math.hypot((x - CX) / 14, (y - 55) / 4.5)
     const c = p.get(x, y)
     if (!c) return null
-    return mix(c, '#b44cff', Math.round((1 - d) * 0.5 * 4) / 4)
+    return mix(c, '#46d2e6', Math.round((1 - d) * 0.5 * 4) / 4)
   })
   // carved ring of rune dots
   for (let k = 0; k < 8; k++) {
@@ -201,7 +202,7 @@ function platform(p: Paint, f: number): void {
     const py = 55.8 + Math.sin(ang) * 3.4
     const lv = runeLevel(f, k) // chase round in step with the swirl
     p.set(px, py, RUNE_LIT[lv]!)
-    if (lv >= 3) p.setFine(px * 2 + 1, py * 2 + 3, '#8d5be0')
+    if (lv >= 3) p.setFine(px * 2 + 1, py * 2 + 3, '#6fe6f2')
   }
 }
 
@@ -220,7 +221,7 @@ function runes(p: Paint, f: number): void {
           const ny = gy + oy!
           return nx >= 0 && nx < 3 && ny >= 0 && ny < 5 && g[ny]![nx] === '#'
         })
-        if (near) p.set(cx - 1 + gx, cy + gy, lv >= 3 ? '#5a3aa0' : '#4a3a7c')
+        if (near) p.set(cx - 1 + gx, cy + gy, lv >= 3 ? '#2f8fa6' : '#2a5e70')
       }
     }
     for (let gy = 0; gy < 5; gy++) for (let gx = 0; gx < 3; gx++) if (g[gy]![gx] === '#') p.set(cx - 1 + gx, cy + gy, col)
@@ -289,7 +290,7 @@ function stars(p: Paint, f: number): void {
     const y = 33 + Math.sin(a) * r * 19
     if (!inOpening(x, y) || y > 52) return
     const fade = life < 0.12 || life > 0.88
-    const col = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#c9f7ff' : '#ffd6f6'
+    const col = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#c9f7ff' : '#d6fff8'
     if (s.big && !fade) {
       p.set(x, y, col)
       p.setFine(x * 2 - 1, y * 2 + 1, col)
@@ -305,14 +306,14 @@ function stars(p: Paint, f: number): void {
 
 const MOTES: Array<{ x: number; y: number; ph: number; col: Hex; hi: Hex }> = [
   { x: 4, y: 52, ph: 0.0, col: '#3cc8ff', hi: '#c9f7ff' },
-  { x: 44, y: 50, ph: 0.12, col: '#ff6fd8', hi: '#ffd6f6' },
-  { x: 8, y: 40, ph: 0.3, col: '#a85cff', hi: '#e2c8ff' },
+  { x: 44, y: 50, ph: 0.12, col: '#4fe6c8', hi: '#d6fff8' },
+  { x: 8, y: 40, ph: 0.3, col: '#7fd6ff', hi: '#d8f6ff' },
   { x: 40, y: 36, ph: 0.45, col: '#3cc8ff', hi: '#ffffff' },
-  { x: 2, y: 28, ph: 0.62, col: '#ff6fd8', hi: '#ffffff' },
-  { x: 46, y: 26, ph: 0.8, col: '#a85cff', hi: '#e2c8ff' },
+  { x: 2, y: 28, ph: 0.62, col: '#4fe6c8', hi: '#ffffff' },
+  { x: 46, y: 26, ph: 0.8, col: '#7fd6ff', hi: '#d8f6ff' },
   { x: 16, y: 18, ph: 0.2, col: '#3cc8ff', hi: '#c9f7ff' },
-  { x: 33, y: 20, ph: 0.55, col: '#ff6fd8', hi: '#ffd6f6' },
-  { x: 24, y: 12, ph: 0.9, col: '#a85cff', hi: '#ffffff' },
+  { x: 33, y: 20, ph: 0.55, col: '#4fe6c8', hi: '#d6fff8' },
+  { x: 24, y: 12, ph: 0.9, col: '#7fd6ff', hi: '#ffffff' },
   { x: 12, y: 48, ph: 0.72, col: '#3cc8ff', hi: '#ffffff' },
 ]
 

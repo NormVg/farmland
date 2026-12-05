@@ -2636,7 +2636,7 @@
     "effect": "watch",
     "cooldownMs": 3000,
     "sound": "interact",
-    "response": "The runes blaze, and the vortex pulls you in!",
+    "response": "The runes blaze, and the water pulls you in!",
     "consequence": "portal-warp"
   }
 }

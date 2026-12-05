@@ -1925,7 +1925,7 @@ defineExpose({
   z-index: 30;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 55%, #ffffff 0%, #f3d9ff 18%, #b06bff 42%, rgba(80, 30, 160, 0.9) 70%, rgba(20, 8, 50, 0.95) 100%);
+    radial-gradient(circle at 50% 55%, #ffffff 0%, #d4fbfb 18%, #5fd3da 42%, rgba(15, 112, 132, 0.9) 70%, rgba(4, 34, 44, 0.95) 100%);
   animation: pw-warp 1.3s ease-out forwards;
 }
 
