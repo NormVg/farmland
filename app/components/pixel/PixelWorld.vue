@@ -828,12 +828,7 @@ const interactions = useWorldInteractions({
   }
 })
 
-watch(interactions.prompt, (prompt) => {
-  emit(
-    'interaction-prompt',
-    prompt ? { label: prompt.spec.label, verb: prompt.spec.verb, type: prompt.type } : null
-  )
-})
+watch(interactions.prompt, () => refreshPrompt())
 
 watch(interactions.toast, (toast) => {
   emit('interaction-toast', toast ? toast.text : null)
@@ -1279,18 +1274,50 @@ function farmTile(): [number, number] | null {
   return null
 }
 
+type LifePrompt = { label: string; verb: string; type: string }
 /** What E would do with no object in reach: harvest, plant, or fish. */
-function lifeHint(): string | null {
-  if (fishing) return fishing.bite ? 'E  Strike!' : 'E  Reel in'
-  for (const [x, y] of frontTiles().slice(0, 1).concat(frontTiles().slice(2))) {
-    const key = `${x}:${y}`
-    const planted = game.state.plots[key]
-    if (planted !== undefined) return cropStage(planted, Date.now()) >= 2 ? 'E  Harvest carrots' : 'Growing...'
-    if (bareSoil(x, y)) return game.count('seeds') > 0 ? 'E  Plant seeds' : 'Bare soil (seeds at the blue stall)'
+function lifeHint(): LifePrompt | null {
+  if (fishing) return fishing.bite ? { label: 'Strike!', verb: 'Strike', type: 'fishing' } : { label: 'Reel in your line', verb: 'Reel', type: 'fishing' }
+  const tiles = frontTiles()
+  for (const [x, y] of [tiles[0]!, tiles[2]!]) {
+    const planted = game.state.plots[`${x}:${y}`]
+    if (planted !== undefined) {
+      return cropStage(planted, Date.now()) >= 2
+        ? { label: 'Harvest the carrots', verb: 'Pick', type: 'crop' }
+        : { label: 'Carrots growing...', verb: 'Look', type: 'crop' }
+    }
+    if (bareSoil(x, y)) {
+      return game.count('seeds') > 0
+        ? { label: `Plant seeds (${game.count('seeds')} left)`, verb: 'Plant', type: 'soil' }
+        : { label: 'Bare soil · seeds at the blue stall', verb: 'Look', type: 'soil' }
+    }
   }
-  const [a, b] = frontTiles()
-  for (const [x, y] of [a!, b!]) if (worldMap.ground[y]?.charAt(x) === '~' && !swimming) return 'E  Cast your line'
+  for (const [x, y] of [tiles[0]!, tiles[1]!]) if (worldMap.ground[y]?.charAt(x) === '~' && !swimming) return { label: 'Cast your line', verb: 'Fish', type: 'water' }
   return null
+}
+
+/** The prompt the HUD shows: farming and fishing win over nearby props. */
+let shownPrompt = ''
+function refreshPrompt(): void {
+  const object = interactions.prompt.value
+  const life = fishing || farmTile() || !object ? lifeHint() : null
+  const next = life ?? (object ? { label: object.spec.label, verb: object.spec.verb, type: object.type } : null)
+  const key = next ? `${next.type}|${next.label}` : ''
+  if (key === shownPrompt) return
+  shownPrompt = key
+  emit('interaction-prompt', next)
+}
+
+/** E, Space, a tap on the prompt, or the touch button. */
+function pressInteract(now: number): void {
+  if (game.ui.dialog) {
+    game.ui.dialog = null
+    return
+  }
+  if (fishing || farmTile() || !interactions.prompt.value) {
+    if (freeAction(now)) return
+  }
+  interactions.interact(now)
 }
 
 function stopFishing(text?: string): void {
@@ -1378,7 +1405,7 @@ function updateLife(now: number): void {
     combat.setNight(night, now, player.x, player.y)
     game.banner(night ? 'Night falls' : 'Dawn breaks', night ? 'Wraiths rise and monsters grow bold. Coins drop double.' : 'The night-born fade away')
   }
-  game.ui.hint = interactions.prompt.value && !fishing && !farmTile() ? null : lifeHint()
+  refreshPrompt()
   if (now - lastTrophyCheck > 1000) {
     lastTrophyCheck = now
     for (const name of game.checkTrophies()) {
@@ -1581,9 +1608,7 @@ function onTouchAct(event: Event): void {
   else if (name === 'dash') dash(now)
   else if (name === 'potion') { const used = game.eatOrDrink(); if (used) afterEat(now, used) }
   else if (name === 'interact') {
-    if (game.ui.dialog) game.ui.dialog = null
-    else if ((fishing || farmTile() || !interactions.prompt.value) && freeAction(now)) return
-    else interactions.interact(now)
+    pressInteract(now)
   }
 }
 
@@ -2438,14 +2463,7 @@ function onInteractionKey(event: KeyboardEvent): void {
   if (event.code === 'KeyJ') { event.preventDefault(); game.ui.panel = game.ui.panel === 'journal' ? null : 'journal'; return }
   if (event.code !== 'KeyE' && event.code !== 'Space') return
   event.preventDefault()
-  if (game.ui.dialog) {
-    game.ui.dialog = null
-    return
-  }
-  if (fishing || farmTile() || !interactions.prompt.value) {
-    if (freeAction(now)) return
-  }
-  interactions.interact(now)
+  pressInteract(now)
 }
 
 /** Region and clock bookkeeping, once per frame; emits only on change. */
@@ -2544,7 +2562,7 @@ onBeforeUnmount(() => {
 
 defineExpose({
   focus,
-  interact: () => interactions.interact(performance.now()),
+  interact: () => pressInteract(performance.now()),
   setAutopilot: (value: boolean) => autopilot.setEnabled(value),
   toggleMinimap,
   toggleMap,
@@ -2569,7 +2587,7 @@ defineExpose({
       <div class="pixel-world__sleep-z"><span>z</span><span>z</span><span>Z</span></div>
       <div class="pixel-world__sleep-text">{{ sleepScene.text }}</div>
     </div>
-    <ClientOnly><GameHud /></ClientOnly>
+    <ClientOnly><GameHud v-show="!mapOpen" :minimap="minimapVisible" /></ClientOnly>
     <canvas
       ref="canvasEl"
       class="pixel-world__canvas"

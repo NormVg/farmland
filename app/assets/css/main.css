@@ -193,7 +193,8 @@ body {
   align-items: center;
   justify-content: flex-end;
   gap: 0.55rem;
-  padding: 0 var(--pw-hud-inset) calc(var(--pw-hud-inset) + env(safe-area-inset-bottom, 0px));
+  /* The adventure hotbar sits at the very bottom; prompt and toast stack above it. */
+  padding: 0 var(--pw-hud-inset) calc(var(--pw-hud-inset) + env(safe-area-inset-bottom, 0px) + 3.6rem);
   /* Chrome is never a target: every press passes through to the world. */
   pointer-events: none;
 }
@@ -474,7 +475,8 @@ body {
 
 .pw-hud__discovery {
   position: absolute;
-  top: calc(var(--pw-hud-inset, 1.2rem) * 0.8 + 2.6rem);
+  /* Below the adventure vitals card. */
+  top: calc(var(--pw-hud-inset, 1.2rem) * 0.8 + 9.4rem);
   left: clamp(0.85rem, 1rem + 1.5vmin, 1.6rem);
   z-index: 3;
   display: grid;
@@ -989,4 +991,11 @@ body {
 .pw-touch .pw-hud__subtitle {
   margin-bottom: 7.6rem;
   max-width: min(86vw, 30rem);
+}
+
+/* Narrow screens: the adventure hotbar sits higher, so lift the prompt too. */
+@media (max-width: 640px) {
+  .pw-screen__hud {
+    padding-bottom: calc(var(--pw-hud-inset) + env(safe-area-inset-bottom, 0px) + 8.7rem);
+  }
 }
