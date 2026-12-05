@@ -11,7 +11,7 @@
  * serves the game, so the card works on every deployment.
  */
 const requestUrl = useRequestURL()
-const coverUrl = new URL('/og-card.jpg', requestUrl.origin).href
+const coverUrl = new URL('/og-card.jpg?v=3', requestUrl.origin).href
 const pageUrl = new URL('/', requestUrl.origin).href
 
 const title = 'Farmland: a pixel world that lives on its own'
