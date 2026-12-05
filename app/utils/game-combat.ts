@@ -33,6 +33,8 @@ export interface Enemy {
   /** Cooldown before this enemy can bite again. */
   biteReadyAt: number
   walkMs: number
+  /** Next time a ranged enemy may throw. */
+  throwReadyAt: number
 }
 
 export interface Pickup {
@@ -50,6 +52,16 @@ export interface Swing {
   bornAt: number
   durationMs: number
   silver: boolean
+}
+
+export interface Projectile {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  bornAt: number
+  damage: number
+  kind: 'bone'
 }
 
 export interface Floater {
@@ -92,6 +104,7 @@ export function createCombat(world: CombatWorld) {
   const enemies: Enemy[] = []
   const pickups: Pickup[] = []
   const floaters: Floater[] = []
+  const projectiles: Projectile[] = []
   let swing: Swing | null = null
   let invulnUntil = 0
   const T = world.tileSize
@@ -109,7 +122,7 @@ export function createCombat(world: CombatWorld) {
       return {
         id: nextId++, type, zone, x, y, hp: def.hp, maxHp: def.hp, direction: 'down', frame: 0,
         moving: false, alive: true, hurtUntil: 0, kx: 0, ky: 0, wanderX: x, wanderY: y,
-        nextThink: now + Math.random() * 1500, respawnAt: 0, diedAt: 0, biteReadyAt: 0, walkMs: 0
+        nextThink: now + Math.random() * 1500, respawnAt: 0, diedAt: 0, biteReadyAt: 0, walkMs: 0, throwReadyAt: now + 1500 + Math.random() * 2000
       }
     }
     return null
@@ -212,12 +225,32 @@ export function createCombat(world: CombatWorld) {
           enemy.frame = Math.floor(enemy.walkMs / 180)
         }
       }
+      // Ranged foes lob a projectile when you are in range but not in reach.
+      const ranged = def.ranged
+      if (ranged && hostile && !staggered && now >= enemy.throwReadyAt && dist > 1.4 * T && dist < ranged.range * T) {
+        const v = (ranged.speed * T) / 1000
+        projectiles.push({ x: enemy.x, y: enemy.y - T * 0.4, vx: (dx / dist) * v, vy: (dy / dist) * v, bornAt: now, damage: def.damage, kind: 'bone' })
+        enemy.throwReadyAt = now + ranged.cooldownMs * (0.8 + Math.random() * 0.4)
+      }
       // Contact bite.
       if (hostile && dist < 0.7 * T && now >= invulnUntil && now >= enemy.biteReadyAt && !staggered) {
         events.hurt = { damage: def.damage, fromX: enemy.x, fromY: enemy.y }
         invulnUntil = now + PLAYER_INVULN_MS
         enemy.biteReadyAt = now + 1200
       }
+    }
+    // Projectiles fly straight, break on walls, and hurt on touch.
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i]!
+      p.x += p.vx * dt
+      p.y += p.vy * dt
+      const gone = now - p.bornAt > 2600 || world.blocked(p.x, p.y + T * 0.4)
+      const hit = hostile && Math.hypot(playerX - p.x, playerY - T * 0.4 - p.y) < T * 0.45
+      if (hit && now >= invulnUntil && !events.hurt) {
+        events.hurt = { damage: p.damage, fromX: p.x - p.vx * 100, fromY: p.y - p.vy * 100 }
+        invulnUntil = now + PLAYER_INVULN_MS
+      }
+      if (gone || hit) projectiles.splice(i, 1)
     }
     // Pickups: magnet in when close, collect on touch, expire after a while.
     for (let i = pickups.length - 1; i >= 0; i--) {
@@ -250,6 +283,15 @@ export function createCombat(world: CombatWorld) {
     // The blade sweeps a wide arc in front, centred a little ahead of the chest.
     const ox = x + fx * T * 0.5
     const oy = y - T * 0.35 + fy * T * 0.5
+    // The blade knocks thrown bones out of the air.
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i]!
+      if (Math.hypot(p.x - ox, p.y - oy) < TILE_REACH * T) {
+        floaters.push({ x: p.x, y: p.y - T * 0.3, text: 'tink!', color: '#bfe6ff', bornAt: now })
+        projectiles.splice(i, 1)
+        events.hits += 1
+      }
+    }
     for (const enemy of enemies) {
       if (!enemy.alive) continue
       const flies = ENEMIES[enemy.type]?.flies === true
@@ -293,6 +335,7 @@ export function createCombat(world: CombatWorld) {
     enemies,
     pickups,
     floaters,
+    projectiles,
     get swing () { return swing },
     populate,
     update,

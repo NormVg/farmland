@@ -70,6 +70,7 @@ export interface RenderEnemy {
 
 export interface RenderPickup { kind: 'coin' | 'heart'; x: number; y: number; bornAt: number }
 export interface RenderSwing { x: number; y: number; direction: PlayerDirection; bornAt: number; durationMs: number; silver: boolean }
+export interface RenderProjectile { x: number; y: number; vx: number; vy: number; bornAt: number }
 export interface RenderFloater { x: number; y: number; text: string; color: string; bornAt: number }
 /** A dash: a streak of afterimage sparks from where it began. */
 export interface RenderDash { fromX: number; fromY: number; toX: number; toY: number; bornAt: number }
@@ -186,6 +187,7 @@ export interface RenderState {
   swing?: RenderSwing | null
   floaters?: readonly RenderFloater[] | null
   dash?: RenderDash | null
+  projectiles?: readonly RenderProjectile[] | null
 }
 
 /** One roaming NPC's state for a frame. Positions are in world pixels; x/y mark the feet. */
@@ -3216,6 +3218,24 @@ export class WorldRenderer {
         ctx.stroke()
         ctx.restore()
       }
+    }
+    for (const b of state.projectiles ?? []) {
+      // A spinning bone with a little shadow under its flight.
+      const x = this.projectX(b.x, b.y, camX, camY)
+      const y = this.projectY(b.y, camY)
+      const sc = Math.max(2, Math.round(this.spriteScale * 2))
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'
+      ctx.fillRect(Math.round(x - 3 * sc), Math.round(y + 7 * sc), 6 * sc, 2 * sc)
+      ctx.save()
+      ctx.translate(Math.round(x), Math.round(y))
+      ctx.rotate(Math.floor((time - b.bornAt) / 70) * (Math.PI / 4))
+      ctx.fillStyle = '#3e3830'
+      ctx.fillRect(-4 * sc, -1.5 * sc, 8 * sc, 3 * sc)
+      ctx.fillStyle = '#efe8d2'
+      ctx.fillRect(-3 * sc, -0.5 * sc, 6 * sc, sc)
+      ctx.fillRect(-4 * sc, -1.5 * sc, 2 * sc, 3 * sc)
+      ctx.fillRect(2 * sc, -1.5 * sc, 2 * sc, 3 * sc)
+      ctx.restore()
     }
     for (const f of state.floaters ?? []) {
       const age = (time - f.bornAt) / 900

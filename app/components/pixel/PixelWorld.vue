@@ -1077,6 +1077,14 @@ const enemyStates: RenderEnemy[] = []
 let dashState: RenderDash | null = null
 let dashReadyAt = 0
 let fallen = false
+/** Hit-stop freezes the fight for a beat; shake jolts the camera. */
+let hitStopUntil = 0
+let shakeUntil = 0
+let shakeMag = 0
+function jolt(now: number, mag: number, ms: number, stop = 0): void {
+  if (mag >= shakeMag || now >= shakeUntil) { shakeMag = mag; shakeUntil = now + ms }
+  if (stop) hitStopUntil = Math.max(hitStopUntil, now + stop)
+}
 let swimming = false
 
 /** Shove the player away from a point, stopping flush at walls. */
@@ -1230,6 +1238,8 @@ function attack(now: number): void {
   const events = combat.attack(now, player.x, player.y, player.direction, silver ? SWORD_DAMAGE.silver : SWORD_DAMAGE.wood, silver)
   autopilot.noteUserInput(now)
   for (const type of events.killed) game.noteKill(type)
+  if (events.killed.length) jolt(now, 5, 180, 90)
+  else if (events.hits) jolt(now, 3, 110, 55)
   window.dispatchEvent(new CustomEvent('pw:interact', { detail: { cue: events.hits ? 'interact' : 'rustle', type: 'sword', x: 0, y: 0 } }))
 }
 
@@ -1278,12 +1288,13 @@ function updateAdventure(now: number, dt: number): void {
   const pty = Math.floor(player.y / tileSize)
   swimming = canSwim && swimmable[pty]?.[ptx] === true && collisionGrid[pty]?.[ptx] === true
   const hostile = !autopilot.status.value.active && !fallen && now >= warpUntil && !game.ui.dialog
-  const events = combat.update(now, dt * 1000, player.x, player.y, hostile)
+  const events = combat.update(now, now < hitStopUntil ? 0 : dt * 1000, player.x, player.y, hostile)
   for (const p of events.picked) {
     if (p.kind === 'coin') game.addItem('coin', p.value)
     else game.heal(p.value)
   }
   if (events.hurt) {
+    jolt(now, 7, 240)
     if (game.hurt(events.hurt.damage)) fall(now)
     else shovePlayer(events.hurt.fromX, events.hurt.fromY, 1.2, 220)
     window.dispatchEvent(new CustomEvent('pw:interact', { detail: { cue: 'rustle', type: 'hurt', x: 0, y: 0 } }))
@@ -1397,10 +1408,13 @@ function tick(now: number): void {
     renderState.swing = combat.swing
     renderState.floaters = combat.floaters
     renderState.dash = dashState
+    renderState.projectiles = combat.projectiles
     renderState.effects = interactions.effects.value
     renderState.action = interactions.action.value
-    renderState.camera.x = camera.x
-    renderState.camera.y = camera.y
+    const shaking = now < shakeUntil && !reducedMotion
+    const k = shaking ? (shakeUntil - now) / 240 : 0
+    renderState.camera.x = camera.x + (shaking ? (Math.random() * 2 - 1) * shakeMag * Math.min(1, k + 0.3) : 0)
+    renderState.camera.y = camera.y + (shaking ? (Math.random() * 2 - 1) * shakeMag * Math.min(1, k + 0.3) : 0)
     renderState.activeLandmarkId = activeLandmarkId
     companionState.x = cat.x
     companionState.y = cat.y

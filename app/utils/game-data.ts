@@ -45,33 +45,40 @@ export interface EnemyDef {
   /** Flying enemies hover above the ground line. */
   flies?: boolean
   coins: number
+  /** Throws a projectile from range: bones, for skeletons. */
+  ranged?: { range: number; cooldownMs: number; speed: number }
 }
 
 export const ENEMIES: Readonly<Record<string, EnemyDef>> = {
-  slime: { name: 'Slime', sprite: 'slime', hp: 2, damage: 1, speed: 1.4, aggro: 4, coins: 1 },
-  fireSlime: { name: 'Fire Slime', sprite: 'fireSlime', hp: 4, damage: 2, speed: 1.7, aggro: 5, coins: 2 },
-  skeleton: { name: 'Skeleton', sprite: 'skeleton', hp: 5, damage: 2, speed: 1.8, aggro: 6, coins: 3 },
-  batEnemy: { name: 'Bat', sprite: 'batEnemy', hp: 2, damage: 1, speed: 2.8, aggro: 6, flies: true, coins: 1 },
-  wraith: { name: 'Wraith', sprite: 'wraith', hp: 6, damage: 2, speed: 1.5, aggro: 7, flies: true, coins: 4 },
-  scorpion: { name: 'Scorpion', sprite: 'scorpion', hp: 4, damage: 2, speed: 1.9, aggro: 5, coins: 2 }
+  slime: { name: 'Slime', sprite: 'slime', hp: 2, damage: 1, speed: 1.4, aggro: 6, coins: 1 },
+  fireSlime: { name: 'Fire Slime', sprite: 'fireSlime', hp: 4, damage: 2, speed: 1.7, aggro: 7, coins: 2 },
+  skeleton: { name: 'Skeleton', sprite: 'skeleton', hp: 5, damage: 2, speed: 1.6, aggro: 8, coins: 3, ranged: { range: 6, cooldownMs: 2200, speed: 5 } },
+  batEnemy: { name: 'Bat', sprite: 'batEnemy', hp: 2, damage: 1, speed: 2.8, aggro: 8, flies: true, coins: 1 },
+  wraith: { name: 'Wraith', sprite: 'wraith', hp: 6, damage: 2, speed: 1.5, aggro: 9, flies: true, coins: 4 },
+  scorpion: { name: 'Scorpion', sprite: 'scorpion', hp: 4, damage: 2, speed: 1.9, aggro: 7, coins: 2 }
 }
 
 /** Which enemies roam each wild region, and how many at once. Towns are safe. */
 export const ENEMY_ZONES: Readonly<Record<string, { types: readonly string[]; count: number }>> = {
-  'old-forest': { types: ['slime', 'slime', 'batEnemy'], count: 20 },
-  'blossom-grove': { types: ['slime'], count: 12 },
-  elderwood: { types: ['slime', 'batEnemy'], count: 18 },
-  'dragons-reach': { types: ['batEnemy', 'fireSlime'], count: 16 },
-  'haunted-deep': { types: ['wraith', 'batEnemy', 'skeleton'], count: 28 },
-  'golden-dunes': { types: ['scorpion'], count: 20 },
-  'sunken-ruins': { types: ['skeleton', 'slime'], count: 16 },
-  'cinder-crown': { types: ['fireSlime', 'fireSlime', 'batEnemy'], count: 20 },
-  'ember-reaches': { types: ['fireSlime'], count: 16 },
-  'sunspire-reach': { types: ['scorpion', 'slime'], count: 16 },
-  'golem-wastes': { types: ['skeleton', 'scorpion'], count: 18 },
-  'windward-cliffs': { types: ['batEnemy', 'slime'], count: 14 },
-  'nightfall-reach': { types: ['wraith', 'skeleton', 'batEnemy'], count: 32 },
-  'temple-of-dawn': { types: ['skeleton', 'scorpion'], count: 24 }
+  'old-forest': { types: ['slime', 'slime', 'batEnemy'], count: 28 },
+  'blossom-grove': { types: ['slime'], count: 17 },
+  elderwood: { types: ['slime', 'batEnemy'], count: 25 },
+  'dragons-reach': { types: ['batEnemy', 'fireSlime'], count: 22 },
+  'haunted-deep': { types: ['wraith', 'batEnemy', 'skeleton'], count: 39 },
+  'golden-dunes': { types: ['scorpion'], count: 28 },
+  'sunken-ruins': { types: ['skeleton', 'slime'], count: 22 },
+  'cinder-crown': { types: ['fireSlime', 'fireSlime', 'batEnemy'], count: 28 },
+  'ember-reaches': { types: ['fireSlime'], count: 22 },
+  'sunspire-reach': { types: ['scorpion', 'slime'], count: 22 },
+  'golem-wastes': { types: ['skeleton', 'scorpion'], count: 25 },
+  'windward-cliffs': { types: ['batEnemy', 'slime'], count: 20 },
+  'nightfall-reach': { types: ['wraith', 'skeleton', 'batEnemy'], count: 45 },
+  'hearth-woods': { types: ['slime', 'slime', 'batEnemy'], count: 14 },
+  copperdeep: { types: ['skeleton', 'batEnemy', 'slime'], count: 18 },
+  'old-peaks': { types: ['batEnemy', 'skeleton', 'slime'], count: 22 },
+  'frozen-crags': { types: ['wraith', 'batEnemy', 'slime'], count: 18 },
+  'coral-coast': { types: ['scorpion', 'slime', 'batEnemy'], count: 18 },
+  'temple-of-dawn': { types: ['skeleton', 'scorpion'], count: 34 }
 }
 
 /** What a quest asks of the player. */
@@ -110,8 +117,8 @@ export const QUESTS: readonly QuestDef[] = [
     title: 'Slime Trouble',
     giver: 'elderNpc',
     giverName: 'Elder Bram',
-    offer: 'Slimes have crept out of the Elderwood and into the meadows. Take this wooden sword and clear out five of them, would you?',
-    nudge: 'Slimes ooze around the Elderwood, just north-west of the village. Press F to swing your sword.',
+    offer: 'Slimes have crept out of the woods and into the meadows. Take this wooden sword and clear out five of them, would you?',
+    nudge: 'Slimes ooze through the Hearth Woods around the village, and the Elderwood. Press F to swing your sword.',
     done: 'Splendid! Here, a heart container and some potions. You will need them out there.',
     goal: { kind: 'kill', enemy: 'slime', count: 5 },
     reward: { item: 'heartContainer', count: 1, coins: 10 }
