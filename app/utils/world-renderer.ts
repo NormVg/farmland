@@ -2953,6 +2953,13 @@ export class WorldRenderer {
   }
 
   private drawPlayer(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
+    const behind = state.swing?.direction === 'up'
+    if (behind) this.drawSwing(ctx, state, camX, camY, time)
+    this.drawPlayerBody(ctx, state, camX, camY, time)
+    if (!behind) this.drawSwing(ctx, state, camX, camY, time)
+  }
+
+  private drawPlayerBody(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
     const action = state.action
     const actionLive = action && time >= action.bornAt && time < action.bornAt + (action.poseMs ?? action.durationMs)
       ? action
@@ -3080,6 +3087,109 @@ export class WorldRenderer {
   }
 
   /** The sword slash, the dash streak and the floating numbers, over the scene. */
+  private drawSwing(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
+    const swing = state.swing
+    if (swing) {
+      const k = (time - swing.bornAt) / swing.durationMs
+      if (k >= 0 && k < 1) {
+        const sc = this.spriteScale
+        const feetX = this.projectX(swing.x, swing.y, camX, camY)
+        const feetY = this.projectY(swing.y, camY)
+        // The hand: a little to the facing side, at belt height.
+        const side = swing.direction === 'left' ? -1 : swing.direction === 'right' ? 1 : 0
+        const hx = Math.round(feetX + side * 4 * sc + (swing.direction === 'down' ? -3 * sc : swing.direction === 'up' ? 3 * sc : 0))
+        const hy = Math.round(feetY - 11 * sc)
+        const base = swing.direction === 'right' ? 0 : swing.direction === 'down' ? Math.PI / 2 : swing.direction === 'left' ? Math.PI : -Math.PI / 2
+        // Wind up high behind the shoulder, finish forward and low.
+        const sweep = 2.6
+        // Left-facing swings mirror so the blade always arcs over the top first.
+        const dir = swing.direction === 'left' ? -1 : 1
+        const start = base - 1.7 * dir
+        // Fast wind-through, then a short hold at the end of the arc.
+        const t = Math.min(1, k / 0.55)
+        const eased = 1 - Math.pow(1 - t, 3)
+        const head = start + sweep * eased * dir
+        const fade = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45
+        const reach = 20 * sc
+        ctx.save()
+        // Trail: a soft band swept behind the blade, brightest at its tip.
+        const tail = head - Math.min(sweep * eased, 1.3) * dir
+        const a0 = dir > 0 ? tail : head
+        const a1 = dir > 0 ? head : tail
+        if (a1 - a0 > 0.05) {
+          ctx.fillStyle = swing.silver ? `rgba(170, 225, 255, ${0.38 * fade})` : `rgba(255, 240, 200, ${0.34 * fade})`
+          ctx.beginPath()
+          ctx.arc(hx, hy, reach + 2, a0, a1)
+          ctx.arc(hx, hy, 6 * sc, a1, a0, true)
+          ctx.closePath()
+          ctx.fill()
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.75 * fade})`
+          ctx.lineWidth = sc
+          ctx.beginPath()
+          ctx.arc(hx, hy, reach + 2, dir > 0 ? Math.max(a0, head - 0.6) : a0, dir > 0 ? a1 : Math.min(a1, head + 0.6))
+          ctx.stroke()
+        }
+        // The sword itself, gripped at the hand.
+        const blade = this.swordCanvas(swing.silver)
+        ctx.translate(hx, hy)
+        ctx.rotate(head + Math.PI / 2)
+        ctx.imageSmoothingEnabled = false
+        ctx.globalAlpha = Math.min(1, fade * 1.6)
+        // The grip sits on the hand.
+        ctx.drawImage(blade, Math.round(-3.5 * sc), -18 * sc, 7 * sc, 22 * sc)
+        ctx.restore()
+      }
+    }
+  }
+
+  private swordCache = new Map<boolean, HTMLCanvasElement>()
+  /** A 7x22 pixel sword pointing up, grip at the bottom. */
+  private swordCanvas(silver: boolean): HTMLCanvasElement {
+    const cached = this.swordCache.get(silver)
+    if (cached) return cached
+    const rows = [
+      '...o...',
+      '..oWo..',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      'ooGGGoo',
+      'oGGGGGo',
+      'ogggggo',
+      '..oHo..',
+      '..oho..',
+      '..oHo..',
+      '.oPPPo.',
+      '..ooo..'
+    ]
+    const pal: Record<string, string> = silver
+      ? { o: '#1e2738', W: '#ffffff', L: '#d6e4f2', M: '#8ea2bc', G: '#f8d85c', g: '#a8771c', H: '#3a6ad0', h: '#22408a', P: '#4d9cff' }
+      : { o: '#2a160a', W: '#f2d8a4', L: '#c9a066', M: '#8a6234', G: '#c98a4a', g: '#6e3a1c', H: '#7a5128', h: '#52331b', P: '#dca830' }
+    const c = document.createElement('canvas')
+    c.width = 7
+    c.height = 22
+    const g = c.getContext('2d')!
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        const col = pal[row.charAt(x)]
+        if (!col) continue
+        g.fillStyle = col
+        g.fillRect(x, y, 1, 1)
+      }
+    })
+    this.swordCache.set(silver, c)
+    return c
+  }
+
   private drawCombatOverlay(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
     const dash = state.dash
     if (dash) {
@@ -3103,43 +3213,6 @@ export class WorldRenderer {
         ctx.beginPath()
         ctx.moveTo(fx, fy)
         ctx.lineTo(tx, ty)
-        ctx.stroke()
-        ctx.restore()
-      }
-    }
-    const swing = state.swing
-    if (swing) {
-      const k = (time - swing.bornAt) / swing.durationMs
-      if (k >= 0 && k < 1) {
-        const px = this.projectX(swing.x, swing.y, camX, camY)
-        const py = this.projectY(swing.y, camY) - 14
-        const base = swing.direction === 'right' ? 0 : swing.direction === 'down' ? Math.PI / 2 : swing.direction === 'left' ? Math.PI : -Math.PI / 2
-        const sweep = Math.PI * 1.1
-        const start = base - sweep / 2
-        const head = start + sweep * Math.min(1, k * 1.6)
-        const r = 30
-        ctx.save()
-        // The crescent: a fat bright arc trailing the blade tip.
-        ctx.lineCap = 'round'
-        const tail = Math.max(start, head - 1.4)
-        ctx.strokeStyle = swing.silver ? `rgba(160, 220, 255, ${0.75 * (1 - k)})` : `rgba(255, 245, 210, ${0.7 * (1 - k)})`
-        ctx.lineWidth = 12
-        ctx.beginPath()
-        ctx.arc(px, py, r, tail, head)
-        ctx.stroke()
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.95 * (1 - k * 0.6)})`
-        ctx.lineWidth = 4
-        ctx.beginPath()
-        ctx.arc(px, py, r + 2, Math.max(start, head - 0.7), head)
-        ctx.stroke()
-        // The blade itself at the head of the arc.
-        const bx = px + Math.cos(head) * (r + 4)
-        const by = py + Math.sin(head) * (r + 4)
-        ctx.strokeStyle = swing.silver ? '#dff4ff' : '#c8a46a'
-        ctx.lineWidth = 3
-        ctx.beginPath()
-        ctx.moveTo(px + Math.cos(head) * 8, py + Math.sin(head) * 8)
-        ctx.lineTo(bx, by)
         ctx.stroke()
         ctx.restore()
       }
