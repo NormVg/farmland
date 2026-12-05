@@ -14,23 +14,77 @@ const requestUrl = useRequestURL()
 const coverUrl = new URL('/og.png', requestUrl.origin).href
 const pageUrl = new URL('/', requestUrl.origin).href
 
+const title = 'Farmland: a pixel world that lives on its own'
+const description = 'A free, cozy pixel-art world in your browser: twenty-four regions, day and night, weather, a living village, castles and dragons. Wander it yourself, or rest and watch it play on its own.'
+
 useSeoMeta({
+  title,
+  description,
   ogType: 'website',
   ogSiteName: 'Farmland',
+  ogLocale: 'en_US',
   ogUrl: pageUrl,
-  ogTitle: 'Farmland: a pixel world that lives on its own',
-  ogDescription: 'A hand-built pixel-art continent with day and night, weather and twenty regions to explore. Wander it yourself, or rest and watch it play on its own.',
+  ogTitle: title,
+  ogDescription: description,
   ogImage: coverUrl,
+  ogImageSecureUrl: coverUrl,
   ogImageWidth: 1200,
   ogImageHeight: 630,
   ogImageType: 'image/png',
-  ogImageAlt: 'A cozy pixel-art forest scene: the keeper, the campfire, and the cat.',
+  ogImageAlt: 'Farmland: the pixel village of Hearthwick at dusk, with its bakery, chapel and a villager by the lamp.',
   twitterCard: 'summary_large_image',
-  twitterTitle: 'Farmland: a pixel world that lives on its own',
-  twitterDescription: 'A hand-built pixel-art continent with day and night, weather and twenty regions to explore. Wander it yourself, or rest and watch it play on its own.',
+  twitterTitle: title,
+  twitterDescription: description,
   twitterImage: coverUrl,
-  twitterImageAlt: 'A cozy pixel-art forest scene: the keeper, the campfire, and the cat.',
-  robots: 'index,follow'
+  twitterImageAlt: 'Farmland: the pixel village of Hearthwick at dusk.',
+  robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+})
+
+/*
+ * Structured data for search and answer engines: the site, and the game
+ * itself as a free browser VideoGame.
+ */
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${pageUrl}#website`,
+      url: pageUrl,
+      name: 'Farmland',
+      description,
+      inLanguage: 'en'
+    },
+    {
+      '@type': ['VideoGame', 'WebApplication'],
+      '@id': `${pageUrl}#game`,
+      name: 'Farmland',
+      alternateName: 'Farmland pixel world',
+      url: pageUrl,
+      description,
+      image: coverUrl,
+      screenshot: coverUrl,
+      applicationCategory: 'GameApplication',
+      applicationSubCategory: 'Cozy exploration',
+      genre: ['Exploration', 'Cozy', 'Sandbox', 'Pixel art'],
+      gamePlatform: ['Web browser', 'Desktop', 'Mobile'],
+      operatingSystem: 'Any (modern web browser)',
+      playMode: 'SinglePlayer',
+      numberOfPlayers: { '@type': 'QuantitativeValue', value: 1 },
+      inLanguage: 'en',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
+      author: { '@type': 'Person', name: 'NormVg', url: 'https://github.com/NormVg' },
+      codeRepository: 'https://github.com/NormVg/farmland',
+      keywords: 'pixel art, cozy game, browser game, open world, village, dragon, castle, day and night',
+      isPartOf: { '@id': `${pageUrl}#website` }
+    }
+  ]
+}
+
+useHead({
+  link: [{ rel: 'canonical', href: pageUrl }],
+  script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(structuredData) }]
 })
 </script>
 
