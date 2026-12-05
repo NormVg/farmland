@@ -10,7 +10,7 @@ ${urls.map((path) => `  <url>
     <loc>${origin}${path}</loc>
     <changefreq>weekly</changefreq>
     <priority>${path === '/' ? '1.0' : '0.5'}</priority>${path === '/' ? `
-    <image:image><image:loc>${origin}/og.png</image:loc><image:title>Farmland: Hearthwick village at dusk</image:title></image:image>` : ''}
+    <image:image><image:loc>${origin}/og-card.jpg</image:loc><image:title>Farmland: Hearthwick village at dusk</image:title></image:image>` : ''}
   </url>`).join('\n')}
 </urlset>
 `

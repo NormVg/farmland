@@ -11,7 +11,7 @@
  * serves the game, so the card works on every deployment.
  */
 const requestUrl = useRequestURL()
-const coverUrl = new URL('/og.png', requestUrl.origin).href
+const coverUrl = new URL('/og-card.jpg', requestUrl.origin).href
 const pageUrl = new URL('/', requestUrl.origin).href
 
 const title = 'Farmland: a pixel world that lives on its own'
@@ -30,7 +30,7 @@ useSeoMeta({
   ogImageSecureUrl: coverUrl,
   ogImageWidth: 1200,
   ogImageHeight: 630,
-  ogImageType: 'image/png',
+  ogImageType: 'image/jpeg',
   ogImageAlt: 'Farmland: the pixel village of Hearthwick at dusk, with its bakery, chapel and a villager by the lamp.',
   twitterCard: 'summary_large_image',
   twitterTitle: title,
