@@ -46,7 +46,33 @@ export interface RenderPlayerState {
   sitting?: boolean
   /** True during the gameplay-owned acting window; selects the held reach pose. */
   actionPose?: boolean
+  /** Blink while invulnerable after a hit. */
+  hurt?: boolean
+  /** Waist-deep in water: the legs are hidden under a ripple. */
+  swimming?: boolean
 }
+
+/** One enemy for a frame (feet position in world pixels). */
+export interface RenderEnemy {
+  type: string
+  x: number
+  y: number
+  frame: number
+  moving: boolean
+  direction?: PlayerDirection
+  /** Flash white while staggered. */
+  hurt: boolean
+  hpFrac: number
+  flies: boolean
+  /** ms since death, for the poof; undefined while alive. */
+  deadMs?: number
+}
+
+export interface RenderPickup { kind: 'coin' | 'heart'; x: number; y: number; bornAt: number }
+export interface RenderSwing { x: number; y: number; direction: PlayerDirection; bornAt: number; durationMs: number; silver: boolean }
+export interface RenderFloater { x: number; y: number; text: string; color: string; bornAt: number }
+/** A dash: a streak of afterimage sparks from where it began. */
+export interface RenderDash { fromX: number; fromY: number; toX: number; toY: number; bornAt: number }
 
 /** A short-lived pixel burst the world emits in response to a moment. */
 export interface RenderEffect {
@@ -154,6 +180,12 @@ export interface RenderState {
   regionId?: string | null
   /** Honour prefers-reduced-motion: no particles, no flicker. */
   reducedMotion?: boolean
+  /** Adventure layer. */
+  enemies?: readonly RenderEnemy[] | null
+  pickups?: readonly RenderPickup[] | null
+  swing?: RenderSwing | null
+  floaters?: readonly RenderFloater[] | null
+  dash?: RenderDash | null
 }
 
 /** One roaming NPC's state for a frame. Positions are in world pixels; x/y mark the feet. */
@@ -1348,6 +1380,8 @@ export class WorldRenderer {
   private sceneRowBuckets: (readonly SceneEntry[])[] | null = null
   /** Object keys the gameplay layer has hidden (harvested props, opened gates). */
   private hiddenKeys = new Set<string>()
+  /** Objects drawn with another sprite, e.g. a chest once opened. */
+  private spriteSwaps = new Map<string, string>()
   private readonly fishMotions: readonly FishMotion[]
   private readonly butterflies: readonly ButterflyMotion[]
   private readonly grassTones: GrassTones
@@ -1575,6 +1609,12 @@ export class WorldRenderer {
   }
 
   /** Hide or show every scene entry belonging to one world object. */
+  /** Draw an object with another prop sprite (same footprint), or restore it. */
+  setObjectSprite(key: string, type: string | null): void {
+    if (type) this.spriteSwaps.set(key, type)
+    else this.spriteSwaps.delete(key)
+  }
+
   setObjectHidden(key: string, hidden: boolean): void {
     if (hidden) {
       this.hiddenKeys.add(key)
@@ -1609,6 +1649,7 @@ export class WorldRenderer {
     this.drawAction(ctx, state.action ?? null, camX, camY, time)
     this.drawButterflies(ctx, camX, camY, time)
     this.drawEffects(ctx, state.effects ?? [], camX, camY, time)
+    this.drawCombatOverlay(ctx, state, camX, camY, time)
     this.drawAtmosphere(ctx, state, camX, camY, time)
     if (this.ambient) this.drawVignette(ctx)
     this.drawFringe(ctx)
@@ -2588,6 +2629,14 @@ export class WorldRenderer {
         depth: roamer.y,
         draw: () => this.drawRoamer(ctx, roamer, camX, camY)
       })),
+      ...(state.enemies ?? []).map((enemy) => ({
+        depth: enemy.y,
+        draw: () => this.drawEnemy(ctx, enemy, camX, camY, time)
+      })),
+      ...(state.pickups ?? []).map((pickup) => ({
+        depth: pickup.y,
+        draw: () => this.drawPickup(ctx, pickup, camX, camY, time)
+      })),
       ...this.fishMotions.map((motion) => this.fishItem(ctx, motion, camX, camY, time))
     ].sort((a, b) => a.depth - b.depth)
 
@@ -2750,7 +2799,11 @@ export class WorldRenderer {
     if (activeAction && LANTERN_ACTION_TYPES.has(entry.type) && entry.sprite.frames.length > 1 && actionProgress < 0.6) {
       frame = (frame + 1) % entry.sprite.frames.length
     }
-    const canvas = this.frameCanvas('prop', entry.type, entry.sprite, frame)
+    const swap = this.spriteSwaps.get(entry.key)
+    const swapSprite = swap ? this.propSprite(swap) : null
+    const canvas = swap && swapSprite
+      ? this.frameCanvas('prop', swap, swapSprite, frame % Math.max(1, swapSprite.frames.length))
+      : this.frameCanvas('prop', entry.type, entry.sprite, frame)
     this.drawLandmarkDressing(ctx, entry, sx, sy)
     if (!canvas) return
 
@@ -2928,7 +2981,183 @@ export class WorldRenderer {
       this.projectY(state.player.y, camY)
     )
     const sitDrop = sitting ? 6 * this.spriteScale : 0
+    if (state.player.hurt && Math.floor(time / 70) % 2 === 0) return
+    if (state.player.swimming) {
+      // Waist-deep: draw only the top of the sprite, sunk a little, with a ripple.
+      const sink = Math.round(height * 0.38)
+      const bob = Math.round(Math.sin(time / 300) * this.spriteScale)
+      const sx = Math.round(feetX - width / 2)
+      const sy = Math.round(feetY - height + basePad + sink + bob)
+      ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height - sink, sx, sy, width, height - sink)
+      ctx.strokeStyle = 'rgba(220, 245, 255, 0.85)'
+      ctx.lineWidth = this.spriteScale
+      ctx.beginPath()
+      ctx.ellipse(feetX, feetY + bob, width * 0.45 + Math.sin(time / 200) * 2, 3 * this.spriteScale, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      return
+    }
     ctx.drawImage(canvas, Math.round(feetX - width / 2), Math.round(feetY - height + basePad + sitDrop))
+  }
+
+  /** An enemy: walk frames, a white hit flash, an hp bar once wounded, a poof on death. */
+  private drawEnemy(ctx: CanvasRenderingContext2D, enemy: RenderEnemy, camX: number, camY: number, time: number): void {
+    const cx = Math.round(this.projectX(enemy.x, enemy.y, camX, camY))
+    const cy = Math.round(this.projectY(enemy.y, camY))
+    if (cx < -64 || cx > this.viewWidth + 64 || cy < -64 || cy > this.viewHeight + 96) return
+    if (enemy.deadMs !== undefined) {
+      // Poof: a puff of smoke rings and sparks.
+      const k = enemy.deadMs / 450
+      if (k >= 1) return
+      ctx.fillStyle = `rgba(240, 236, 255, ${0.8 * (1 - k)})`
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2
+        const r = 4 + k * 14
+        ctx.beginPath()
+        ctx.arc(cx + Math.cos(a) * r, cy - 10 + Math.sin(a) * r * 0.6, 3 * (1 - k) + 1, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      return
+    }
+    const sprite = this.propSprite(enemy.type)
+    if (!sprite || sprite.frames.length === 0) return
+    const n = sprite.frames.length
+    const frameIndex = ((Math.floor(enemy.frame) % n) + n) % n
+    const frame = sprite.frames[frameIndex]
+    const canvas = this.frameCanvas('prop', enemy.type, sprite, frameIndex, enemy.direction === 'left')
+    if (!canvas || !frame) return
+    const w = canvas.width
+    const h = canvas.height
+    const pad = frameBottomPad(frame) * this.spriteScale
+    const lift = enemy.flies ? 14 + Math.round(Math.sin(time / 220 + enemy.x) * 3) : 0
+    // Shadow stays on the ground under fliers.
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, w * 0.32, 3, 0, 0, Math.PI * 2)
+    ctx.fill()
+    const dx = Math.round(cx - w / 2)
+    const dy = Math.round(cy - h + pad - lift)
+    ctx.drawImage(canvas, dx, dy)
+    if (enemy.hurt) {
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.globalAlpha = 0.7
+      ctx.drawImage(canvas, dx, dy)
+      ctx.drawImage(canvas, dx, dy)
+      ctx.restore()
+    }
+    if (enemy.hpFrac < 1) {
+      const bw = 18
+      const by = dy - 5
+      ctx.fillStyle = '#1a1020'
+      ctx.fillRect(cx - bw / 2 - 1, by - 1, bw + 2, 4)
+      ctx.fillStyle = enemy.hpFrac > 0.5 ? '#6ee05a' : enemy.hpFrac > 0.25 ? '#f2c94a' : '#f2554a'
+      ctx.fillRect(cx - bw / 2, by, Math.max(1, Math.round(bw * enemy.hpFrac)), 2)
+    }
+  }
+
+  private drawPickup(ctx: CanvasRenderingContext2D, pickup: RenderPickup, camX: number, camY: number, time: number): void {
+    const cx = Math.round(this.projectX(pickup.x, pickup.y, camX, camY))
+    const cy = Math.round(this.projectY(pickup.y, camY))
+    const key = pickup.kind === 'coin' ? 'coinPickup' : 'heartPickup'
+    const sprite = this.propSprite(key)
+    const age = time - pickup.bornAt
+    // Pop out in a little arc, then bob.
+    const pop = age < 350 ? Math.sin((age / 350) * Math.PI) * 10 : 0
+    const bob = Math.round(Math.sin(time / 180 + pickup.x) * 1.5)
+    if (age > 11000 && Math.floor(time / 120) % 2 === 0) return
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'
+    ctx.fillRect(cx - 3, cy - 1, 6, 2)
+    if (!sprite || sprite.frames.length === 0) {
+      ctx.fillStyle = pickup.kind === 'coin' ? '#ffd84a' : '#ff5a6a'
+      ctx.fillRect(cx - 3, cy - 9 - pop + bob, 6, 6)
+      return
+    }
+    const n = sprite.frames.length
+    const fi = Math.floor(time / 120) % n
+    const canvas = this.frameCanvas('prop', key, sprite, fi, false)
+    if (!canvas) return
+    ctx.drawImage(canvas, Math.round(cx - canvas.width / 2), Math.round(cy - canvas.height - 2 - pop + bob))
+  }
+
+  /** The sword slash, the dash streak and the floating numbers, over the scene. */
+  private drawCombatOverlay(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
+    const dash = state.dash
+    if (dash) {
+      const k = (time - dash.bornAt) / 380
+      if (k >= 0 && k < 1) {
+        const fx = this.projectX(dash.fromX, dash.fromY, camX, camY)
+        const fy = this.projectY(dash.fromY, camY) - 12
+        const tx = this.projectX(dash.toX, dash.toY, camX, camY)
+        const ty = this.projectY(dash.toY, camY) - 12
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        for (let i = 0; i < 14; i++) {
+          const t = i / 14
+          const x = fx + (tx - fx) * t
+          const y = fy + (ty - fy) * t + Math.sin(i * 2.1) * 5
+          ctx.fillStyle = `rgba(150, 240, 255, ${(1 - k) * t * 0.9})`
+          ctx.fillRect(Math.round(x), Math.round(y), 3, 3)
+        }
+        ctx.strokeStyle = `rgba(200, 250, 255, ${0.6 * (1 - k)})`
+        ctx.lineWidth = 6 * (1 - k)
+        ctx.beginPath()
+        ctx.moveTo(fx, fy)
+        ctx.lineTo(tx, ty)
+        ctx.stroke()
+        ctx.restore()
+      }
+    }
+    const swing = state.swing
+    if (swing) {
+      const k = (time - swing.bornAt) / swing.durationMs
+      if (k >= 0 && k < 1) {
+        const px = this.projectX(swing.x, swing.y, camX, camY)
+        const py = this.projectY(swing.y, camY) - 14
+        const base = swing.direction === 'right' ? 0 : swing.direction === 'down' ? Math.PI / 2 : swing.direction === 'left' ? Math.PI : -Math.PI / 2
+        const sweep = Math.PI * 1.1
+        const start = base - sweep / 2
+        const head = start + sweep * Math.min(1, k * 1.6)
+        const r = 30
+        ctx.save()
+        // The crescent: a fat bright arc trailing the blade tip.
+        ctx.lineCap = 'round'
+        const tail = Math.max(start, head - 1.4)
+        ctx.strokeStyle = swing.silver ? `rgba(160, 220, 255, ${0.75 * (1 - k)})` : `rgba(255, 245, 210, ${0.7 * (1 - k)})`
+        ctx.lineWidth = 12
+        ctx.beginPath()
+        ctx.arc(px, py, r, tail, head)
+        ctx.stroke()
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.95 * (1 - k * 0.6)})`
+        ctx.lineWidth = 4
+        ctx.beginPath()
+        ctx.arc(px, py, r + 2, Math.max(start, head - 0.7), head)
+        ctx.stroke()
+        // The blade itself at the head of the arc.
+        const bx = px + Math.cos(head) * (r + 4)
+        const by = py + Math.sin(head) * (r + 4)
+        ctx.strokeStyle = swing.silver ? '#dff4ff' : '#c8a46a'
+        ctx.lineWidth = 3
+        ctx.beginPath()
+        ctx.moveTo(px + Math.cos(head) * 8, py + Math.sin(head) * 8)
+        ctx.lineTo(bx, by)
+        ctx.stroke()
+        ctx.restore()
+      }
+    }
+    for (const f of state.floaters ?? []) {
+      const age = (time - f.bornAt) / 900
+      if (age < 0 || age > 1) continue
+      const x = Math.round(this.projectX(f.x, f.y, camX, camY))
+      const y = Math.round(this.projectY(f.y, camY) - age * 18)
+      ctx.font = 'bold 10px monospace'
+      ctx.textAlign = 'center'
+      ctx.fillStyle = `rgba(20, 10, 20, ${1 - age})`
+      ctx.fillText(f.text, x + 1, y + 1)
+      ctx.globalAlpha = 1 - age
+      ctx.fillStyle = f.color
+      ctx.fillText(f.text, x, y)
+      ctx.globalAlpha = 1
+    }
   }
 
   /** The companion's sprite set for a pose; bank art is normalized once. */

@@ -79,6 +79,13 @@ export interface UseWorldInteractionsOptions {
    * A collision-safe shove away from - or, for a lure, toward - a target,
    * applied by the movement loop. `mode` defaults to 'away'.
    */
+  /** Objects taken from the world (opened, picked up) can no longer be targeted. */
+  isGone?: (key: string) => boolean
+  /**
+   * The adventure layer gets first refusal on every interaction (quests,
+   * chests, relics, barriers). Return true when it handled the moment.
+   */
+  onBeforeInteract?: (target: { key: string; type: string; x: number; y: number; width: number; height: number; worldX: number; worldY: number }, now: number) => boolean
   /** A portal gate was activated: whisk the player to another gate. */
   onTeleport?: (fromKey: string) => void
   onKnockback?: (
@@ -100,7 +107,7 @@ export interface WorldInteractions {
   update: (now: number, playerX: number, playerY: number, catX: number, catY: number) => void
   interact: (now: number) => boolean
   /** Play the arrival scene at a portal gate and say where the player landed. */
-  arrive: (gate: { type: string; x: number; y: number; width?: number; height?: number }, text: string) => void
+  arrive: (gate: { type: string; x: number; y: number; width?: number; height?: number }, text: string, consequence?: InteractionConsequence) => void
   stand: () => void
   dispose: () => void
 }
@@ -176,9 +183,13 @@ interface Candidate {
 }
 
 /** Lower ranks win ties: the guarded structures, then the cat, then animals, then props. */
+const ADVENTURE_TYPES: ReadonlySet<string> = new Set(['chest', 'relic', 'glowcap', 'runeBarrier', 'portalGate'])
+
 function targetRank(type: string): number {
   // Standing at the dragon's ledge or the tower's base, the player's intent
   // is clear; Willow loses the tie when the dangerous target is just as close.
+  // Adventure targets win ties: a chest beside a wall is what you came for.
+  if (ADVENTURE_TYPES.has(type)) return -2
   if (type === 'dragon' || type === 'princessTower') return -1
   if (type === 'cat') return 0
   return ANIMAL_TYPES.has(type) ? 1 : 2
@@ -251,6 +262,7 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
       if (!spec) return
       const key = objectKey(object)
       if (harvestedSprouts.has(key)) return
+      if (options.isGone?.(key)) return
       const distance = footprintDistance(object, tileX, tileY)
       if (distance > INTERACTION_RANGE_TILES) return
       const width = Math.max(1, Math.floor(object.width ?? 1))
@@ -326,6 +338,10 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
     if (!target || harvestedSprouts.has(target.key)) return false
     const readyAt = cooldowns.get(target.key) ?? 0
     if (now < readyAt) return false
+    if (options.onBeforeInteract?.(target, now)) {
+      cooldowns.set(target.key, now + 600)
+      return true
+    }
 
     const spec = target.spec
     let text: string
@@ -401,19 +417,19 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
     return true
   }
 
-  function arrive(gate: { type: string; x: number; y: number; width?: number; height?: number }, text: string): void {
+  function arrive(gate: { type: string; x: number; y: number; width?: number; height?: number }, text: string, consequence: InteractionConsequence = 'portal-arrive'): void {
     const now = performance.now()
     const width = Math.max(1, Math.floor(gate.width ?? 1))
     const height = Math.max(1, Math.floor(gate.height ?? 1))
     action.value = {
       kind: 'watch',
-      consequence: 'portal-arrive',
+      consequence,
       targetKey: objectKey(gate),
       targetType: gate.type,
       x: (gate.x + width / 2) * options.tileSize,
       y: (gate.y + height / 2) * options.tileSize,
       bornAt: now,
-      durationMs: CONSEQUENCE_MS['portal-arrive'] ?? DEFAULT_CONSEQUENCE_MS,
+      durationMs: CONSEQUENCE_MS[consequence] ?? DEFAULT_CONSEQUENCE_MS,
       poseMs: ACTION_DURATION_MS
     }
     toast.value = { text, at: now }

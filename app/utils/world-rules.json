@@ -256,6 +256,8 @@
     "aqueduct",
     "chariot",
     "amphorae",
-    "portalGate"
+    "portalGate",
+    "chest",
+    "runeBarrier"
   ]
 }

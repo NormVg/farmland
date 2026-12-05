@@ -546,8 +546,8 @@
     "consequence": "mushroom-spore"
   },
   "witch": {
-    "verb": "Wave",
-    "label": "Wave to the witch",
+    "verb": "Talk",
+    "label": "Talk to the witch",
     "effect": "watch",
     "cooldownMs": 1000,
     "sound": "interact",
@@ -1721,8 +1721,8 @@
     "consequence": "villager-chat"
   },
   "farmerNpc": {
-    "verb": "Chat",
-    "label": "Chat with the farmer",
+    "verb": "Talk",
+    "label": "Talk to the farmer",
     "effect": "watch",
     "cooldownMs": 1800,
     "sound": "interact",
@@ -1741,8 +1741,8 @@
     "consequence": "market-coins"
   },
   "elderNpc": {
-    "verb": "Listen",
-    "label": "Listen to the elder",
+    "verb": "Talk",
+    "label": "Talk to the elder",
     "effect": "watch",
     "cooldownMs": 1800,
     "sound": "interact",
@@ -2081,8 +2081,8 @@
     "response": "Copper's been good this season. Gold, now that's luck."
   },
   "foremanNpc": {
-    "verb": "Chat",
-    "label": "Chat with the foreman",
+    "verb": "Talk",
+    "label": "Talk to the foreman",
     "effect": "watch",
     "consequence": "salute",
     "cooldownMs": 1600,
@@ -2411,8 +2411,8 @@
     "response": "The polar bear sniffs the air, yawns enormously, and goes back to padding along."
   },
   "snowVillager": {
-    "verb": "Chat",
-    "label": "Chat with the villager",
+    "verb": "Talk",
+    "label": "Talk to the villager",
     "effect": "watch",
     "consequence": "villager-chat",
     "cooldownMs": 1600,
@@ -2638,5 +2638,75 @@
     "sound": "interact",
     "response": "The runes blaze, and the water pulls you in!",
     "consequence": "portal-warp"
+  },
+  "senator": {
+    "verb": "Talk",
+    "label": "Talk to the senator",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The senator nods gravely.",
+    "consequence": "statue-eyes"
+  },
+  "nightHunter": {
+    "verb": "Talk",
+    "label": "Talk to the hunter",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The hunter tips his hat.",
+    "consequence": "statue-eyes"
+  },
+  "legionary": {
+    "verb": "Talk",
+    "label": "Talk to the legionary",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The legionary salutes.",
+    "consequence": "statue-eyes"
+  },
+  "chest": {
+    "verb": "Open",
+    "label": "Open the chest",
+    "effect": "open",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The lid creaks open...",
+    "consequence": "ship-coins"
+  },
+  "relic": {
+    "verb": "Take",
+    "label": "Take the relic",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You lift the ancient relic.",
+    "consequence": "temple-light"
+  },
+  "glowcap": {
+    "verb": "Pick",
+    "label": "Pick the glowcap",
+    "effect": "harvest",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You pick a glowing mushroom.",
+    "consequence": "harvest-pop"
+  },
+  "runeBarrier": {
+    "verb": "Unseal",
+    "label": "Unseal the barrier",
+    "effect": "watch",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The runes are sealed tight.",
+    "consequence": "aurora-burst"
   }
 }

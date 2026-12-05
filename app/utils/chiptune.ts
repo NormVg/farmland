@@ -188,7 +188,8 @@ const PREF_KEY = 'farmland:music'
 /** Whether the player wants music (persisted; on by default). */
 export function musicEnabled(): boolean {
   if (typeof window === 'undefined') return false
-  if (new URLSearchParams(window.location.search).get('music') === '0') return false
+  const params = new URLSearchParams(window.location.search)
+  if (params.get('music') === '0' || params.has('mute')) return false
   return window.localStorage.getItem(PREF_KEY) !== 'off'
 }
 

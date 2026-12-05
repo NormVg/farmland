@@ -1476,6 +1476,13 @@ export function useWorldSounds (): WorldSounds {
     if (muteTouched) {
       return
     }
+    // `?mute` (handy for testing): silent and stays silent, no gesture wakes it.
+    if (new URLSearchParams(window.location.search).has('mute')) {
+      muted.value = true
+      muteTouched = true
+      setUISoundsEnabled(false)
+      return
+    }
     try {
       if (window.localStorage.getItem(MUTE_STORAGE_KEY) === '1') {
         // Show the saved state on the button, but keep it non-explicit so
