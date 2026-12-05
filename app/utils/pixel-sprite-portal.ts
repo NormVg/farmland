@@ -130,25 +130,31 @@ function stoneColor(x: number, y: number, f: number): Hex {
 
 /* ------------------------------ portal ------------------------------ */
 
-const VORTEX: Hex[] = ['#140a30', '#25115a', '#4a1e96', '#7b2fc4', '#b836c0', '#e24fb8', '#6fd8f0', '#c9f7ff', '#ffffff']
+const VORTEX: Hex[] = ['#1a0b3a', '#2c1266', '#46209a', '#6a2fc8', '#9440dc', '#c056e6', '#e483f0', '#b8e6ff', '#e8f8ff', '#ffffff']
 
+/**
+ * Glowing energy, not blades: a wide soft core of light, many thin arms in
+ * a tight swirl that only shade the glow, ripples rolling outward, and a
+ * bright magenta rim where the energy meets the stone.
+ */
 function vortexColor(x: number, y: number, f: number): Hex {
   const dx = (x - CX) / 12
-  const dy = (y - 33) / 20.5
+  const dy = (y - 32) / 20
   const r = Math.hypot(dx, dy)
   const a = Math.atan2(dy, dx)
   const rot = (f * Math.PI) / 4
-  const arm = 0.5 + 0.5 * Math.cos(3 * (a - rot) - 4.6 * r)
-  const arm2 = Math.cos(3 * (a - rot) - 4.6 * r + 2.1)
-  let t = arm ** 1.7 * (0.34 + 0.5 * (1 - Math.min(1, r)))
-  t += Math.exp(-((r / 0.28) ** 2)) * 0.9
-  // cyan streaks trailing the magenta arms
-  if (arm2 > 0.72 && r > 0.18 && r < 0.95) t = Math.max(t, 0.62 + (1 - r) * 0.2)
-  // pulse of the core
-  if (r < 0.35) t += (f % 2) * 0.04
-  const rim = Math.max(0, Math.min(1, (r - 0.86) / 0.3))
-  t *= 1 - rim * 0.6
-  const tt = Math.max(0, Math.min(1, t)) * (VORTEX.length - 1) + (bayer(x, y) - 0.5) * 0.45
+  const swirl = 0.5 + 0.5 * Math.cos(4 * (a - rot) - 9 * r)
+  const streak = swirl ** 3
+  const glow = Math.exp(-((r / 0.62) ** 2))
+  const core = Math.exp(-((r / 0.26) ** 2)) * (0.9 + (f % 2) * 0.1)
+  const ripple = 0.5 + 0.5 * Math.cos(r * 16 - (f * Math.PI) / 2)
+  let t = 0.02 + 0.5 * glow + 0.42 * core
+  // Glowing streaks of energy curling in toward the light.
+  t += streak * 0.34 * (1 - core) * Math.min(1, r * 3)
+  t += (ripple - 0.5) * 0.07 * (1 - glow)
+  // A thin burning rim where the energy meets the stone.
+  if (r > 0.9 && r < 1.04) t = Math.max(t, 0.5 + 0.15 * swirl)
+  const tt = Math.max(0, Math.min(1, t)) * (VORTEX.length - 1) + (bayer(x, y) - 0.5) * 0.4
   return VORTEX[Math.max(0, Math.min(VORTEX.length - 1, Math.round(tt)))]!
 }
 

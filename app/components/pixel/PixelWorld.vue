@@ -739,6 +739,20 @@ const interactions = useWorldInteractions({
       }
       if (!placed) return
       player.direction = 'down'
+      // Willow comes through too, landing right beside you.
+      for (const [ox, oy] of [[-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1], [0, 0]] as const) {
+        const cx = player.x + ox * tileSize
+        const cy = player.y + oy * tileSize
+        if (!catBoxBlocked(cx, cy)) {
+          cat.x = cx
+          cat.y = cy
+          break
+        }
+      }
+      cat.targetX = cat.x
+      cat.targetY = cat.y
+      cat.direction = 'right'
+      resetCatSteering()
       knockback.active = false
       const target = cameraTarget()
       camera.x = target.x

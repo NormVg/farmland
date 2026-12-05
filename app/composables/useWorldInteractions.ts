@@ -350,7 +350,8 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
     }
 
     toast.value = { text, at: now }
-    effects.value = [...effects.value, {
+    // Portals play their own scene; no generic sparkle ring over the vortex.
+    if (spec.consequence !== 'portal-warp') effects.value = [...effects.value, {
       x: target.worldX,
       y: target.worldY,
       kind: spec.particle ?? 'sparkle',

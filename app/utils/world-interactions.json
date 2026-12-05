@@ -2636,7 +2636,6 @@
     "effect": "watch",
     "cooldownMs": 3000,
     "sound": "interact",
-    "particle": "sparkle",
     "response": "The runes blaze, and the vortex pulls you in!",
     "consequence": "portal-warp"
   }
