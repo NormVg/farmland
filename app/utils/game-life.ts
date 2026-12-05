@@ -69,7 +69,8 @@ export const FOOD: readonly FoodDef[] = [
   { item: 'heartyStew', heal: 8, fill: 80, buff: { id: 'mending', ms: 120000 } },
   { item: 'feast', heal: 10, fill: 100 },
   { item: 'goldenSushi', heal: 24, fill: 100, buff: { id: 'lucky', ms: 120000 } },
-  { item: 'pumpkinPie', heal: 6, fill: 90, buff: { id: 'mending', ms: 150000 } }
+  { item: 'pumpkinPie', heal: 6, fill: 90, buff: { id: 'mending', ms: 150000 } },
+  { item: 'apple', heal: 1, fill: 18 }
 ]
 
 export const BUFFS: Readonly<Record<BuffId, { name: string; text: string }>> = {
@@ -108,6 +109,9 @@ export function cropStage(plantedAt: number, now: number, kind: CropKind = 'carr
 /* ------------------------------ trading ------------------------------ */
 
 export const SELL_PRICES: Partial<Record<ItemId, number>> = {
+  apple: 3,
+  seashell: 5,
+  moonPetal: 6,
   fish: 4,
   bigFish: 12,
   goldenFish: 80,

@@ -16,6 +16,10 @@ const blockedGround = new Set(rules.blockedGround)
 const allowedGround = new Set([...walkableGround, ...blockedGround])
 const fluidChars = new Set(['~', 'B', 'D', 'A'])
 
+// The world grew on every side: the original 320x356 map sits at this offset.
+const OX = 48
+const OY = 40
+
 // From world-rules.json: object types the player cannot walk through.
 const solidTypes = new Set(rules.solidObjectTypes)
 
@@ -51,8 +55,8 @@ for (const object of world.objects) {
 }
 
 test('world dimensions and ground rows are valid', () => {
-  assert.equal(world.width, 320, 'the world is 320 tiles wide')
-  assert.equal(world.height, 356, 'the world is 356 tiles tall')
+  assert.equal(world.width, 416, 'the world is 416 tiles wide')
+  assert.equal(world.height, 444, 'the world is 444 tiles tall')
   assert.equal(world.tileSize, 32)
   assert.equal(world.ground.length, world.height)
   for (const row of world.ground) {
@@ -61,13 +65,13 @@ test('world dimensions and ground rows are valid', () => {
       assert.equal(allowedGround.has(ch), true, `unknown ground character "${ch}"`)
     }
   }
-  assert.equal(world.spawn.x, 144, 'spawn sits on the village square')
-  assert.equal(world.spawn.y, 72)
+  assert.equal(world.spawn.x, 144 + OX, 'spawn sits on the village square')
+  assert.equal(world.spawn.y, 72 + OY)
 })
 
 test('the twenty-four regions tile the map exactly', () => {
   const regions = regionData.regions
-  assert.equal(regions.length, 28, 'the world declares twenty-eight regions')
+  assert.equal(regions.length, 35, 'the world declares thirty-five regions')
   const covered = new Uint8Array(world.width * world.height)
   for (const region of regions) {
     assert.ok(region.x0 >= 0 && region.y0 >= 0 && region.x1 < world.width && region.y1 < world.height)
@@ -92,7 +96,7 @@ test('ground roster covers every biome floor the world uses', () => {
   // as the player's homestead fields in Hearth Fields.
   for (let y = 0; y < world.height; y++) {
     for (let x = 0; x < world.width; x++) {
-      if (world.ground[y][x] === 'd') assert.equal(x >= 192 && y >= 300 && y <= 347, true, `tilled soil only on the homestead, found at (${x},${y})`)
+      if (world.ground[y][x] === 'd') assert.equal(x >= 192 + OX && y >= 300 + OY && y <= 347 + OY, true, `tilled soil only on the homestead, found at (${x},${y})`)
     }
   }
   for (const retired of ['c', 'w']) {
@@ -107,7 +111,7 @@ test('lake, rivers, delta, and sea form one connected waterway', () => {
       if (fluidChars.has(world.ground[y][x])) fluidTiles.push({ x, y })
     }
   }
-  assert.equal(fluidTiles.length, 10819, 'the waterway should carry 10819 fluid tiles')
+  assert.equal(fluidTiles.length, 28483, 'the waterway should carry 28483 fluid tiles')
 
   const fluidKeys = new Set(fluidTiles.map(({ x, y }) => `${x},${y}`))
   const queue = [fluidTiles[0]]
@@ -127,20 +131,20 @@ test('lake, rivers, delta, and sea form one connected waterway', () => {
 
 test('the strait bounds the south and the arches cross it whole', () => {
   // The South Strait: rows 193-199 stay open water except the three arch runs.
-  const archCols = new Set([40, 41, 128, 129, 204, 205])
-  for (let y = 193; y <= 199; y += 1) {
+  const archCols = new Set([40, 41, 128, 129, 204, 205].map((x) => x + OX))
+  for (let y = 193 + OY; y <= 199 + OY; y += 1) {
     const row = world.ground[y]
-    for (let x = 0; x < row.length; x += 1) {
+    for (let x = OX; x < OX + 320; x += 1) {
       const expected = archCols.has(x) ? 'A' : '~'
       assert.equal(row[x], expected, `strait row ${y} col ${x} should be "${expected}"`)
     }
   }
   // The two river mouths still cross the shore row.
-  assert.equal(world.ground[192][80], '~', 'the jungle river reaches the strait at x80')
-  assert.equal(world.ground[192][144], '~', 'the vale river reaches the strait at x144')
+  assert.equal(world.ground[192 + OY][80 + OX], '~', 'the jungle river reaches the strait at x80')
+  assert.equal(world.ground[192 + OY][144 + OX], '~', 'the vale river reaches the strait at x144')
   // The far south is real land, not open water.
   assert.equal(
-    world.ground[250].split('').every((ch) => ch === '~'),
+    world.ground[250 + OY].split('').every((ch) => ch === '~'),
     false,
     'row 250 should carry southern land, not open water'
   )
@@ -148,8 +152,8 @@ test('the strait bounds the south and the arches cross it whole', () => {
 
 test('the crossings roster: three strait arches, the wreck pier, and the northern bridges unchanged', () => {
   // Three two-tile-wide arch runs cross the strait's seven water rows.
-  for (const [start, end] of [[40, 41], [128, 129], [204, 205]]) {
-    for (let y = 193; y <= 199; y += 1) {
+  for (const [start, end] of [[40 + OX, 41 + OX], [128 + OX, 129 + OX], [204 + OX, 205 + OX]]) {
+    for (let y = 193 + OY; y <= 199 + OY; y += 1) {
       let runStart = -1
       let found = false
       for (let x = 0; x <= world.width; x += 1) {
@@ -164,13 +168,13 @@ test('the crossings roster: three strait arches, the wreck pier, and the norther
     }
   }
   // The wreck islet's plank pier reaches the Ember coast.
-  assert.equal(world.ground[244][244], 'B', 'the pier starts at (244,244)')
-  assert.equal(world.ground[244][245], 'B', 'the pier ends at (245,244)')
+  assert.equal(world.ground[244 + OY][244 + OX], 'B', 'the pier starts at (244,244)')
+  assert.equal(world.ground[244 + OY][245 + OX], 'B', 'the pier ends at (245,244)')
   // Every northern crossing tile is unchanged by the expansion.
   let northA = 0
   let northB = 0
-  for (let y = 0; y < 192; y += 1) {
-    for (const ch of world.ground[y]) {
+  for (let y = OY; y < 192 + OY; y += 1) {
+    for (const ch of world.ground[y].slice(OX, OX + 320)) {
       if (ch === 'A') northA += 1
       if (ch === 'B') northB += 1
     }
@@ -249,8 +253,8 @@ test('the landmark roster carries exactly the sixty-four named places', () => {
   for (const id of required) {
     assert.equal(ids.has(id), true, `world needs a ${id} landmark`)
   }
-  assert.equal(ids.size, 83, 'the landmark roster should carry exactly the eighty-three named ids')
-  assert.equal(world.landmarks.length, 83, 'the landmark roster should not duplicate ids')
+  assert.equal(ids.size, 107, 'the landmark roster should carry exactly the hundred and seven named ids')
+  assert.equal(world.landmarks.length, 107, 'the landmark roster should not duplicate ids')
 })
 
 test('the great structures sit at their region-scale footprints', () => {
@@ -279,8 +283,8 @@ test('the great structures sit at their region-scale footprints', () => {
   for (const [type, x, y, width, height] of footprints) {
     const object = objectOf(type)
     assert.equal(object !== undefined, true, `world needs a ${type}`)
-    assert.equal(object.x, x, `${type} should sit at x ${x}`)
-    assert.equal(object.y, y, `${type} should sit at y ${y}`)
+    assert.equal(object.x, x + OX, `${type} should sit at x ${x + OX}`)
+    assert.equal(object.y, y + OY, `${type} should sit at y ${y + OY}`)
     assert.equal(object.width ?? 1, width, `${type} should be ${width} tiles wide`)
     assert.equal(object.height ?? 1, height, `${type} should be ${height} tiles tall`)
   }
@@ -330,8 +334,8 @@ test('the wild places keep their signatures', () => {
   // The Cinder Crown is ash and lava, not grass.
   let ashInCrown = 0
   let lavaInCrown = 0
-  for (let y = 160; y <= 191; y += 1) {
-    for (let x = 160; x <= 255; x += 1) {
+  for (let y = 160 + OY; y <= 191 + OY; y += 1) {
+    for (let x = 160 + OX; x <= 255 + OX; x += 1) {
       const ch = world.ground[y][x]
       if (ch === 'a') ashInCrown += 1
       if (ch === 'v') lavaInCrown += 1
@@ -375,8 +379,8 @@ test('the southern wave carries its creature and structure floors', () => {
   }
   const spires = objectsOf('crystalSpire').length + objectsOf('crystalSpireMinor').length
   assert.equal(spires >= 10, true, 'the Sunspire hills need at least ten crystal spires')
-  assert.equal(objectsOf('wizardTower').length, 1, 'one wizard tower')
-  assert.equal(objectsOf('lighthouse').length, 2, 'two lighthouses: the cape and the cliffs')
+  assert.equal(objectsOf('wizardTower').length, 2, 'two towers: the Sunspire wizard and the Starfall Observatory')
+  assert.equal(objectsOf('lighthouse').length, 3, 'three lighthouses: the cape, the cliffs and Gullwing Light')
   assert.equal(objectsOf('bridgeTroll').length, 1, 'one toll troll under the Ash Arch')
   assert.equal(objectsOf('dragonRoost').length, 1, 'one dragon roost in the northern reach')
 })

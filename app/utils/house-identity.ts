@@ -5,6 +5,7 @@
  * flower boxes...). All of it is worked out once from the map, the same
  * way every time, so a house keeps its look and its owner between visits.
  */
+import { MAP_SHIFT } from '~/utils/world-shift'
 import { QUESTS } from '~/utils/game-data'
 import { getObjectFootprint, worldMap, type WorldObject } from '~/utils/world-map'
 
@@ -142,7 +143,17 @@ function giverLine(name: string): string {
   return `${name} opens the door. "Ah, it's you! Welcome to my home. Mind the step."`
 }
 
-function hash(x: number, y: number, salt: number): number {
+/** True for homes in the land added beyond the original map. */
+function isFar(o: WorldObject): boolean {
+  const x = o.x - MAP_SHIFT.x
+  const y = o.y - MAP_SHIFT.y
+  return x < 0 || y < 0 || x >= 320 || y >= 356
+}
+
+/** Hashes take original-map coordinates, so roofs and yards stay the same. */
+function hash(wx: number, wy: number, salt: number): number {
+  const x = wx - MAP_SHIFT.x
+  const y = wy - MAP_SHIFT.y
   let h = (x * 374761393 + y * 668265263 + salt * 2246822519) >>> 0
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0
   return (h ^ (h >>> 16)) >>> 0
@@ -160,7 +171,9 @@ function buildIdentities(): Map<string, HouseIdentity> {
   const out = new Map<string, HouseIdentity>()
   const houses = worldMap.objects
     .filter((o) => STYLED_HOUSE_TYPES.has(o.type))
-    .sort((a, b) => a.y - b.y || a.x - b.x)
+    // The original homes keep their order (and so their owners); the far
+    // country's homes come after them.
+    .sort((a, b) => Number(isFar(a)) - Number(isFar(b)) || a.y - b.y || a.x - b.x)
 
   // Tiles any object stands on, so yard props only go on open ground.
   const taken = new Set<string>()

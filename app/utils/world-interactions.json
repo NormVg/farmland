@@ -2727,5 +2727,125 @@
     "particle": "sparkle",
     "response": "The stew pot bubbles. Home cooking makes two servings.",
     "consequence": "flare"
+  },
+  "telescope": {
+    "verb": "Gaze",
+    "label": "Look through the telescope",
+    "effect": "watch",
+    "cooldownMs": 3000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The sky swims into view, every star sharp as a pin.",
+    "consequence": "aurora-burst"
+  },
+  "sheep": {
+    "verb": "Pet",
+    "label": "Pet the sheep",
+    "effect": "pet",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "Baa! The sheep leans into your hand, warm and woolly.",
+    "consequence": "bunny-hop"
+  },
+  "hotAirBalloon": {
+    "verb": "Ride",
+    "label": "Ride the balloon",
+    "effect": "watch",
+    "cooldownMs": 4000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The balloon tugs at its ropes, eager for the sky.",
+    "consequence": "isle-drift"
+  },
+  "cattails": {
+    "verb": "Brush",
+    "label": "Brush the cattails",
+    "effect": "shake",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "leaf",
+    "response": "Fluffy seeds drift off over the water.",
+    "consequence": "tree-sway"
+  },
+  "seashell": {
+    "verb": "Pick",
+    "label": "Pick up the seashell",
+    "effect": "forage",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A pretty shell, pink inside.",
+    "consequence": "harvest-pop"
+  },
+  "astronomerNpc": {
+    "verb": "Talk",
+    "label": "Talk to the stargazer",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Come back after dark. The sky is the best book ever written.\"",
+    "consequence": "villager-chat"
+  },
+  "teaMasterNpc": {
+    "verb": "Talk",
+    "label": "Talk to the tea master",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Sit, breathe, and let the tea be the only thing you do.\"",
+    "consequence": "villager-chat"
+  },
+  "ferrymanNpc": {
+    "verb": "Talk",
+    "label": "Talk to the ferryman",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Fish bite best when the lanterns go up at dusk.\"",
+    "consequence": "villager-chat"
+  },
+  "beachcomberNpc": {
+    "verb": "Talk",
+    "label": "Talk to the beachcomber",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Every tide brings something new. Mostly shells. Sometimes boots.\"",
+    "consequence": "villager-chat"
+  },
+  "shepherdNpc": {
+    "verb": "Talk",
+    "label": "Talk to the shepherd",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Mind the walls. The sheep never do.\"",
+    "consequence": "villager-chat"
+  },
+  "cherryTreeB": {
+    "verb": "Shake",
+    "label": "Shake the cherry tree",
+    "effect": "shake",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "Petals everywhere.",
+    "consequence": "petal-fall"
+  },
+  "palmB": {
+    "verb": "Shake",
+    "label": "Shake the palm",
+    "effect": "shake",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "A coconut thumps the sand.",
+    "consequence": "coconut-fall"
   }
 }

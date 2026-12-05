@@ -10,6 +10,7 @@ export type ItemId =
   | 'fish' | 'bigFish' | 'goldenFish' | 'cookedFish' | 'feast' | 'seeds' | 'carrot' | 'horseshoe'
   | 'carrotSoup' | 'heartyStew' | 'goldenSushi'
   | 'pumpkinSeeds' | 'pumpkin' | 'pumpkinPie'
+  | 'apple' | 'seashell' | 'moonPetal'
 
 export interface ItemDef {
   name: string
@@ -38,6 +39,9 @@ export const ITEMS: Readonly<Record<ItemId, ItemDef>> = {
   carrotSoup: { name: 'Carrot Soup', icon: 'iconSoup', description: 'Warming: heals 2 hearts and slowly mends you for a while.', stack: true },
   heartyStew: { name: 'Hearty Stew', icon: 'iconStew', description: 'Heals 4 hearts, fills you up, and mends you for a long while.', stack: true },
   goldenSushi: { name: 'Golden Sushi', icon: 'iconSushi', description: 'Full heal, and luck: coins drop double for two minutes.', stack: true },
+  apple: { name: 'Apple', icon: 'iconApple', description: 'Crisp and sweet, from the Applewood orchards. Q to eat.', stack: true },
+  seashell: { name: 'Seashell', icon: 'iconSeashell', description: 'A pretty shell from the Seashell Isles. The beachcomber collects them.', stack: true },
+  moonPetal: { name: 'Moon Petal', icon: 'moonPetal', description: 'A petal that glows like moonlight. The stargazer studies them.', stack: true },
   pumpkinSeeds: { name: 'Pumpkin Seeds', icon: 'iconPumpkinSeeds', description: 'Plant on homestead soil. Pumpkins grow slowly but sell well. Tab picks which seed to sow.', stack: true },
   pumpkin: { name: 'Pumpkin', icon: 'iconPumpkin', description: 'A big round pumpkin. Bake it into a pie, or sell it.', stack: true },
   pumpkinPie: { name: 'Pumpkin Pie', icon: 'iconPie', description: 'Heals 3 hearts, fills you up, and mends you for a long while.', stack: true },
@@ -458,6 +462,73 @@ export const QUESTS: readonly QuestDef[] = [
     goal: { kind: 'stat', stat: 'gifts', count: 2, what: 'gifts from Willow' },
     reward: { item: 'goldenFish', count: 1, coins: 40 },
     after: ['willow-trust']
+  },
+  {
+    id: 'starlight-petals',
+    title: 'Petals by Starlight',
+    giver: 'astronomerNpc',
+    giverName: 'Stargazer Vela',
+    offer: 'Moon petals only grow where starlight pools in the grass. Bring me six from the highlands and I will show you how to read the sky. Try my telescope after dark, too!',
+    nudge: 'Moon petals glow in the Starfall Highlands, and in the fae rings of the south.',
+    done: 'Six! Look how they shine. Take these, and come stargazing any night you like.',
+    goal: { kind: 'collect', item: 'moonPetal', count: 6 },
+    reward: { coins: 60, item: 'potion', count: 2 }
+  },
+  {
+    id: 'tea-and-apples',
+    title: 'Apples for the Teahouse',
+    giver: 'teaMasterNpc',
+    giverName: 'Tea Master Hana',
+    offer: 'Apple blossom tea needs real apples. The orchards far to the west grow the sweetest. Shake a tree or two and bring me five?',
+    nudge: 'Shake the apple trees in the Applewood Orchards, west of the cliffs.',
+    done: 'Oh, they smell of sunshine. Sit, drink. And take this: sushi from the coast, fit for a journey.',
+    goal: { kind: 'collect', item: 'apple', count: 5 },
+    reward: { coins: 40, item: 'goldenSushi', count: 1 }
+  },
+  {
+    id: 'shell-collector',
+    title: 'Treasures of the Tide',
+    giver: 'beachcomberNpc',
+    giverName: 'Beachcomber Finn',
+    offer: 'I am building the finest shell collection in the world. Eight more and it is complete! They wash up on all three isles.',
+    nudge: 'Seashells lie on the sandy beaches of the Seashell Isles.',
+    done: 'Ahh, a perfect pink one! My collection is complete. Here, the sea gave me these.',
+    goal: { kind: 'collect', item: 'seashell', count: 8 },
+    reward: { coins: 80, item: 'potion', count: 2 }
+  },
+  {
+    id: 'lantern-ferry',
+    title: 'Supper for the Ferryman',
+    giver: 'ferrymanNpc',
+    giverName: 'Ferryman Odo',
+    offer: 'Fish bite best when the lanterns go up at dusk. Catch five fish anywhere, and I will teach you an old ferryman trick.',
+    nudge: 'Face any water and press E to cast. Strike when the float dips.',
+    done: 'Five! Now, the trick: grill them, and share one with your cat. Here, take these for the road.',
+    goal: { kind: 'stat', stat: 'fishCaught', count: 5, what: 'fish caught' },
+    reward: { coins: 40, item: 'cookedFish', count: 3 }
+  },
+  {
+    id: 'woolly-wanderers',
+    title: 'Counting Sheep',
+    giver: 'shepherdNpc',
+    giverName: 'Shepherd Moss',
+    offer: 'My flock gets lonely up here. Give six of them a pat, would you? They like a scratch behind the ears.',
+    nudge: 'The sheep graze inside the drystone walls of the Cloudwool Downs.',
+    done: 'Listen to them baa! Happy as clouds. Have some seeds from my garden.',
+    goal: { kind: 'interact', types: ['sheep'], count: 6, what: 'sheep petted' },
+    reward: { coins: 30, item: 'pumpkinSeeds', count: 3 }
+  },
+  {
+    id: 'sky-high',
+    title: 'Above the Clouds',
+    giver: 'shepherdNpc',
+    giverName: 'Shepherd Moss',
+    offer: 'You have never seen the world until you have seen it from a balloon. The Balloon Field is east along the downs. Go on, take a ride!',
+    nudge: 'Ride one of the balloons at the Balloon Field, east of the lodge.',
+    done: 'Did you see it all? The isles, the lake, the old castle? That view stays with you.',
+    goal: { kind: 'interact', types: ['hotAirBalloon'], count: 1, what: 'balloon rides' },
+    reward: { coins: 50 },
+    after: ['woolly-wanderers']
   }
 ]
 

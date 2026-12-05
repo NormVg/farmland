@@ -4,7 +4,7 @@
 
 ### A cozy pixel-art open world you can play right in your browser.
 
-**Explore 28 hand-built regions · Fight monsters and bosses · Take on quests and bounties · Fish, farm, cook and ride · Or just sit on a bench and watch the sun go down.**
+**Explore 35 hand-built regions · Fight monsters and bosses · Take on quests and bounties · Fish, farm, cook and ride · Or just sit on a bench and watch the sun go down.**
 
 [**▶ Play now — farmland.taohq.org**](https://farmland.taohq.org/)
 
@@ -45,7 +45,7 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 - **Grow stronger** with heart containers, from 3 hearts up to 12.
 
 ### 🗺️ Exploration
-- **28 regions, 83 landmarks.** Snowy peaks, a dragon's gorge, a haunted jungle, a walled castle, volcanoes, a fae forest, a coral coast, a gothic night realm, desert temple ruins and a Roman city.
+- **35 regions, 107 landmarks.** Snowy peaks, a dragon's gorge, a haunted jungle, a walled castle, volcanoes, a fae forest, a coral coast, a gothic night realm, desert temple ruins and a Roman city. Beyond the old edges lie the gentle far country: alpine highlands, sheep downs, a lantern marsh, apple orchards, cherry-blossom terraces, a fishing coast and a chain of sandy isles.
 - **33 treasure chests, 12 golden relics, 3 sealed vaults.** Your collection is tracked in your bag.
 - **12 portal gates** link the corners of the world. Step in and wake up somewhere new, and watch the jump streak across your minimap.
 - **A journal of discoveries.** Every place you find is pinned on the world map (`M`).
@@ -66,13 +66,15 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 - **Riding**: win over a horse with a carrot, then press `R` anywhere to whistle and ride at double speed.
 - **Homes with owners**: every village house, cottage, hut and tent belongs to someone. Each has its own roof colour, facing and yard (mailboxes, woodpiles, flower boxes, lanterns). Knock and the owner answers in their own words; quest givers live near their posts.
 - **Sleeping**: sleep in any cottage or tent at night. The moon rises into the sun and you wake on a new day, rested and healed, with a new respawn point. Nap in the day to top up.
-- **Trading**: sell fish, carrots and glowcaps to the merchant.
+- **The far country**: shake apple trees in the orchards, comb the isles for seashells, gather glowing moon petals, soak in the Cloudsteam Spring (full hearts), sip blossom tea at the Petal Teahouse (energy), use the observatory's telescope at night to find hidden places, and ride a balloon to spot every place for miles. Five new villagers have quests for you.
+- **Trading**: sell fish, carrots, glowcaps, apples and shells to the merchant.
 - **18 trophies** to collect.
 
 ### 🌙 A living world
 - **Day and night.** An eight-minute day, golden hours, and a deep blue night lit by lamps, campfires, lava and glowing crystals.
 - **Weather and air.** Drifting clouds, rain showers, snow, embers, cherry petals and fireflies.
 - **270 things to interact with.** Sit on benches, pet the animals, ring the bell, toss a coin in the fountain, taunt the sea serpent, knock on the haunted manor.
+- **Things happen on their own.** Sailboats tack across the sea, fish leap, hot-air balloons drift over the land with their shadows sliding below, birds fly past in V's, paper lanterns rise off the lakes at dusk, and shooting stars cross the night.
 - **A companion cat** who follows you everywhere, even through portals.
 - **A world that plays itself.** Go idle and the autopilot takes over; touch anything and it hands control straight back.
 
@@ -100,6 +102,9 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 | **The South** | Blossom Grove, the Golden Dunes, the Sunken Ruins and the volcanic Cinder Crown |
 | **Across the Strait** | Storm cliffs and a lighthouse, a wizard's crystal hills, the Ember Reaches, the fae Elderwood, the Golem Wastes and the Coral Coast |
 | **The Far East** | Gothic **Nightfall Reach**, the desert **Temple of Dawn**, and **Aurelia**, a Roman city with forum, baths and colosseum |
+| **The Far North** | **Starfall Highlands** (an observatory, a mirror tarn, moon petals, a hot spring) and the **Cloudwool Downs** (sheep, a shepherd, the Balloon Field) |
+| **The Far West** | **Mistwillow Marsh** round Lantern Lake, with its boardwalk and ferryman, and the **Applewood Orchards** with a cider barn and honey meadow |
+| **The Far Shore** | The **Sakura Terraces** (teahouse, koi pond, raked garden), the **Gullwing Coast** lighthouse and harbour, and the **Seashell Isles**, reached by a long causeway from Hearthwick |
 
 ## 🎮 How to play
 
@@ -149,7 +154,7 @@ Farmland uses **no game engine.** Everything is built from scratch: a custom can
 - **Atmosphere** (`app/utils/world-atmosphere.ts`): the clock, the light map (ambient multiply plus additive glows), cloud shadows, weather and pooled particles; it adds about 1–2 ms per frame.
 - **Collision rules** live in one file, `app/utils/world-rules.json`, read by the game, the assembler and the tests.
 - **Sprites**: pure data — equal-width row strings plus palettes. Large buildings are composed programmatically from stone and timber runs; small critters are hand-authored.
-- **Map**: `app/utils/world-map.json` — 356 rows of 320 ground characters, ~6,000 objects, 83 landmarks, assembled from twenty region fragments by `scripts/assemble-world.mjs`, then grown east and south with eight more regions, the portal gates and the adventure placements. Deck characters (`B` bridge, `D` dam, `A` arch) are walkable water crossings drawn as whole spans; `n` is snow, `v` is blocked lava.
+- **Map**: `app/utils/world-map.json` — 444 rows of 416 ground characters, ~7,100 objects, 107 landmarks, assembled from twenty region fragments by `scripts/assemble-world.mjs`, then grown east and south with eight more regions, the portal gates and the adventure placements, and finally grown on every side by the far country (the old map now sits at offset 48,40; `app/utils/world-shift.ts` migrates older saves). Deck characters (`B` bridge, `D` dam, `A` arch) are walkable water crossings drawn as whole spans; `n` is snow, `v` is blocked lava.
 - **Audio**: a Web Audio graph built after the first user gesture (`app/composables/useWorldSounds.ts`), with distance-gated ambience bands for the river, sea, and landmarks.
 
 ### Project structure
@@ -238,7 +243,7 @@ Open `http://localhost:3000` (dev) or the port Nitro prints (production). The wo
 
 ### Testing
 
-`pnpm test` runs the world contract suite with `node --test`: dimensions and charset, twenty-eight regions tiling the map exactly, one connected waterway from the mountain lake to the rim ocean, the three strait arches as whole crossings, all 83 landmarks reachable from spawn, the southern fantasy floors, and object footprint hygiene (nothing sits on water, cliffs, decks, or lanes). The engine tests cover A* correctness (no corner cutting), multi-goal search, line-of-sight smoothing, a full-world flood time budget, and the procedural floor painters.
+`pnpm test` runs the world contract suite with `node --test`: dimensions and charset, thirty-five regions tiling the map exactly, one connected waterway from the highland tarn to the rim ocean, the three strait arches as whole crossings, all 107 landmarks reachable from spawn, the southern fantasy floors, and object footprint hygiene (nothing sits on water, cliffs, decks, or lanes). The engine tests cover A* correctness (no corner cutting), multi-goal search, line-of-sight smoothing, a full-world flood time budget, and the procedural floor painters.
 
 ---
 

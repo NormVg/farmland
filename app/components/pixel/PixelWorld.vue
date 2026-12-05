@@ -4,6 +4,7 @@ import { useAutopilot, type AutopilotStatus } from '~/composables/useAutopilot'
 import { usePlayerControls } from '~/composables/usePlayerControls'
 import { useWorldInteractions } from '~/composables/useWorldInteractions'
 import { objectKey } from '~/utils/world-interactions'
+import { MAP_REV } from '~/utils/world-shift'
 import { propSprites } from '~/utils/pixel-sprite-bank'
 import { useGameState } from '~/composables/useGameState'
 import { createCombat } from '~/utils/game-combat'
@@ -712,7 +713,8 @@ cat.aimY = cat.y
 const ROAMER_TYPES = new Set([
   'knight', 'witch', 'soldier', 'archer', 'spearman', 'captain',
   'villagerMan', 'villagerWoman', 'villagerChild', 'farmerNpc', 'merchantNpc', 'elderNpc', 'smithNpc', 'minerNpc', 'foremanNpc', 'snowVillager',
-  'vampireLord', 'nightHunter', 'ghoul', 'legionary', 'senator'
+  'vampireLord', 'nightHunter', 'ghoul', 'legionary', 'senator',
+  'astronomerNpc', 'teaMasterNpc', 'ferrymanNpc', 'beachcomberNpc', 'shepherdNpc'
 ])
 
 const interactions = useWorldInteractions({
@@ -1004,7 +1006,7 @@ function persist(now: number): void {
   const tileY = Math.floor(player.y / tileSize)
   // Only remember ground the player can actually stand on.
   if (boxBlocked(player.x, player.y)) return
-  saveJournal({ tileX, tileY, hour: clock.hourAt(now), discovered: [...discovered], started: titleSeen })
+  saveJournal({ tileX, tileY, hour: clock.hourAt(now), discovered: [...discovered], started: titleSeen, mapRev: MAP_REV })
 }
 
 /** Only objects that carry a message can speak; scanned on tile change. */
@@ -1736,8 +1738,115 @@ function speedFactor(): number {
 }
 
 /** Life interactions on objects. True when handled. */
+/* ---------------------------- the far country ---------------------------- */
+
+/** When each apple tree was last shaken (wall clock), so it regrows. */
+const appleShakenAt = new Map<string, number>()
+const APPLE_REGROW_MS = 90000
+let springAt = 0
+let teaAt = 0
+
+/** The compass direction from the player to a tile, in words. */
+function directionTo(tx: number, ty: number): string {
+  const dx = tx - player.x / tileSize
+  const dy = ty - player.y / tileSize
+  const a = Math.atan2(dy, dx)
+  const names = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east']
+  return names[(Math.round(a / (Math.PI / 4)) + 8) % 8]!
+}
+
+/** New land, new things to do: pickups, apples, stars, balloons, baths, tea. */
+function frontierInteract(target: AdvTarget, now: number): boolean | null {
+  const t = target.type
+  if (t === 'seashell' || t === 'moonPetal') {
+    if (!game.take(target.key)) return true
+    renderer.setObjectHidden(target.key, true)
+    game.addItem(t)
+    sfx('coin')
+    const n = game.count(t)
+    interactions.arrive(target, t === 'seashell' ? `A pretty seashell, pink inside. (${n} shell${n === 1 ? '' : 's'})` : `The petal glows softly in your hand. (${n} moon petal${n === 1 ? '' : 's'})`, 'harvest-pop')
+    return true
+  }
+  if (t === 'appleTree') {
+    const wall = Date.now()
+    const last = appleShakenAt.get(target.key) ?? 0
+    if (wall - last < APPLE_REGROW_MS) {
+      interactions.arrive(target, 'You shake the tree, but only leaves fall. The apples will grow back soon.', 'tree-sway')
+      return true
+    }
+    appleShakenAt.set(target.key, wall)
+    const n = 1 + (Math.random() < 0.45 ? 1 : 0)
+    game.addItem('apple', n)
+    sfx('coin')
+    interactions.arrive(target, `Thump${n > 1 ? ', thump' : ''}! ${n > 1 ? 'Two apples drop' : 'An apple drops'} into your hands.`, 'tree-sway')
+    return true
+  }
+  if (t === 'telescope') {
+    if (!isNightHour(now)) {
+      interactions.arrive(target, 'Only blue sky up there. Come back after dark, when the stars are out.', 'aurora-burst')
+      return true
+    }
+    let best: { label: string; x: number; y: number; d: number } | null = null
+    for (const l of worldMap.landmarks) {
+      if (discovered.has(l.id)) continue
+      const d = Math.hypot(l.x - player.x / tileSize, l.y - player.y / tileSize)
+      if (!best || d < best.d) best = { label: l.label, x: l.x, y: l.y, d }
+    }
+    sfx('relic')
+    interactions.arrive(target, best
+      ? `A shooting star falls to the ${directionTo(best.x, best.y)}. Something waits that way: ${best.label}, about ${Math.round(best.d)} steps off.`
+      : 'The stars wheel overhead. You have found every place in the world. The sky seems to approve.', 'aurora-burst')
+    return true
+  }
+  if (t === 'hotAirBalloon') {
+    // From up high you can see for miles: every place nearby is revealed.
+    const tx = player.x / tileSize
+    const ty = player.y / tileSize
+    let found = 0
+    for (const l of worldMap.landmarks) {
+      if (discovered.has(l.id)) continue
+      if (Math.hypot(l.x - tx, l.y - ty) > 90) continue
+      discovered.add(l.id)
+      found += 1
+    }
+    if (found) {
+      drawMinimap(now, true)
+      persist(now)
+    }
+    sfx('ability')
+    game.banner('Up, up and away!', found ? `You spot ${found} new place${found === 1 ? '' : 's'} from the sky` : 'The whole country spreads out below')
+    interactions.arrive(target, found
+      ? `The balloon rises over the downs. Far below you spot ${found} place${found === 1 ? '' : 's'} you had never seen, and mark ${found === 1 ? 'it' : 'them'} on your map.`
+      : 'The balloon rises over the downs, and the whole world lies below, quilted and quiet.', 'isle-drift')
+    return true
+  }
+  if (t === 'hotSpring') {
+    const wall = Date.now()
+    if (wall - springAt < 45000) { interactions.arrive(target, 'You are still pink and glowing from your last soak.', 'water-sprinkle'); return true }
+    springAt = wall
+    game.state.health = game.state.maxHearts * 2
+    game.state.energy = Math.min(100, game.state.energy + 30)
+    sfx('potion')
+    interactions.arrive(target, 'You sink into the warm spring. Every ache melts away. (Hearts full, energy up)', 'water-sprinkle')
+    return true
+  }
+  if (t === 'teaHouse' && !isNightHour(now)) {
+    const wall = Date.now()
+    if (wall - teaAt < 60000) return null
+    teaAt = wall
+    game.state.energy = Math.min(100, game.state.energy + 35)
+    game.state.hunger = Math.min(100, game.state.hunger + 10)
+    sfx('potion')
+    interactions.arrive(target, 'A cup of blossom tea, poured slow. You feel wide awake and calm. (Energy up)', 'tea-steam')
+    return true
+  }
+  return null
+}
+
 function lifeInteract(target: AdvTarget, now: number): boolean {
   const t = target.type
+  const far = frontierInteract(target, now)
+  if (far !== null) return far
   const goods = STALL_GOODS[t]
   if (goods) {
     const name = goods.item === 'seeds' ? 'carrot seeds' : goods.item === 'carrot' ? 'a carrot' : 'a healing potion'
