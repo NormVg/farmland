@@ -46,6 +46,16 @@ import { garrisonSprites } from '~/utils/pixel-sprite-garrison'
 import { bridgeSprites } from '~/utils/pixel-sprite-bridges'
 import { fantasySprites } from '~/utils/pixel-sprite-fantasy'
 import { southSprites } from '~/utils/pixel-sprite-south'
+import {
+  dragonDenSprite,
+  dragonSprite,
+  frozenFallsSprite,
+  lavaFallSprite,
+  phoenixSprite,
+  princessSprite,
+  princessTowerSprite,
+  waterfallSprite
+} from '~/utils/pixel-sprite-landmarks'
 
 export const terrainSprites = {
   ...baseTerrainSprites,
@@ -179,7 +189,7 @@ export const propSprites = {
   keep: castleSprites.keep,
 
   // Region-scale monuments (re-authored for the 256x200 continent).
-  dragonDenBig: dragonSprites.dragonDenBig,
+  dragonDenBig: dragonDenSprite,
   volcanoBig: monumentsSprites.volcanoBig,
   volcanoMassif: volcanicSprites.volcanoMassif,
   lavaFlow: monumentsSprites.lavaFlow,
@@ -233,7 +243,7 @@ export const propSprites = {
   crystalCluster: magicSprites.crystalCluster,
   magicMushroom: magicSprites.magicMushroom,
   witch: magicCreatureSprites.witch,
-  dragon: magicCreatureSprites.dragon,
+  dragon: dragonSprite,
   crocodile: magicCreatureSprites.crocodile,
   bat: magicCreatureSprites.bat,
 
@@ -287,19 +297,19 @@ export const propSprites = {
   burntTree: volcanicSprites.burntTree,
   ashMound: volcanicSprites.ashMound,
   volcanicRock: volcanicSprites.volcanicRock,
-  lavaFall: volcanicSprites.lavaFall,
+  lavaFall: lavaFallSprite,
   steamVent: volcanicSprites.steamVent,
 
   // Dragon's Reach.
-  princessTower: dragonSprites.princessTower,
-  princess: dragonSprites.princess,
+  princessTower: princessTowerSprite,
+  princess: princessSprite,
   hoard: dragonSprites.hoard,
   scorchMark: dragonSprites.scorchMark,
   bonePile: dragonSprites.bonePile,
 
   // Wilds re-authored at region scale.
   iceCave: wildsSprites.iceCave,
-  frozenFalls: wildsSprites.frozenFalls,
+  frozenFalls: frozenFallsSprite,
   palm: wildsSprites.palmA,
   palmB: wildsSprites.palmB,
   tent: wildsSprites.tent,
@@ -311,7 +321,7 @@ export const propSprites = {
   brokenTemple: wildsSprites.brokenTemple,
   pillar: wildsSprites.pillarA,
   pillarB: wildsSprites.pillarB,
-  waterfall: wildsSprites.waterfall,
+  waterfall: waterfallSprite,
   ropeBridge: wildsSprites.ropeBridge,
 
   // Castle Hill additions.
@@ -347,7 +357,7 @@ export const propSprites = {
   // Southern fantasy creatures.
   griffin: fantasySprites.griffin,
   golem: fantasySprites.golem,
-  phoenix: fantasySprites.phoenix,
+  phoenix: phoenixSprite,
   seaSerpent: fantasySprites.seaSerpent,
   treant: fantasySprites.treant,
   willOWisp: fantasySprites.willOWisp,

@@ -8,6 +8,8 @@ import { getObjectFootprint, worldMap } from '~/utils/world-map'
 import { WORLD_ANIMATION_SCHEDULES, frameAt } from '~/utils/world-animation'
 import type { AnimationFrameSchedule, WorldAnimationId } from '~/utils/world-animation'
 import { CHUNK_TILES, GroundBaker, hashCoordinates, type Texels } from '~/utils/world-ground-baker'
+import { PRINCESS_WINDOW } from '~/utils/pixel-sprite-landmarks'
+import { PAD_TILES as BRIDGE_PAD_TILES, paintBridge, type BridgeBlock, type BridgeKind } from '~/utils/world-bridge-painter'
 import { Atmosphere, LIGHT_SPECS, skyAt, type SkyState, type WorldLight } from '~/utils/world-atmosphere'
 
 /**
@@ -340,13 +342,6 @@ const DAM_CHAR = 'D'
 const ARCH_CHAR = 'A'
 
 /** One whole crossing: a maximal `A`/`B` run along a single axis. */
-interface BridgeSpan {
-  char: string
-  dir: 'h' | 'v'
-  x: number
-  y: number
-  len: number
-}
 
 /** Map character -> ground treatment. Unknown characters fall back to `flat`. */
 const CHAR_KINDS: Readonly<Record<string, GroundKind>> = {
@@ -1717,10 +1712,6 @@ export class WorldRenderer {
       const buildingScale =
         object.type === 'iceCave'
           ? 2
-          : object.type === 'dragon'
-          // A regional threat, not an insect-sized prop: the dragon fills
-          // its ledge the way it filled the old, smaller world.
-          ? 2.25
           : object.type === 'tower'
           // Fortress towers rise well clear of the two-tile curtain wall,
           // the way a keep's corner turrets read over the ramparts.
@@ -2063,165 +2054,55 @@ export class WorldRenderer {
   /* Whole-span bridges                                                  */
   /* ------------------------------------------------------------------ */
 
-  /** One crossing per maximal `A`/`B` run, computed once and cached. */
-  private bridgeSpans: BridgeSpan[] | null = null
+  /** Every crossing as one rectangular block of deck tiles, painted whole. */
+  private bridgeBlocks: Array<{ x: number; y: number; w: number; h: number; block: BridgeBlock }> | null = null
 
-  /**
-   * Scan the ground for maximal `A`/`B` runs. A block longer than it is tall
-   * joins the horizontal scan; one taller than it is wide joins the vertical
-   * scan, and the losing axis is dropped so every crossing is drawn exactly
-   * once, along its long axis.
-   */
-  private ensureBridgeSpans(): BridgeSpan[] {
-    if (this.bridgeSpans) return this.bridgeSpans
-    const horizontal: BridgeSpan[] = []
-    const vertical: BridgeSpan[] = []
+  private ensureBridgeBlocks(): NonNullable<WorldRenderer['bridgeBlocks']> {
+    if (this.bridgeBlocks) return this.bridgeBlocks
     const rows = worldMap.ground
+    const seen = new Set<number>()
+    const out: NonNullable<WorldRenderer['bridgeBlocks']> = []
     for (let y = 0; y < this.worldHeight; y++) {
-      const row = rows[y]
-      let x = 0
-      while (x < this.worldWidth) {
-        const ch = row[x]
-        if (ch !== ARCH_CHAR && ch !== BRIDGE_CHAR) { x++; continue }
-        let end = x
-        while (end + 1 < this.worldWidth && row[end + 1] === ch) end++
-        horizontal.push({ char: ch, dir: 'h', x, y, len: end - x + 1 })
-        x = end + 1
-      }
-    }
-    for (let x = 0; x < this.worldWidth; x++) {
-      let y = 0
-      while (y < this.worldHeight) {
+      for (let x = 0; x < this.worldWidth; x++) {
         const ch = rows[y][x]
-        if (ch !== ARCH_CHAR && ch !== BRIDGE_CHAR) { y++; continue }
-        let end = y
-        while (end + 1 < this.worldHeight && rows[end + 1][x] === ch) end++
-        vertical.push({ char: ch, dir: 'v', x, y, len: end - y + 1 })
-        y = end + 1
+        if ((ch !== ARCH_CHAR && ch !== BRIDGE_CHAR) || seen.has(y * this.worldWidth + x)) continue
+        let w = 1
+        while (x + w < this.worldWidth && rows[y][x + w] === ch) w++
+        let h = 1
+        while (y + h < this.worldHeight && rows[y + h].slice(x, x + w) === ch.repeat(w)) h++
+        for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) seen.add(yy * this.worldWidth + xx)
+        // The deck runs along the block's long side; a square block runs
+        // from bank to bank, across whichever sides hold water.
+        const waterSides = isWaterChar(this.groundChar(x - 1, y)) && isWaterChar(this.groundChar(x + w, y))
+        const dir: 'h' | 'v' = w > h ? 'h' : h > w ? 'v' : waterSides ? 'v' : 'h'
+        const kind: BridgeKind = ch === BRIDGE_CHAR
+          ? 'wood'
+          : dir === 'v' && x === 128 ? 'pale' : dir === 'v' && x === 204 ? 'basalt' : 'stone'
+        out.push({ x, y, w, h, block: { kind, dir, len: dir === 'h' ? w : h, thick: dir === 'h' ? h : w } })
       }
     }
-    const keep: BridgeSpan[] = []
-    const drop = new Set<BridgeSpan>()
-    for (const v of vertical) {
-      const overlapped = horizontal.filter(
-        (h) => h.char === v.char && h.y >= v.y && h.y < v.y + v.len && h.x <= v.x && h.x + h.len > v.x
-      )
-      const strongest = overlapped.reduce((max, h) => Math.max(max, h.len), 0)
-      if (v.len > strongest) {
-        keep.push(v)
-        for (const h of overlapped) drop.add(h)
-      }
-    }
-    this.bridgeSpans = [...horizontal.filter((h) => !drop.has(h)), ...keep]
-    return this.bridgeSpans
+    this.bridgeBlocks = out
+    return out
   }
 
-  /** Draw every crossing in view as one whole span. */
+  /** Draw every crossing in view, each painted once at its exact size. */
   private drawBridgeSpans(ctx: CanvasRenderingContext2D, camX: number, camY: number): void {
-    const spans = this.ensureBridgeSpans()
     const ts = this.tileSize
-    for (const span of spans) {
-      const sx = span.x * ts - camX
-      const sy = span.y * ts - camY
-      const wideTiles = span.dir === 'h' ? span.len : 2
-      const tallTiles = span.dir === 'h' ? 1 : span.len
-      // Abutments overhang a tile past each end and segment art reaches a
-      // row below the deck, so cull with two spare tiles on every side.
-      if (sx + (wideTiles + 2) * ts < 0 || sx - 2 * ts > this.viewWidth) continue
-      if (sy + (tallTiles + 2) * ts < 0 || sy - 2 * ts > this.viewHeight) continue
-      this.drawOneSpan(ctx, span, sx, sy)
-    }
-  }
-
-  /** Compose one crossing: deck pieces first, anchored abutments last. */
-  private drawOneSpan(ctx: CanvasRenderingContext2D, span: BridgeSpan, sx: number, sy: number): void {
-    const ts = this.tileSize
-    const arch = span.char === ARCH_CHAR
-    const palette = arch && span.dir === 'v' && span.x === 128
-      ? 'Pale'
-      : arch && span.dir === 'v' && span.x === 204 ? 'Blackstone' : ''
-    const segKey = arch
-      ? (span.dir === 'h' ? 'bridgeArchSegH' : 'bridgeArchSegV') + palette
-      : span.dir === 'h' ? 'bridgePlankSegH' : 'bridgePlankSegV'
-    const abutKey = (arch ? 'bridgeArchAbut' : 'bridgePlankAbut') + palette
-    const fillKey = (arch ? 'bridgeAbutFill' : 'bridgePlankAbut') + palette
-    const pieceCanvas = (key: string): HTMLCanvasElement | null => {
-      const sprite = this.propSprite(key)
-      if (!sprite || sprite.frames.length === 0) return null
-      return this.frameCanvas('overlay', key, sprite, 0)
-    }
-    const seg = pieceCanvas(segKey)
-    const abut = pieceCanvas(abutKey)
-    const fill = pieceCanvas(fillKey)
-    if (!seg && !abut) return
-    const inner = Math.max(0, span.len - 2)
-    const segs = Math.floor(inner / 2)
-    // The deck: whole segments end to end, one solid pad when the run is
-    // odd, a single slab when the crossing is one tile wide. No arch is
-    // ever cut in half at any span width.
-    if (span.len === 1) {
-      const slab = arch ? fill : pieceCanvas('bridgePlankSlab')
-      if (slab) ctx.drawImage(slab, sx, sy)
-    } else if (span.dir === 'h') {
-      for (let i = 0; i < segs; i++) if (seg) ctx.drawImage(seg, sx + (1 + i * 2) * ts, sy)
-      if (inner % 2 === 1 && fill) ctx.drawImage(fill, sx + (1 + segs * 2) * ts, sy)
-    } else {
-      for (let i = 0; i < segs; i++) if (seg) ctx.drawImage(seg, sx, sy + (1 + i * 2) * ts)
-      if (inner % 2 === 1 && fill) {
-        ctx.drawImage(fill, sx, sy + (1 + segs * 2) * ts)
-        ctx.drawImage(fill, sx + ts, sy + (1 + segs * 2) * ts)
+    const pad = BRIDGE_PAD_TILES * ts
+    for (const b of this.ensureBridgeBlocks()) {
+      const sx = b.x * ts - camX - pad
+      const sy = b.y * ts - camY - pad
+      if (sx + b.w * ts + pad * 2 < 0 || sx > this.viewWidth) continue
+      if (sy + b.h * ts + pad * 2 < 0 || sy > this.viewHeight) continue
+      const key = `bridge:${b.x}:${b.y}`
+      let sprite = this.propCache.get(key)
+      if (!sprite) {
+        sprite = normalizeSprite(paintBridge(b.block)) ?? makePlaceholderSprite(this.nativeTile(), '#8b7d6b', '#c9b998')
+        this.propCache.set(key, sprite)
       }
+      const canvas = this.frameCanvas('overlay', key, sprite, 0)
+      if (canvas) ctx.drawImage(canvas, Math.round(sx), Math.round(sy))
     }
-    // The abutments anchor both banks: their landing band is the middle
-    // third of the block, so the run's end tiles seat on the stone.
-    if (!abut) return
-    if (span.dir === 'h') {
-      this.drawSpanAbutment(ctx, abut, sx - abut.height / 3, sy, 'w')
-      this.drawSpanAbutment(ctx, abut, sx + (span.len - 1) * ts - abut.height / 3, sy, 'e')
-    } else {
-      ctx.drawImage(abut, sx, sy - ts)
-      ctx.drawImage(abut, sx + ts, sy - ts)
-      this.drawFlippedSpanAbutment(ctx, abut, sx, sy + (span.len - 1) * ts - abut.height / 3)
-      this.drawFlippedSpanAbutment(ctx, abut, sx + ts, sy + (span.len - 1) * ts - abut.height / 3)
-    }
-  }
-
-  /**
-   * A horizontal run's bridgehead: the abutment block rotated so its
-   * bank-side overhang lands on the bank and its broad base reaches into
-   * the span. `px` is the west edge of the rotated three-tile box.
-   */
-  private drawSpanAbutment(
-    ctx: CanvasRenderingContext2D,
-    canvas: HTMLCanvasElement,
-    px: number,
-    py: number,
-    side: 'w' | 'e'
-  ): void {
-    ctx.save()
-    ctx.translate(px, py)
-    if (side === 'w') {
-      ctx.rotate(-Math.PI / 2)
-      ctx.drawImage(canvas, -canvas.width, 0)
-    } else {
-      ctx.rotate(Math.PI / 2)
-      ctx.drawImage(canvas, 0, -canvas.height)
-    }
-    ctx.restore()
-  }
-
-  /** A vertical run's south bridgehead: the block flipped to face its bank. */
-  private drawFlippedSpanAbutment(
-    ctx: CanvasRenderingContext2D,
-    canvas: HTMLCanvasElement,
-    px: number,
-    py: number
-  ): void {
-    ctx.save()
-    ctx.translate(px, py)
-    ctx.scale(1, -1)
-    ctx.drawImage(canvas, 0, -canvas.height)
-    ctx.restore()
   }
 
   /** Two or three short light dashes per tile that slowly breathe. */
@@ -3226,12 +3107,9 @@ export class WorldRenderer {
       const crestWorld = ty * ts - layout.rise * this.spriteScale + layout.crestTop * this.spriteScale
       return crestWorld - worldY
     }
-    if (char !== ARCH_CHAR) return 0
-    // The span deck is flat from bank to bank: its walkable top sits ten
-    // native pixels into the run row - the same row the sprite art lands
-    // its deck band on - so the keeper stands ON the stone everywhere.
-    const deckTopWorld = 10 * this.spriteScale
-    return deckTopWorld - (worldY - ty * ts)
+    // Painted bridge decks cover their whole tile, so walkers stand on
+    // them at their own feet line.
+    return 0
   }
 
   private drawPlayer(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
@@ -3539,11 +3417,8 @@ export class WorldRenderer {
         if (canvas && frame) {
           const w = frame.width * this.spriteScale
           const h = frame.height * this.spriteScale
-          // The tower's crown window is 32x64 at native (32, 48) in a
-          // 96x192 frame, so the princess's top sits 25% down the tower.
-          const windowTop = targetEntry
-            ? Math.round((48 / Math.max(1, targetEntry.sprite.frames[0]?.height ?? 192)) * targetHeight)
-            : Math.round(targetHeight * 0.25)
+          // She stands in the tower's arched balcony window.
+          const windowTop = Math.round(targetHeight * PRINCESS_WINDOW.top)
           const figY = targetTop + windowTop
           ctx.globalAlpha = 1 - progress * 0.35
           ctx.drawImage(canvas, Math.round(targetCenterX - w / 2), Math.round(figY), w, h)
