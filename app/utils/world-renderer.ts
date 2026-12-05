@@ -122,7 +122,7 @@ const TREE_AND_BUSH_TYPES: ReadonlySet<string> = new Set([
 ])
 const ANIMAL_TYPES: ReadonlySet<string> = new Set(['cow', 'bull', 'horse', 'goat', 'pig', 'chicken'])
 const WATER_ACTION_TYPES: ReadonlySet<string> = new Set(['well', 'witchWell', 'trough'])
-const FLARE_ACTION_TYPES: ReadonlySet<string> = new Set(['potionPot', 'campfire'])
+const FLARE_ACTION_TYPES: ReadonlySet<string> = new Set(['potionPot', 'campfire', 'homeKitchen'])
 const LANTERN_ACTION_TYPES: ReadonlySet<string> = new Set(['lamp', 'stoneLantern'])
 const CANOPY_REACTION_MS = 600
 const BUILDING_ACTION_TYPES: ReadonlySet<string> = new Set([
@@ -465,6 +465,7 @@ const PROP_SCHEDULES: Readonly<Record<string, WorldAnimationId>> = {
   waterWheel: 'waterWheel',
   waterWheelHouse: 'waterWheel',
   potionPot: 'campfire',
+  homeKitchen: 'campfire',
   fireVent: 'campfire',
   witchWell: 'lampGlow',
   crystalCluster: 'lampGlow',

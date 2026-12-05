@@ -125,7 +125,9 @@ const ui = reactive({
   /** What E does with nothing in reach: plant, harvest, fish. */
   hint: null as string | null,
   /** The recipe sizzling over the fire right now. */
-  cooking: null as string | null
+  cooking: null as string | null,
+  /** Where the cooking menu was opened: a campfire, or your home kitchen. */
+  cookAt: 'camp' as 'camp' | 'home'
 })
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -334,11 +336,12 @@ function cookable(recipe: Recipe): number {
 }
 
 /** Use up one meal's ingredients and make it. */
-function cook(recipeId: string): ItemId | null {
+/** Cook one recipe. At home, the same ingredients make `servings` dishes. */
+function cook(recipeId: string, servings = 1): ItemId | null {
   const recipe = RECIPES.find((r) => r.id === recipeId)
   if (!recipe || cookable(recipe) <= 0) return null
   for (const [item, need] of Object.entries(recipe.needs) as [ItemId, number][]) state.items[item] = count(item) - need
-  addItem(recipe.makes)
+  addItem(recipe.makes, servings)
   state.life.cooked += 1
   return recipe.makes
 }

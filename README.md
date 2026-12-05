@@ -53,6 +53,7 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 ### 🌾 Life in the world
 - **Fishing**: face any water, press `E` to cast, and strike when the float dips. Catch fish, big pike, and the rare golden fish.
 - **Cooking**: open the cooking menu at any campfire and pick from five recipes (grilled fish, carrot soup, hearty stew, fish feast, golden sushi). Watch it sizzle in the pan.
+- **Your home**: your farmhouse is marked with a little house on the minimap and a **Home** pin on the world map. Beside it is your own outdoor kitchen, a stew pot over a fire pit, where every dish cooks **two servings**.
 - **Eating**: `Q` eats the right-sized meal (or tap *Eat* in your bag). Soups and stews **mend** you over time; golden sushi makes you **lucky** (double coins).
 - **Hunger and energy**: gentle bars that drain while you play. Stay well fed to heal slowly; when energy runs low you get sleepy and slow.
 - **Farming**: buy seeds at the market, plant them on your homestead's soil, and harvest carrots a few minutes later.

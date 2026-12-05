@@ -121,6 +121,7 @@ export const LIGHT_SPECS: Readonly<Record<string, LightSpec>> = {
   lamp: { color: WARM, radius: 3.4, lift: 0.78 },
   stoneLantern: { color: WARM, radius: 2.6, lift: 0.6 },
   campfire: { color: FIRE, radius: 4.2, lift: 0.3, flicker: true },
+  homeKitchen: { color: FIRE, radius: 4.6, lift: 0.3, flicker: true },
   brazier: { color: FIRE, radius: 3.6, lift: 0.75, flicker: true },
   fireVent: { color: '#ff6a28', radius: 2.6, lift: 0.4, flicker: true },
   emberVent: { color: '#ff6a28', radius: 2.4, lift: 0.4, flicker: true },

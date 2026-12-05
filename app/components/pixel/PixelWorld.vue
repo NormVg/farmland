@@ -1486,12 +1486,13 @@ function afterEat(now: number, item: string, buff?: string): void {
 
 function updateNeeds(now: number, dt: number): void {
   if (cooking && now - cooking.bornAt >= cooking.durationMs) {
-    const made = game.cook(cooking.recipe)
+    const home = game.ui.cookAt === 'home'
+    const made = game.cook(cooking.recipe, home ? 2 : 1)
     cooking = null
     game.ui.cooking = null
     if (made) {
       sfx('chest')
-      combat.floaters.push({ x: player.x, y: player.y - tileSize, text: 'Cooked!', color: '#ffd27a', bornAt: now })
+      combat.floaters.push({ x: player.x, y: player.y - tileSize, text: home ? 'Home cooked! x2' : 'Cooked!', color: '#ffd27a', bornAt: now })
     }
   }
   if (eating && now - eating.bornAt > 700) eating = null
@@ -1541,10 +1542,13 @@ function lifeInteract(target: AdvTarget, now: number): boolean {
     return true
   }
   if (t === 'bountyBoard') { game.visitBoard(); sfx('chest'); return true }
-  if (t === 'campfire') {
+  if (t === 'campfire' || t === 'homeKitchen') {
     // The cooking menu: pick a recipe, and it sizzles over this fire.
-    cookFire = { x: (target.x + target.width / 2) * tileSize, y: (target.y + target.height) * tileSize - tileSize * 0.5 }
+    // The home kitchen's fire pit sits on the left of its prep table.
+    const fireX = t === 'homeKitchen' ? target.x * tileSize + 21 : (target.x + target.width / 2) * tileSize
+    cookFire = { x: fireX, y: (target.y + target.height) * tileSize - tileSize * 0.5 }
     game.ui.panel = 'cook'
+    game.ui.cookAt = t === 'homeKitchen' ? 'home' : 'camp'
     return true
   }
   if (t === 'horse') {
@@ -1958,7 +1962,7 @@ const MINIMAP_VIOLET = new Set(['dragonDenBig', 'princessTower', 'dragon', 'hoar
 const MINIMAP_ICE = new Set(['glacier', 'iceCave', 'iceShard', 'snowman'])
 const MINIMAP_FIRE = new Set([
   'volcanoMassif', 'volcanoBig', 'lavaFlow', 'lavaPool', 'lavaFall',
-  'fireVent', 'emberVent', 'steamVent', 'burntTree', 'charredTree', 'brazier', 'campfire'
+  'fireVent', 'emberVent', 'steamVent', 'burntTree', 'charredTree', 'brazier', 'campfire', 'homeKitchen'
 ])
 
 function minimapObjectColor(type: string): string | null {
@@ -2096,6 +2100,43 @@ function buildBigMapBase(): void {
   bigMapBase = base
 }
 
+/** Your farmhouse, the one place on the map that is home. */
+const HOME = (() => {
+  const house = worldMap.objects.find((o) => o.type === 'farmhouse')
+  return house ? { x: house.x + (house.width ?? 1) / 2, y: house.y + (house.height ?? 1) / 2 } : null
+})()
+
+/** A little house icon over your home, on the minimap and the world map. */
+function drawHomePin(ctx: CanvasRenderingContext2D, S: number, labelled: boolean): void {
+  if (!HOME) return
+  const u = S === 1 ? 2 : Math.max(2, Math.round(S / 2))
+  const x = Math.round(HOME.x * S)
+  const y = Math.round(HOME.y * S)
+  // A 7x7 house (roof, walls, door) in pixel units of u, outlined in ink.
+  const rows = ['...o...', '..oRo..', '.oRRRo.', 'oRRRRRo', '.oWWWo.', '.oWDWo.', '.ooooo.']
+  const colours: Record<string, string> = { o: '#2c2416', R: '#e8553a', W: '#fff4d8', D: '#8a5a34' }
+  const left = x - Math.floor(3.5 * u)
+  const top = y - 7 * u
+  rows.forEach((row, ry) => {
+    for (let rx = 0; rx < row.length; rx++) {
+      const c = colours[row.charAt(rx)]
+      if (!c) continue
+      ctx.fillStyle = c
+      ctx.fillRect(left + rx * u, top + ry * u, u, u)
+    }
+  })
+  if (labelled) {
+    ctx.font = `bold ${Math.max(10, S * 2.2)}px ui-monospace, monospace`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'bottom'
+    ctx.lineWidth = 3
+    ctx.strokeStyle = '#2c2416'
+    ctx.strokeText('Home', x, top - u)
+    ctx.fillStyle = '#fff4d8'
+    ctx.fillText('Home', x, top - u)
+  }
+}
+
 function drawBigMap(now: number): void {
   const ctx = bigMapCtx
   if (!ctx || !bigMapBase) return
@@ -2120,6 +2161,7 @@ function drawBigMap(now: number): void {
     }
   }
   drawPortalLayer(ctx, S, now)
+  drawHomePin(ctx, S, true)
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
   ctx.lineWidth = 2
   ctx.strokeRect(camera.x / tileSize * S, camera.y / tileSize * S, VIEW_W / tileSize * S, VIEW_H / tileSize * S)
@@ -2394,6 +2436,7 @@ function drawMinimap(now: number, force = false): void {
     }
   }
   drawPortalLayer(ctx, 1, now)
+  drawHomePin(ctx, 1, false)
   // The camera frame: what the main canvas is showing right now.
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
   ctx.lineWidth = 1

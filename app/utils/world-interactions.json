@@ -2717,5 +2717,15 @@
     "sound": "interact",
     "response": "Notices flutter on the board.",
     "consequence": "read"
+  },
+  "homeKitchen": {
+    "verb": "Cook",
+    "label": "Cook in your home kitchen",
+    "effect": "warm",
+    "cooldownMs": 800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The stew pot bubbles. Home cooking makes two servings.",
+    "consequence": "flare"
   }
 }

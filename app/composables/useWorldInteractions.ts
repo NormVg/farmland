@@ -186,7 +186,7 @@ interface Candidate {
 }
 
 /** Lower ranks win ties: the guarded structures, then the cat, then animals, then props. */
-const ADVENTURE_TYPES: ReadonlySet<string> = new Set(['chest', 'relic', 'glowcap', 'runeBarrier', 'portalGate'])
+const ADVENTURE_TYPES: ReadonlySet<string> = new Set(['chest', 'relic', 'glowcap', 'runeBarrier', 'portalGate', 'homeKitchen'])
 
 function targetRank(type: string): number {
   // Standing at the dragon's ledge or the tower's base, the player's intent
