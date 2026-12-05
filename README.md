@@ -1,66 +1,99 @@
-# Farmland
+<div align="center">
 
-A cozy 2.5D pixel-art world that lives on its own. One hand-built 256x300-tile world in twenty regions: the twelve northern lands around the village and the castle — peaks, a frozen crag, the dragon's reach with its den and princess tower, a haunted jungle hiding the witch and her haunted house — and, across the South Strait's three stone arch bridges, six southern lands: storm cliffs under a lighthouse, crystal hills around a wizard's tower, a young volcanic range where a phoenix nests, an ancient fae forest with the Heartwood treant, an obelisk plain patrolled by golems, and a coral coast — plus the wreck islet and the endless rim ocean. The player works through a six-chapter story of small jobs all by himself, and hands the controls back the instant you touch anything. A small tabby cat follows you everywhere.
+# 🌾 Farmland
 
-No game engine. A custom canvas renderer, sprites stored as pure data, and a fully procedural Web Audio soundscape. Built with Nuxt and TypeScript.
+### A cozy pixel-art open world you can play right in your browser.
+
+**Explore 28 hand-built regions · Fight monsters · Take on quests · Warp through ancient portals · Or just sit on a bench and watch the sun go down.**
+
+[**▶ Play now — farmland.taohq.org**](https://farmland.taohq.org/)
+
+No download. No account. Keyboard, mouse or touch.
+
+<img src="public/screenshots/witch-glade.jpg" width="100%" alt="The grand witch glade with its bubbling cauldron well" />
+
+</div>
+
+---
+
+## What is Farmland?
+
+Farmland is a hand-crafted 2.5D pixel world that **lives on its own**. Villagers wander the market, the river turns the mill wheel, the day slides into a lantern-lit night, and your little tabby cat trots along behind you wherever you go.
+
+Step off the road and it becomes an **adventure**: slimes ooze through the woods, skeletons hurl bones across desert ruins, and wraiths drift through a gothic night. Villagers have work for you. Chests hide in quiet corners. Sealed vaults wait for a key you haven't earned yet.
+
+And if you just want to relax? Put the controls down. After a few seconds the hero picks up their own story and plays it for you, with a calm lo-fi chiptune in the background.
 
 <p>
-  <img src="public/screenshots/village-square.png" width="49%" alt="The village square" />
-  <img src="public/screenshots/wheel-house.png" width="49%" alt="The water-wheel mill house" />
+  <img src="public/screenshots/combat.jpg" width="49%" alt="Sword fight against a scorpion and a skeleton in the desert" />
+  <img src="public/screenshots/portal-gate.jpg" width="49%" alt="An ancient portal gate filled with shimmering teal water" />
 </p>
 
-## The world
+## ✨ Highlights
 
-| Region | What lives there |
+### ⚔️ Adventure
+- **Light, snappy combat.** Swing your sword with `F`. Hits freeze for a beat and the camera jolts, so every strike lands with weight. Knock thrown bones out of the air.
+- **Six kinds of foes** (slimes, fire slimes, bats, skeletons, wraiths, scorpions) roam every wild region. **Villages are always safe.**
+- **Eight quests** from the people of the world, starting with Elder Bram in Hearthwick.
+- **Earn new powers:** dash with Winged Boots, swim the open sea with the Selkie Scale, unseal rune vaults with the Rune Key, and wield the Silver Sword.
+- **Grow stronger** with heart containers, from 3 hearts up to 12.
+
+### 🗺️ Exploration
+- **28 regions, 83 landmarks.** Snowy peaks, a dragon's gorge, a haunted jungle, a walled castle, volcanoes, a fae forest, a coral coast, a gothic night realm, desert temple ruins and a Roman city.
+- **33 treasure chests, 12 golden relics, 3 sealed vaults.** Your collection is tracked in your bag.
+- **12 portal gates** link the corners of the world. Step in and wake up somewhere new, and watch the jump streak across your minimap.
+- **A journal of discoveries.** Every place you find is pinned on the world map (`M`).
+
+### 🌙 A living world
+- **Day and night.** An eight-minute day, golden hours, and a deep blue night lit by lamps, campfires, lava and glowing crystals.
+- **Weather and air.** Drifting clouds, rain showers, snow, embers, cherry petals and fireflies.
+- **270 things to interact with.** Sit on benches, pet the animals, ring the bell, toss a coin in the fountain, taunt the sea serpent, knock on the haunted manor.
+- **A companion cat** who follows you everywhere, even through portals.
+- **A world that plays itself.** Go idle and the autopilot takes over; touch anything and it hands control straight back.
+
+### 🎧 Sound
+- **A calm lo-fi chiptune soundtrack**, composed live in your browser, with its own on/off button.
+- **Fully procedural ambience.** Wind, river, sea, footsteps and the cat's meow are all synthesized on the fly. There isn't a single audio file in the project.
+
+## 🏰 The world
+
+<p>
+  <img src="public/screenshots/haunted-manor.jpg" width="49%" alt="Ravenhollow, the haunted manor, in the jungle" />
+  <img src="public/screenshots/colosseum.jpg" width="49%" alt="The colosseum and aqueduct of Aurelia" />
+</p>
+<p>
+  <img src="public/screenshots/nightfall-reach.jpg" width="49%" alt="The cobbled streets of Nightfall Reach" />
+  <img src="public/screenshots/temple-of-dawn.jpg" width="49%" alt="The sun-bleached Temple of Dawn" />
+</p>
+
+| Area | What you'll find |
 | --- | --- |
-| **The Old Peaks** (N) | Three cliff-walled valleys: shepherd's hollow, a bell shrine, a mine adit, and crystal spires in the delve |
-| **The Frozen Crags** (NE) | Snowfields, a glacier and ice cave, penguins — and a griffin perched on the rim |
-| **The Dragon's Reach** (W) | A red-rock gorge with the great dragon's den, the princess tower, and the dragon roost |
-| **The Old Forest** (center-west) | Dense temperate woodland around mirror lake, with a treant ambling the highlands |
-| **The High Vale** (center) | The spawn village and farm strips, the meadow with a unicorn, the pond and its water-wheel dam |
-| **Castle Hill** (E) | The walled fortress: keep, gatehouse, eight towers, a garrison of knights and cannons — and two golems |
-| **The Haunted Deep** (SW) | A haunted jungle: the witch's house and well, the haunted mansion, and will-o'-wisps over the marsh |
-| **The Blossom Grove** (S) | A tea house under cherry trees, stone lanterns, bunnies, a koi pond — and a fae ring |
-| **The Golden Dunes** (S) | An oasis with palms, striped tents, cacti, and a half-buried obelisk |
-| **The Sunken Ruins** (S) | A crumbled marble temple guarded by pillars, mossy statues, an owl, and a sea serpent in the lagoon |
-| **The Cinder Crown** (SE) | The volcano massif, ash plains, lava veins — and a pair of phoenixes on the crater rim |
-| **The South Strait** | Open water crossed by three whole-span stone arch bridges, one guarded by a toll troll |
-| **The Windward Cliffs** (far SW) | Storm coast with the great lighthouse, sea stacks, griffins, and terraced sheep pastures |
-| **The Sunspire Reach** (far S) | Crystal hills under the wizard's crooked tower, floating islands, and a moonwell |
-| **The Ember Reaches** (far SE) | A young volcanic range with obsidian glass flats, ember vents, and the phoenix roost |
-| **The Serpent Deep** (far E) | The open channel: buoys, sea stacks, serpents, and the wreck-bell islet at its plank pier |
-| **The Elderwood** (deep SW) | An ancient fae forest on glowing moss: the Heartwood treant, unicorns, and the wisp mire |
-| **The Golem Wastes** (deep S) | An obelisk plain with rune rows, the golem circle, and a giant stair |
-| **The Coral Coast** (deep SE) | A tropical lagoon with glow coral, palms, smugglers' cove, and the serpent lair |
-| **The Rim Ocean** (world's edge) | The endless southern swell, gull lines — and the Cape Light on its headland |
+| **Hearthwick & the Hearth lands** | The riverside market village where your journey starts, its fields, woods and copper mines |
+| **The North** | The Old Peaks, the Frozen Crags with their griffin, and the Dragon's Reach with its den and princess tower |
+| **The Heartland** | The Old Forest, the High Vale with its mill and unicorn meadow, and the walled fortress of Castle Hill |
+| **The Haunted Deep** | A haunted jungle hiding the grand witch glade and the manor of Ravenhollow |
+| **The South** | Blossom Grove, the Golden Dunes, the Sunken Ruins and the volcanic Cinder Crown |
+| **Across the Strait** | Storm cliffs and a lighthouse, a wizard's crystal hills, the Ember Reaches, the fae Elderwood, the Golem Wastes and the Coral Coast |
+| **The Far East** | Gothic **Nightfall Reach**, the desert **Temple of Dawn**, and **Aurelia**, a Roman city with forum, baths and colosseum |
 
-Fifty-seven landmarks are scattered across it, each with its own sound cue and a short message when you stand beside it.
-
-## Features
-
-- **Day and night** — an eight-minute day graded through dawn, golden hour, dusk and a deep blue night. After dark the world is lit by its own lights: lamps, campfires, braziers, lava, crystals, wisps and lit cottage windows, plus a small lantern that travels with you.
-- **Weather and air** — cloud shadows drift over the land; showers roll through the wet regions; each region carries its own air: snow on the crags, embers and ash over the volcanoes, petals in the grove, leaves in the woods, motes in the Elderwood, sand on the dunes, fireflies at night.
-- **Exploration** — crossing into a region announces it, coming near a landmark records it in your journal, and `M` opens the whole continent with every place you have found pinned. Position, hour and discoveries are saved in the browser.
-- **A world that plays itself** — after nine idle seconds the player picks up his current story job, pathfinds there, and does it: a small chip in the corner says who is driving, and any input hands the controls back instantly.
-- **Interactions everywhere** — 151 object types answer `E`, Space, or a tap on the prompt: sit on benches, pet the animals (and the unicorn, if it lets you), wake the golem, taunt the sea serpent, pay the bridge troll, knock on the haunted house.
-- **A living companion cat** — a chibi tabby with a delayed trail: she strolls behind you, notices when you've moved, trots over (meowing), and free-roams, sits, and stares when you idle.
-- **Real water** — the river meanders, spills over the dam as a cascade, and ends in a delta; the South Strait and the rim ocean carry slow swells. Fish rings stay near their anchors.
-- **Water power** — the mill house wheel turns through four 45-degree frames beside the pond dam; the windmill's sails step the same way on its knoll.
-- **Procedural sound** — wind gusts, river babble, sea wash, leaf rustle, footsteps, landmark cues, and the cat's meow are all synthesized at runtime through a Web Audio graph. No audio files, no hums.
-- **Movement** — WASD, arrow keys, or a touch-drag joystick, with wall-sliding collision against every solid object.
-- **Calm by design** — ground tiles never animate; motion lives only in props (campfire, lamps, windmill, mill wheel) and the unhurried birds and bugs crossing the whole map.
-
-## Controls
+## 🎮 How to play
 
 | Input | Action |
 | --- | --- |
-| `W A S D` / arrow keys | Walk |
-| Click / touch + drag | Floating-joystick walk |
-| `E` / `Space` / tap the prompt | Interact with what's beside you |
-| Any first gesture | Unmutes the ambience |
-| `M` | Open the full world map (`M` or `Esc` closes it) |
-| map chip | Fold the corner minimap away |
-| Do nothing | The autopilot takes over and plays the story |
+| `W A S D` / arrow keys / touch-drag | Walk |
+| `E` / `Space` / tap the prompt | Talk, open chests, interact, step into portals |
+| `F` / `X` | Swing your sword |
+| `Shift` | Dash (once you've earned the Winged Boots) |
+| `Q` | Drink a healing potion |
+| `I` / `J` | Open your bag / quest journal |
+| `M` | World map |
+| Do nothing | The autopilot plays for you |
+
+On phones and tablets, on-screen buttons appear for attack, interact, dash and potion.
+
+**First steps:** walk to Elder Bram in Hearthwick's square and press `E`. He'll hand you a wooden sword and your first job.
+
+Your progress (hearts, items, quests, discoveries) saves automatically in your browser.
 
 ### URL switches
 
@@ -70,15 +103,16 @@ Fifty-seven landmarks are scattered across it, each with its own sound cue and a
 | `?rain=1` / `?rain=0` | Force a shower on or off |
 | `?at=x,y` | Start on that tile, skipping the title card |
 | `?new` | Forget the saved journal and start fresh |
+| `?mute` | Start silent: no sound effects, no music |
+| `?music=0` | Start with the music off |
 
-## Screenshots
+---
 
-<p>
-  <img src="public/screenshots/stone-paddock.png" width="49%" alt="The stone-walled paddock" />
-  <img src="public/screenshots/wheel-house.png" width="49%" alt="The mill house at the dam" />
-</p>
+## 🛠️ For developers
 
-## Tech
+Farmland uses **no game engine.** Everything is built from scratch: a custom canvas renderer, sprites stored as pure data, procedural Web Audio, and a hand-assembled tile map. It's built with **Nuxt 4 + TypeScript**.
+
+### Tech
 
 - **Nuxt 4 + TypeScript**, `pnpm`, zero runtime game-engine dependencies.
 - **Renderer**: one custom canvas class (`app/utils/world-renderer.ts`) draws baked floor chunks, water glints, and depth-sorted sprites with flat dab shadows, then the atmosphere layer on top.
@@ -86,21 +120,26 @@ Fifty-seven landmarks are scattered across it, each with its own sound cue and a
 - **Atmosphere** (`app/utils/world-atmosphere.ts`): the clock, the light map (ambient multiply plus additive glows), cloud shadows, weather and pooled particles; it adds about 1–2 ms per frame.
 - **Collision rules** live in one file, `app/utils/world-rules.json`, read by the game, the assembler and the tests.
 - **Sprites**: pure data — equal-width row strings plus palettes. Large buildings are composed programmatically from stone and timber runs; small critters are hand-authored.
-- **Map**: `app/utils/world-map.json` — 300 rows of 256 ground characters, ~4,600 objects, 57 landmarks, assembled from twenty region fragments by `scripts/assemble-world.mjs`. Deck characters (`B` bridge, `D` dam, `A` arch) are walkable water crossings drawn as whole spans; `n` is snow, `v` is blocked lava.
+- **Map**: `app/utils/world-map.json` — 356 rows of 320 ground characters, ~6,000 objects, 83 landmarks, assembled from twenty region fragments by `scripts/assemble-world.mjs`, then grown east and south with eight more regions, the portal gates and the adventure placements. Deck characters (`B` bridge, `D` dam, `A` arch) are walkable water crossings drawn as whole spans; `n` is snow, `v` is blocked lava.
 - **Audio**: a Web Audio graph built after the first user gesture (`app/composables/useWorldSounds.ts`), with distance-gated ambience bands for the river, sea, and landmarks.
 
-## Project structure
+### Project structure
 
 ```
 app/
   components/pixel/PixelWorld.vue   # viewport, movement, collision, the cat's brain
-  components/pixel/WorldAudio.vue   # the sound toggle
+  components/pixel/WorldAudio.vue   # the sound and music toggles
+  components/pixel/GameHud.vue      # hearts, coins, hotbar, quests, dialogue, bag
   pages/index.vue                   # the HUD: clock, banners, journal, title card
   composables/usePlayerControls.ts  # keys + touch joystick -> movement axis
   composables/useWorldSounds.ts      # procedural Web Audio ambience
   composables/useWorldInteractions.ts # proximity prompts, actions, particles
   composables/useAutopilot.ts        # the idle story walker
+  composables/useGameState.ts        # the adventure save: hearts, items, quests
   utils/
+    game-data.ts                     # items, enemies, enemy zones, quests
+    game-combat.ts                   # enemy AI, sword hits, drops
+    chiptune.ts                      # the procedural lo-fi soundtrack
     world-map.json                   # the map: ground rows, objects, landmarks
     world-map.ts                     # typed access + collision grid
     world-renderer.ts                # the canvas renderer
@@ -134,6 +173,11 @@ app/
     pixel-sprite-fantasy.ts          # griffin, golem, phoenix, sea serpent, treant, wisp, unicorn
     pixel-sprite-south.ts            # wizard tower, crystal spires, floating island, lighthouse, troll
     pixel-sprite-bridges.ts          # whole-span bridge pieces the span pass composes
+    pixel-sprite-gothic.ts           # Nightfall Reach: manor, crypts, clock tower, ghouls
+    pixel-sprite-witchwood.ts        # the grand witch glade and cauldron well
+    pixel-sprite-roman.ts            # Aurelia: forum, baths, colosseum, aqueduct
+    pixel-sprite-portal.ts           # the portal gates and their teal water
+    pixel-sprite-adventure.ts        # enemies, chests, relics, barriers, HUD icons
     pixel-sprite-bank.ts             # the single integration point the renderer reads
 test/
   world-map.test.mjs                 # 15 tests over the map contract
@@ -142,7 +186,7 @@ test/
   world-engines.test.mjs             # pathfinding and procedural floor painters
 ```
 
-## Getting started
+### Getting started
 
 ```bash
 pnpm install
@@ -163,6 +207,6 @@ pnpm typecheck
 
 Open `http://localhost:3000` (dev) or the port Nitro prints (production). The world is fully playable with a keyboard or touch.
 
-## Testing
+### Testing
 
-`pnpm test` runs the world contract suite with `node --test`: dimensions and charset, twenty regions tiling the map exactly, one connected waterway from the mountain lake to the rim ocean, the three strait arches as whole crossings, all 57 landmarks reachable from spawn, the southern fantasy floors, and object footprint hygiene (nothing sits on water, cliffs, decks, or lanes). The engine tests cover A* correctness (no corner cutting), multi-goal search, line-of-sight smoothing, a full-world flood time budget, and the procedural floor painters.
+`pnpm test` runs the world contract suite with `node --test`: dimensions and charset, twenty-eight regions tiling the map exactly, one connected waterway from the mountain lake to the rim ocean, the three strait arches as whole crossings, all 83 landmarks reachable from spawn, the southern fantasy floors, and object footprint hygiene (nothing sits on water, cliffs, decks, or lanes). The engine tests cover A* correctness (no corner cutting), multi-goal search, line-of-sight smoothing, a full-world flood time budget, and the procedural floor painters.

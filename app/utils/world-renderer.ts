@@ -46,7 +46,34 @@ export interface RenderPlayerState {
   sitting?: boolean
   /** True during the gameplay-owned acting window; selects the held reach pose. */
   actionPose?: boolean
+  /** Blink while invulnerable after a hit. */
+  hurt?: boolean
+  /** Waist-deep in water: the legs are hidden under a ripple. */
+  swimming?: boolean
 }
+
+/** One enemy for a frame (feet position in world pixels). */
+export interface RenderEnemy {
+  type: string
+  x: number
+  y: number
+  frame: number
+  moving: boolean
+  direction?: PlayerDirection
+  /** Flash white while staggered. */
+  hurt: boolean
+  hpFrac: number
+  flies: boolean
+  /** ms since death, for the poof; undefined while alive. */
+  deadMs?: number
+}
+
+export interface RenderPickup { kind: 'coin' | 'heart'; x: number; y: number; bornAt: number }
+export interface RenderSwing { x: number; y: number; direction: PlayerDirection; bornAt: number; durationMs: number; silver: boolean }
+export interface RenderProjectile { x: number; y: number; vx: number; vy: number; bornAt: number }
+export interface RenderFloater { x: number; y: number; text: string; color: string; bornAt: number }
+/** A dash: a streak of afterimage sparks from where it began. */
+export interface RenderDash { fromX: number; fromY: number; toX: number; toY: number; bornAt: number }
 
 /** A short-lived pixel burst the world emits in response to a moment. */
 export interface RenderEffect {
@@ -154,6 +181,13 @@ export interface RenderState {
   regionId?: string | null
   /** Honour prefers-reduced-motion: no particles, no flicker. */
   reducedMotion?: boolean
+  /** Adventure layer. */
+  enemies?: readonly RenderEnemy[] | null
+  pickups?: readonly RenderPickup[] | null
+  swing?: RenderSwing | null
+  floaters?: readonly RenderFloater[] | null
+  dash?: RenderDash | null
+  projectiles?: readonly RenderProjectile[] | null
 }
 
 /** One roaming NPC's state for a frame. Positions are in world pixels; x/y mark the feet. */
@@ -529,10 +563,10 @@ const BUG_TYPES: ReadonlySet<string> = new Set([
 ])
 
 /** Water-bound floaters: anchored like furniture, but never cast a shadow. */
-const FLOATER_TYPES: ReadonlySet<string> = new Set(['lily', 'lilyPad', 'railH', 'railV', 'stoneWall', 'skatingPond'])
+const FLOATER_TYPES: ReadonlySet<string> = new Set(['lily', 'lilyPad', 'railH', 'railV', 'stoneWall', 'skatingPond', 'spellCircle', 'ghost', 'floatingCandles'])
 
 /** Flat ground pieces: drawn under anything standing on their tile. */
-const FLOOR_TYPES: ReadonlySet<string> = new Set(['railH', 'railV', 'skatingPond'])
+const FLOOR_TYPES: ReadonlySet<string> = new Set(['railH', 'railV', 'skatingPond', 'spellCircle'])
 
 /** Contact-shadow geometry for one prop class. */
 interface ShadowProfile {
@@ -1348,6 +1382,8 @@ export class WorldRenderer {
   private sceneRowBuckets: (readonly SceneEntry[])[] | null = null
   /** Object keys the gameplay layer has hidden (harvested props, opened gates). */
   private hiddenKeys = new Set<string>()
+  /** Objects drawn with another sprite, e.g. a chest once opened. */
+  private spriteSwaps = new Map<string, string>()
   private readonly fishMotions: readonly FishMotion[]
   private readonly butterflies: readonly ButterflyMotion[]
   private readonly grassTones: GrassTones
@@ -1575,6 +1611,12 @@ export class WorldRenderer {
   }
 
   /** Hide or show every scene entry belonging to one world object. */
+  /** Draw an object with another prop sprite (same footprint), or restore it. */
+  setObjectSprite(key: string, type: string | null): void {
+    if (type) this.spriteSwaps.set(key, type)
+    else this.spriteSwaps.delete(key)
+  }
+
   setObjectHidden(key: string, hidden: boolean): void {
     if (hidden) {
       this.hiddenKeys.add(key)
@@ -1609,6 +1651,7 @@ export class WorldRenderer {
     this.drawAction(ctx, state.action ?? null, camX, camY, time)
     this.drawButterflies(ctx, camX, camY, time)
     this.drawEffects(ctx, state.effects ?? [], camX, camY, time)
+    this.drawCombatOverlay(ctx, state, camX, camY, time)
     this.drawAtmosphere(ctx, state, camX, camY, time)
     if (this.ambient) this.drawVignette(ctx)
     this.drawFringe(ctx)
@@ -2588,6 +2631,14 @@ export class WorldRenderer {
         depth: roamer.y,
         draw: () => this.drawRoamer(ctx, roamer, camX, camY)
       })),
+      ...(state.enemies ?? []).map((enemy) => ({
+        depth: enemy.y,
+        draw: () => this.drawEnemy(ctx, enemy, camX, camY, time)
+      })),
+      ...(state.pickups ?? []).map((pickup) => ({
+        depth: pickup.y,
+        draw: () => this.drawPickup(ctx, pickup, camX, camY, time)
+      })),
       ...this.fishMotions.map((motion) => this.fishItem(ctx, motion, camX, camY, time))
     ].sort((a, b) => a.depth - b.depth)
 
@@ -2750,7 +2801,11 @@ export class WorldRenderer {
     if (activeAction && LANTERN_ACTION_TYPES.has(entry.type) && entry.sprite.frames.length > 1 && actionProgress < 0.6) {
       frame = (frame + 1) % entry.sprite.frames.length
     }
-    const canvas = this.frameCanvas('prop', entry.type, entry.sprite, frame)
+    const swap = this.spriteSwaps.get(entry.key)
+    const swapSprite = swap ? this.propSprite(swap) : null
+    const canvas = swap && swapSprite
+      ? this.frameCanvas('prop', swap, swapSprite, frame % Math.max(1, swapSprite.frames.length))
+      : this.frameCanvas('prop', entry.type, entry.sprite, frame)
     this.drawLandmarkDressing(ctx, entry, sx, sy)
     if (!canvas) return
 
@@ -2900,6 +2955,13 @@ export class WorldRenderer {
   }
 
   private drawPlayer(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
+    const behind = state.swing?.direction === 'up'
+    if (behind) this.drawSwing(ctx, state, camX, camY, time)
+    this.drawPlayerBody(ctx, state, camX, camY, time)
+    if (!behind) this.drawSwing(ctx, state, camX, camY, time)
+  }
+
+  private drawPlayerBody(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
     const action = state.action
     const actionLive = action && time >= action.bornAt && time < action.bornAt + (action.poseMs ?? action.durationMs)
       ? action
@@ -2928,7 +2990,267 @@ export class WorldRenderer {
       this.projectY(state.player.y, camY)
     )
     const sitDrop = sitting ? 6 * this.spriteScale : 0
+    if (state.player.hurt && Math.floor(time / 70) % 2 === 0) return
+    if (state.player.swimming) {
+      // Waist-deep: draw only the top of the sprite, sunk a little, with a ripple.
+      const sink = Math.round(height * 0.38)
+      const bob = Math.round(Math.sin(time / 300) * this.spriteScale)
+      const sx = Math.round(feetX - width / 2)
+      const sy = Math.round(feetY - height + basePad + sink + bob)
+      ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height - sink, sx, sy, width, height - sink)
+      ctx.strokeStyle = 'rgba(220, 245, 255, 0.85)'
+      ctx.lineWidth = this.spriteScale
+      ctx.beginPath()
+      ctx.ellipse(feetX, feetY + bob, width * 0.45 + Math.sin(time / 200) * 2, 3 * this.spriteScale, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      return
+    }
     ctx.drawImage(canvas, Math.round(feetX - width / 2), Math.round(feetY - height + basePad + sitDrop))
+  }
+
+  /** An enemy: walk frames, a white hit flash, an hp bar once wounded, a poof on death. */
+  private drawEnemy(ctx: CanvasRenderingContext2D, enemy: RenderEnemy, camX: number, camY: number, time: number): void {
+    const cx = Math.round(this.projectX(enemy.x, enemy.y, camX, camY))
+    const cy = Math.round(this.projectY(enemy.y, camY))
+    if (cx < -64 || cx > this.viewWidth + 64 || cy < -64 || cy > this.viewHeight + 96) return
+    if (enemy.deadMs !== undefined) {
+      // Poof: a puff of smoke rings and sparks.
+      const k = enemy.deadMs / 450
+      if (k >= 1) return
+      ctx.fillStyle = `rgba(240, 236, 255, ${0.8 * (1 - k)})`
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2
+        const r = 4 + k * 14
+        ctx.beginPath()
+        ctx.arc(cx + Math.cos(a) * r, cy - 10 + Math.sin(a) * r * 0.6, 3 * (1 - k) + 1, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      return
+    }
+    const sprite = this.propSprite(enemy.type)
+    if (!sprite || sprite.frames.length === 0) return
+    const n = sprite.frames.length
+    const frameIndex = ((Math.floor(enemy.frame) % n) + n) % n
+    const frame = sprite.frames[frameIndex]
+    const canvas = this.frameCanvas('prop', enemy.type, sprite, frameIndex, enemy.direction === 'left')
+    if (!canvas || !frame) return
+    const w = canvas.width
+    const h = canvas.height
+    const pad = frameBottomPad(frame) * this.spriteScale
+    const lift = enemy.flies ? 14 + Math.round(Math.sin(time / 220 + enemy.x) * 3) : 0
+    // Shadow stays on the ground under fliers.
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, w * 0.32, 3, 0, 0, Math.PI * 2)
+    ctx.fill()
+    const dx = Math.round(cx - w / 2)
+    const dy = Math.round(cy - h + pad - lift)
+    ctx.drawImage(canvas, dx, dy)
+    if (enemy.hurt) {
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.globalAlpha = 0.7
+      ctx.drawImage(canvas, dx, dy)
+      ctx.drawImage(canvas, dx, dy)
+      ctx.restore()
+    }
+    if (enemy.hpFrac < 1) {
+      const bw = 18
+      const by = dy - 5
+      ctx.fillStyle = '#1a1020'
+      ctx.fillRect(cx - bw / 2 - 1, by - 1, bw + 2, 4)
+      ctx.fillStyle = enemy.hpFrac > 0.5 ? '#6ee05a' : enemy.hpFrac > 0.25 ? '#f2c94a' : '#f2554a'
+      ctx.fillRect(cx - bw / 2, by, Math.max(1, Math.round(bw * enemy.hpFrac)), 2)
+    }
+  }
+
+  private drawPickup(ctx: CanvasRenderingContext2D, pickup: RenderPickup, camX: number, camY: number, time: number): void {
+    const cx = Math.round(this.projectX(pickup.x, pickup.y, camX, camY))
+    const cy = Math.round(this.projectY(pickup.y, camY))
+    const key = pickup.kind === 'coin' ? 'coinPickup' : 'heartPickup'
+    const sprite = this.propSprite(key)
+    const age = time - pickup.bornAt
+    // Pop out in a little arc, then bob.
+    const pop = age < 350 ? Math.sin((age / 350) * Math.PI) * 10 : 0
+    const bob = Math.round(Math.sin(time / 180 + pickup.x) * 1.5)
+    if (age > 11000 && Math.floor(time / 120) % 2 === 0) return
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'
+    ctx.fillRect(cx - 3, cy - 1, 6, 2)
+    if (!sprite || sprite.frames.length === 0) {
+      ctx.fillStyle = pickup.kind === 'coin' ? '#ffd84a' : '#ff5a6a'
+      ctx.fillRect(cx - 3, cy - 9 - pop + bob, 6, 6)
+      return
+    }
+    const n = sprite.frames.length
+    const fi = Math.floor(time / 120) % n
+    const canvas = this.frameCanvas('prop', key, sprite, fi, false)
+    if (!canvas) return
+    ctx.drawImage(canvas, Math.round(cx - canvas.width / 2), Math.round(cy - canvas.height - 2 - pop + bob))
+  }
+
+  /** The sword slash, the dash streak and the floating numbers, over the scene. */
+  private drawSwing(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
+    const swing = state.swing
+    if (swing) {
+      const k = (time - swing.bornAt) / swing.durationMs
+      if (k >= 0 && k < 1) {
+        const sc = this.spriteScale
+        const feetX = this.projectX(swing.x, swing.y, camX, camY)
+        const feetY = this.projectY(swing.y, camY)
+        // The hand: a little to the facing side, at belt height.
+        const side = swing.direction === 'left' ? -1 : swing.direction === 'right' ? 1 : 0
+        const hx = Math.round(feetX + side * 4 * sc + (swing.direction === 'down' ? -3 * sc : swing.direction === 'up' ? 3 * sc : 0))
+        const hy = Math.round(feetY - 11 * sc)
+        const base = swing.direction === 'right' ? 0 : swing.direction === 'down' ? Math.PI / 2 : swing.direction === 'left' ? Math.PI : -Math.PI / 2
+        // Wind up high behind the shoulder, finish forward and low.
+        const sweep = 2.6
+        // Left-facing swings mirror so the blade always arcs over the top first.
+        const dir = swing.direction === 'left' ? -1 : 1
+        const start = base - 1.7 * dir
+        // Fast wind-through, then a short hold at the end of the arc.
+        const t = Math.min(1, k / 0.55)
+        const eased = 1 - Math.pow(1 - t, 3)
+        const head = start + sweep * eased * dir
+        const fade = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45
+        const reach = 20 * sc
+        ctx.save()
+        // Trail: a soft band swept behind the blade, brightest at its tip.
+        const tail = head - Math.min(sweep * eased, 1.3) * dir
+        const a0 = dir > 0 ? tail : head
+        const a1 = dir > 0 ? head : tail
+        if (a1 - a0 > 0.05) {
+          ctx.fillStyle = swing.silver ? `rgba(170, 225, 255, ${0.38 * fade})` : `rgba(255, 240, 200, ${0.34 * fade})`
+          ctx.beginPath()
+          ctx.arc(hx, hy, reach + 2, a0, a1)
+          ctx.arc(hx, hy, 6 * sc, a1, a0, true)
+          ctx.closePath()
+          ctx.fill()
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.75 * fade})`
+          ctx.lineWidth = sc
+          ctx.beginPath()
+          ctx.arc(hx, hy, reach + 2, dir > 0 ? Math.max(a0, head - 0.6) : a0, dir > 0 ? a1 : Math.min(a1, head + 0.6))
+          ctx.stroke()
+        }
+        // The sword itself, gripped at the hand.
+        const blade = this.swordCanvas(swing.silver)
+        ctx.translate(hx, hy)
+        ctx.rotate(head + Math.PI / 2)
+        ctx.imageSmoothingEnabled = false
+        ctx.globalAlpha = Math.min(1, fade * 1.6)
+        // The grip sits on the hand.
+        ctx.drawImage(blade, Math.round(-3.5 * sc), -18 * sc, 7 * sc, 22 * sc)
+        ctx.restore()
+      }
+    }
+  }
+
+  private swordCache = new Map<boolean, HTMLCanvasElement>()
+  /** A 7x22 pixel sword pointing up, grip at the bottom. */
+  private swordCanvas(silver: boolean): HTMLCanvasElement {
+    const cached = this.swordCache.get(silver)
+    if (cached) return cached
+    const rows = [
+      '...o...',
+      '..oWo..',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      '.oWLMo.',
+      'ooGGGoo',
+      'oGGGGGo',
+      'ogggggo',
+      '..oHo..',
+      '..oho..',
+      '..oHo..',
+      '.oPPPo.',
+      '..ooo..'
+    ]
+    const pal: Record<string, string> = silver
+      ? { o: '#1e2738', W: '#ffffff', L: '#d6e4f2', M: '#8ea2bc', G: '#f8d85c', g: '#a8771c', H: '#3a6ad0', h: '#22408a', P: '#4d9cff' }
+      : { o: '#2a160a', W: '#f2d8a4', L: '#c9a066', M: '#8a6234', G: '#c98a4a', g: '#6e3a1c', H: '#7a5128', h: '#52331b', P: '#dca830' }
+    const c = document.createElement('canvas')
+    c.width = 7
+    c.height = 22
+    const g = c.getContext('2d')!
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        const col = pal[row.charAt(x)]
+        if (!col) continue
+        g.fillStyle = col
+        g.fillRect(x, y, 1, 1)
+      }
+    })
+    this.swordCache.set(silver, c)
+    return c
+  }
+
+  private drawCombatOverlay(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
+    const dash = state.dash
+    if (dash) {
+      const k = (time - dash.bornAt) / 380
+      if (k >= 0 && k < 1) {
+        const fx = this.projectX(dash.fromX, dash.fromY, camX, camY)
+        const fy = this.projectY(dash.fromY, camY) - 12
+        const tx = this.projectX(dash.toX, dash.toY, camX, camY)
+        const ty = this.projectY(dash.toY, camY) - 12
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        for (let i = 0; i < 14; i++) {
+          const t = i / 14
+          const x = fx + (tx - fx) * t
+          const y = fy + (ty - fy) * t + Math.sin(i * 2.1) * 5
+          ctx.fillStyle = `rgba(150, 240, 255, ${(1 - k) * t * 0.9})`
+          ctx.fillRect(Math.round(x), Math.round(y), 3, 3)
+        }
+        ctx.strokeStyle = `rgba(200, 250, 255, ${0.6 * (1 - k)})`
+        ctx.lineWidth = 6 * (1 - k)
+        ctx.beginPath()
+        ctx.moveTo(fx, fy)
+        ctx.lineTo(tx, ty)
+        ctx.stroke()
+        ctx.restore()
+      }
+    }
+    for (const b of state.projectiles ?? []) {
+      // A spinning bone with a little shadow under its flight.
+      const x = this.projectX(b.x, b.y, camX, camY)
+      const y = this.projectY(b.y, camY)
+      const sc = Math.max(2, Math.round(this.spriteScale * 2))
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'
+      ctx.fillRect(Math.round(x - 3 * sc), Math.round(y + 7 * sc), 6 * sc, 2 * sc)
+      ctx.save()
+      ctx.translate(Math.round(x), Math.round(y))
+      ctx.rotate(Math.floor((time - b.bornAt) / 70) * (Math.PI / 4))
+      ctx.fillStyle = '#3e3830'
+      ctx.fillRect(-4 * sc, -1.5 * sc, 8 * sc, 3 * sc)
+      ctx.fillStyle = '#efe8d2'
+      ctx.fillRect(-3 * sc, -0.5 * sc, 6 * sc, sc)
+      ctx.fillRect(-4 * sc, -1.5 * sc, 2 * sc, 3 * sc)
+      ctx.fillRect(2 * sc, -1.5 * sc, 2 * sc, 3 * sc)
+      ctx.restore()
+    }
+    for (const f of state.floaters ?? []) {
+      const age = (time - f.bornAt) / 900
+      if (age < 0 || age > 1) continue
+      const x = Math.round(this.projectX(f.x, f.y, camX, camY))
+      const y = Math.round(this.projectY(f.y, camY) - age * 18)
+      ctx.font = 'bold 10px monospace'
+      ctx.textAlign = 'center'
+      ctx.fillStyle = `rgba(20, 10, 20, ${1 - age})`
+      ctx.fillText(f.text, x + 1, y + 1)
+      ctx.globalAlpha = 1 - age
+      ctx.fillStyle = f.color
+      ctx.fillText(f.text, x, y)
+      ctx.globalAlpha = 1
+    }
   }
 
   /** The companion's sprite set for a pose; bank art is normalized once. */
@@ -3420,15 +3742,28 @@ export class WorldRenderer {
         break
       }
       case 'throw-player': {
-        // The dragon rears: a shock ring, ember eyes, and a claw sweep.
+        // The dragon rears and roars: a shock ring, then a sweeping cone of
+        // fire rakes the ground before the tail sends you flying.
         rings('#c9a7ff', 9 + 8 * punch, 2)
-        ctx.fillStyle = '#ff8b3d'
-        ctx.fillRect(cx - 4 * unit, targetTop + Math.round(targetHeight * 0.3), 2 * unit, unit)
-        ctx.fillRect(cx + 2 * unit, targetTop + Math.round(targetHeight * 0.3), 2 * unit, unit)
-        ctx.fillStyle = '#8f76b8'
-        const sweep = Math.round(punch * 6 * unit)
-        ctx.fillRect(cx - sweep - 2 * unit, cy - 2 * unit, 3 * unit, unit)
-        ctx.fillRect(cx + sweep - unit, cy - 2 * unit, 3 * unit, unit)
+        const headX = targetCenterX - targetHeight * 0.3
+        const headY = targetTop + targetHeight * 0.3
+        ctx.fillStyle = '#ffcf4a'
+        ctx.fillRect(Math.round(headX - 2 * unit), Math.round(headY), 2 * unit, unit)
+        const k = clampNumber((progress - 0.1) / 0.6, 0, 1)
+        if (k > 0 && k < 1) {
+          const sweep = -0.5 + k * 1.0
+          for (let i = 0; i < 30; i++) {
+            const t = ((i / 30) + progress * 4) % 1
+            const d = t * 80 * unit
+            const ang = Math.PI * 0.75 + sweep + Math.sin(i * 1.9) * 0.18 * t
+            const x = headX + Math.cos(ang) * d
+            const y = headY + Math.sin(ang) * d * -0.5 + t * 20 * unit
+            ctx.fillStyle = t < 0.2 ? '#fff2a8' : t < 0.5 ? '#ffb03a' : t < 0.8 ? '#ff5a1c' : 'rgba(70, 50, 50, 0.5)'
+            ctx.beginPath()
+            ctx.arc(x, y, (2 + t * 6) * unit, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        }
         specks('#d9cfa8', 6, 10, 2)
         break
       }
@@ -3817,15 +4152,31 @@ export class WorldRenderer {
         break
       }
       case 'golem-shove': {
-        // Basalt joints grind: eyes kindle, a barrel fist swings, and the
-        // dust of the shove path rolls out ahead of it.
-        ctx.fillStyle = '#ffb23d'
+        // The golem wakes: runes light down its body, it raises a fist and
+        // STOMPS, and a quake ring with flying rubble rolls out.
         const eyeY = targetTop + Math.round(targetHeight * 0.22)
+        ctx.fillStyle = '#ffb23d'
         ctx.fillRect(cx - 4 * unit, eyeY, 2 * unit, unit)
         ctx.fillRect(cx + 2 * unit, eyeY, 2 * unit, unit)
-        ctx.fillStyle = '#8f8272'
-        const swing = Math.round(punch * 7 * unit)
-        ctx.fillRect(cx - swing - 2 * unit, cy - 2 * unit, 4 * unit, 2 * unit)
+        for (let i = 0; i < 5; i++) {
+          if (progress * 5 < i) break
+          ctx.fillStyle = `rgba(255, 178, 61, ${0.8 - i * 0.1})`
+          ctx.fillRect(Math.round(targetCenterX - unit), Math.round(eyeY + (4 + i * 5) * unit), 2 * unit, 2 * unit)
+        }
+        if (progress > 0.35) {
+          const k = (progress - 0.35) / 0.65
+          ctx.strokeStyle = `rgba(200, 180, 150, ${0.8 * (1 - k)})`
+          ctx.lineWidth = 2 * unit
+          ctx.beginPath()
+          ctx.ellipse(targetCenterX, targetBaseY, k * 60 * unit, k * 22 * unit, 0, 0, Math.PI * 2)
+          ctx.stroke()
+          for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2
+            const r = k * 40 * unit
+            ctx.fillStyle = '#8f8272'
+            ctx.fillRect(Math.round(targetCenterX + Math.cos(a) * r), Math.round(targetBaseY + Math.sin(a) * r * 0.4 - Math.sin(k * Math.PI) * 14 * unit), 2 * unit, 2 * unit)
+          }
+        }
         specks('#b8b09c', 8, 9, 4)
         break
       }
@@ -4552,6 +4903,299 @@ export class WorldRenderer {
         }
         break
       }
+      case 'coffin-open': {
+        // The lid creaks open, two red eyes blink in the dark, a cloud of
+        // bats bursts out, and the lid slams shut.
+        const ey = targetTop + targetHeight * 0.3
+        if (progress > 0.15 && progress < 0.6) {
+          ctx.fillStyle = '#ff3040'
+          ctx.fillRect(Math.round(targetCenterX - 3 * unit), Math.round(ey), 2 * unit, unit)
+          ctx.fillRect(Math.round(targetCenterX + unit), Math.round(ey), 2 * unit, unit)
+        }
+        for (let i = 0; i < 10; i++) {
+          const t = clampNumber((progress - 0.3) * 1.8 - (i % 5) * 0.04, 0, 1)
+          if (t <= 0 || t >= 1) continue
+          const dir = i % 2 ? 1 : -1
+          const x = targetCenterX + dir * (4 + (i * 7) % 30) * unit * t
+          const y = ey - t * (24 + (i * 5) % 20) * unit
+          const flap = Math.sin(progress * 60 + i) > 0 ? 1 : 0
+          ctx.fillStyle = '#2a1a2a'
+          ctx.fillRect(Math.round(x - 2 * unit), Math.round(y - flap * unit), 2 * unit, unit)
+          ctx.fillRect(Math.round(x + unit), Math.round(y - flap * unit), 2 * unit, unit)
+          ctx.fillRect(Math.round(x), Math.round(y), unit, unit)
+        }
+        break
+      }
+      case 'bat-burst': {
+        // A great swirl of bats pours from the towers under a blood moon.
+        const sky = targetTop + targetHeight * 0.1
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.fillStyle = `rgba(200, 30, 50, ${0.25 * punch})`
+        ctx.beginPath()
+        ctx.arc(targetCenterX + 30 * unit, sky - 30 * unit, 14 * unit, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+        for (let i = 0; i < 26; i++) {
+          const a = (i / 26) * Math.PI * 2 + progress * 5
+          const r = (10 + progress * 50 + (i % 4) * 6) * unit
+          const x = targetCenterX + Math.cos(a) * r
+          const y = sky + Math.sin(a) * r * 0.45 - progress * 20 * unit
+          const flap = Math.sin(progress * 50 + i) > 0 ? 1 : 0
+          ctx.fillStyle = '#1e1420'
+          ctx.fillRect(Math.round(x - 2 * unit), Math.round(y - flap * unit), 2 * unit, unit)
+          ctx.fillRect(Math.round(x + unit), Math.round(y - flap * unit), 2 * unit, unit)
+        }
+        break
+      }
+      case 'clock-chime': {
+        // BONG: the clock face flares, rings roll out and notes drift.
+        const cy3 = targetTop + targetHeight * 0.3
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.fillStyle = `rgba(255, 230, 160, ${0.4 * punch})`
+        ctx.beginPath()
+        ctx.arc(targetCenterX, cy3, 10 * unit, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+        ctx.strokeStyle = `rgba(255, 240, 200, ${0.8 * (1 - progress)})`
+        ctx.lineWidth = unit
+        for (let i = 0; i < 3; i++) {
+          const r = ((progress * 2 + i / 3) % 1) * 50 * unit
+          ctx.beginPath()
+          ctx.ellipse(targetCenterX, cy3, r, r * 0.6, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        this.drawNote(ctx, Math.round(targetCenterX + 14 * unit), Math.round(cy3 - progress * 24 * unit), unit, '#fff1c8')
+        break
+      }
+      case 'cauldron-bubble': {
+        // The great cauldron boils over: green bubbles balloon and pop, a
+        // column of glowing steam twists up, and sparks spiral round it.
+        const top = targetTop + targetHeight * 0.35
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        for (let i = 0; i < 8; i++) {
+          const k = (progress * 1.5 + i / 8) % 1
+          ctx.fillStyle = `rgba(120, 255, 140, ${0.35 * (1 - k)})`
+          ctx.beginPath()
+          ctx.arc(targetCenterX + Math.sin(i * 1.7 + k * 4) * 8 * unit, top - k * 50 * unit, (4 + k * 8) * unit, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.restore()
+        for (let i = 0; i < 10; i++) {
+          const k = (progress * 2 + i / 10) % 1
+          const a = k * Math.PI * 4 + i
+          ctx.fillStyle = i % 2 ? '#c8a0ff' : '#a0ffb0'
+          ctx.fillRect(Math.round(targetCenterX + Math.cos(a) * 14 * unit), Math.round(top - k * 40 * unit + Math.sin(a) * 4 * unit), unit, unit)
+        }
+        for (let i = 0; i < 5; i++) {
+          const k = (progress * 3 + i / 5) % 1
+          ctx.strokeStyle = `rgba(160, 255, 170, ${1 - k})`
+          ctx.lineWidth = unit
+          ctx.beginPath()
+          ctx.arc(targetCenterX + (i - 2) * 6 * unit, top, (1 + k * 4) * unit, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        break
+      }
+      case 'ghost-wail': {
+        // The manor's windows flare green and ghosts drift out, wailing.
+        for (let i = 0; i < 4; i++) {
+          const t = clampNumber(progress * 1.4 - i * 0.12, 0, 1)
+          if (t <= 0) continue
+          const x = targetCenterX + (i - 1.5) * 18 * unit + Math.sin(t * 6 + i) * 6 * unit
+          const y = targetTop + targetHeight * 0.4 - t * 40 * unit
+          ctx.globalAlpha = 0.8 * (1 - t)
+          ctx.fillStyle = '#e8f4ff'
+          ctx.beginPath()
+          ctx.arc(x, y, 4 * unit, Math.PI, 0)
+          ctx.fill()
+          ctx.fillRect(Math.round(x - 4 * unit), Math.round(y), 8 * unit, 4 * unit)
+          ctx.fillStyle = '#24303a'
+          ctx.fillRect(Math.round(x - 2 * unit), Math.round(y - unit), unit, unit)
+          ctx.fillRect(Math.round(x + unit), Math.round(y - unit), unit, unit)
+          ctx.fillRect(Math.round(x - unit), Math.round(y + unit), 2 * unit, unit)
+          ctx.globalAlpha = 1
+        }
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.fillStyle = `rgba(120, 255, 170, ${0.18 * punch})`
+        ctx.fillRect(Math.round(targetCenterX - targetHeight * 0.4), Math.round(targetTop + targetHeight * 0.2), Math.round(targetHeight * 0.8), Math.round(targetHeight * 0.5))
+        ctx.restore()
+        break
+      }
+      case 'sun-flare': {
+        // The golden disc blazes: a sunburst of rays and drifting motes.
+        const sy = targetTop + targetHeight * 0.25
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2 + progress
+          const len = (20 + punch * 40) * unit
+          ctx.strokeStyle = `rgba(255, 220, 120, ${0.4 * (1 - progress * 0.6)})`
+          ctx.lineWidth = 2 * unit
+          ctx.beginPath()
+          ctx.moveTo(targetCenterX + Math.cos(a) * 8 * unit, sy + Math.sin(a) * 8 * unit)
+          ctx.lineTo(targetCenterX + Math.cos(a) * len, sy + Math.sin(a) * len)
+          ctx.stroke()
+        }
+        ctx.fillStyle = `rgba(255, 240, 180, ${0.5 * punch})`
+        ctx.beginPath()
+        ctx.arc(targetCenterX, sy, 10 * unit, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+        break
+      }
+      case 'crowd-roar': {
+        // The colosseum erupts: confetti and petals rain, sound rings roll
+        // out over the stands, and the banners snap.
+        for (let i = 0; i < 30; i++) {
+          const seed = ((i * 37) % 100) / 100
+          const t = (progress * 1.2 + seed) % 1
+          const x = targetCenterX + (seed - 0.5) * targetHeight * 1.4
+          const y = targetTop - 10 * unit + t * targetHeight * 0.6
+          ctx.fillStyle = ['#ff6b6b', '#ffd24a', '#ffffff', '#c84aff', '#ff9a3d'][i % 5]!
+          ctx.fillRect(Math.round(x + Math.sin(t * 10 + i) * 3 * unit), Math.round(y), unit, unit)
+        }
+        ctx.strokeStyle = `rgba(255, 245, 220, ${0.7 * (1 - progress)})`
+        ctx.lineWidth = unit
+        for (let i = 0; i < 3; i++) {
+          const r = ((progress * 2 + i / 3) % 1) * targetHeight * 0.8
+          ctx.beginPath()
+          ctx.ellipse(targetCenterX, targetTop + targetHeight * 0.4, r, r * 0.4, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        break
+      }
+      case 'chariot-dash': {
+        // The horse rears, wheels spin, and a dust trail streaks away.
+        const run = Math.round(progress * progress * 40 * unit)
+        for (let i = 0; i < 8; i++) {
+          const k = (progress * 3 + i / 8) % 1
+          ctx.fillStyle = `rgba(220, 200, 160, ${0.7 * (1 - k)})`
+          ctx.beginPath()
+          ctx.arc(targetCenterX + run + (k * 20 + 6) * unit, targetBaseY - 2 * unit - k * 6 * unit, (2 + k * 4) * unit, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.strokeStyle = '#6a4a2a'
+        ctx.lineWidth = unit
+        ctx.beginPath()
+        ctx.arc(targetCenterX - run * 0.2, targetBaseY - 4 * unit, 4 * unit, progress * 30, progress * 30 + Math.PI * 1.5)
+        ctx.stroke()
+        break
+      }
+      case 'aqueduct-flow': {
+        // Water gushes along the channel and spills sparkling off the end.
+        const top = targetTop + 3 * unit
+        for (let i = 0; i < 12; i++) {
+          const k = (progress * 3 + i / 12) % 1
+          ctx.fillStyle = i % 3 ? '#7ac8f0' : '#e0f6ff'
+          ctx.fillRect(Math.round(targetCenterX - targetHeight * 0.5 + k * targetHeight), Math.round(top), 2 * unit, unit)
+        }
+        for (let i = 0; i < 8; i++) {
+          const k = (progress * 2 + i / 8) % 1
+          ctx.fillStyle = `rgba(160, 220, 255, ${1 - k})`
+          ctx.fillRect(Math.round(targetCenterX + targetHeight * 0.3 + Math.sin(i) * 3 * unit), Math.round(top + k * targetHeight * 0.9), unit, 2 * unit)
+        }
+        break
+      }
+      case 'portal-warp': {
+        // The gate wakes: its runes ignite, the water surface swells, sparks
+        // spiral into the arch, and a pillar of light swallows the traveller.
+        const vx = targetCenterX
+        const vy = targetTop + targetHeight * 0.5
+        const spin = progress * Math.PI * 10
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        // Swelling vortex glow inside the arch.
+        const glow = clampNumber(progress * 1.6, 0, 1)
+        for (let i = 3; i > 0; i--) {
+          ctx.fillStyle = `rgba(${40 + i * 20}, ${170 + i * 25}, ${200 + i * 15}, ${0.16 * glow})`
+          ctx.beginPath()
+          ctx.ellipse(vx, vy, (8 + i * 7) * unit * (0.6 + glow * 0.6), (12 + i * 9) * unit * (0.6 + glow * 0.6), 0, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        // Spiral arms of sparks pulled inward.
+        for (let i = 0; i < 48; i++) {
+          const k = ((i / 48) + progress * 1.8) % 1
+          const r = (1 - k) * 70 * unit
+          const a = spin + i * 2.399 + k * 6
+          const x = vx + Math.cos(a) * r
+          const y = vy + Math.sin(a) * r * 0.6
+          const c = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#5fe6f0' : '#7ae8ff'
+          ctx.fillStyle = c
+          const size = (k > 0.8 ? 4 : k > 0.4 ? 3 : 2) * unit
+          ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size)
+        }
+        // Orbiting runes around the gate.
+        for (let i = 0; i < 6; i++) {
+          const a = -spin * 0.4 + (i / 6) * Math.PI * 2
+          const x = vx + Math.cos(a) * 30 * unit
+          const y = vy + Math.sin(a) * 18 * unit
+          ctx.fillStyle = `rgba(170, 245, 255, ${0.9 * glow})`
+          ctx.fillRect(Math.round(x - unit), Math.round(y - 2 * unit), 2 * unit, unit)
+          ctx.fillRect(Math.round(x), Math.round(y - unit), unit, 3 * unit)
+        }
+        // The pillar of light, then the white-out before the jump.
+        if (progress > 0.45) {
+          const k = clampNumber((progress - 0.45) / 0.4, 0, 1)
+          const bw = (4 + k * 22) * unit
+          const grad = ctx.createLinearGradient(vx - bw, 0, vx + bw, 0)
+          grad.addColorStop(0, 'rgba(40, 190, 210, 0)')
+          grad.addColorStop(0.5, `rgba(230, 255, 255, ${0.85 * k})`)
+          grad.addColorStop(1, 'rgba(40, 190, 210, 0)')
+          ctx.fillStyle = grad
+          ctx.fillRect(Math.round(vx - bw), 0, Math.round(bw * 2), Math.round(targetBaseY + 30 * unit))
+        }
+        ctx.restore()
+        break
+      }
+      case 'portal-arrive': {
+        // The far gate bursts open: a beam slams down, a shockwave of light
+        // rolls across the ground, and stardust fountains out and settles.
+        const vx = targetCenterX
+        const vy = targetTop + targetHeight * 0.5
+        const base = targetBaseY + 16 * unit
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        const fade = 1 - progress
+        // Beam fading out from the sky.
+        const bw = (26 - progress * 22) * unit
+        const grad = ctx.createLinearGradient(vx - bw, 0, vx + bw, 0)
+        grad.addColorStop(0, 'rgba(40, 190, 210, 0)')
+        grad.addColorStop(0.5, `rgba(230, 255, 255, ${0.8 * fade * fade})`)
+        grad.addColorStop(1, 'rgba(40, 190, 210, 0)')
+        ctx.fillStyle = grad
+        ctx.fillRect(Math.round(vx - bw), 0, Math.round(bw * 2), Math.round(base))
+        // Shockwave rings on the ground.
+        for (let i = 0; i < 3; i++) {
+          const k = clampNumber(progress * 1.4 - i * 0.12, 0, 1)
+          if (k <= 0 || k >= 1) continue
+          ctx.strokeStyle = i === 1 ? `rgba(122, 232, 255, ${1 - k})` : `rgba(110, 230, 240, ${1 - k})`
+          ctx.lineWidth = 2 * unit
+          ctx.beginPath()
+          ctx.ellipse(vx, base, k * 90 * unit, k * 32 * unit, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        // Stardust fountain.
+        for (let i = 0; i < 40; i++) {
+          const a = (i / 40) * Math.PI * 2 + i
+          const sp = (30 + (i * 17) % 40) * unit
+          const t = progress
+          const x = vx + Math.cos(a) * sp * t
+          const y = vy - Math.sin(Math.abs(a)) * sp * t * 0.8 + t * t * 50 * unit
+          ctx.fillStyle = i % 4 === 0 ? `rgba(255, 255, 255, ${fade})` : i % 4 === 1 ? `rgba(122, 232, 255, ${fade})` : `rgba(110, 230, 240, ${fade})`
+          ctx.fillRect(Math.round(x), Math.round(y), 2 * unit, 2 * unit)
+        }
+        // The vortex still swirling as it calms.
+        ctx.fillStyle = `rgba(80, 210, 225, ${0.35 * fade})`
+        ctx.beginPath()
+        ctx.ellipse(vx, vy, 16 * unit, 22 * unit, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+        break
+      }
       case 'forge-sparks': {
         // The smith's hammer rings: sparks fountain off the anvil.
         for (let i = 0; i < 14; i++) {
@@ -4657,7 +5301,7 @@ export class WorldRenderer {
       ctx.fillRect(cx - 4 * unit, topY - 2 * unit - rise, unit, unit)
       ctx.fillRect(cx + 3 * unit, topY - 4 * unit - rise, 2 * unit, 2 * unit)
       ctx.fillRect(cx, topY - 6 * unit - rise, unit, unit)
-    } else if (action.kind === 'read' || action.kind === 'watch') {
+    } else if ((action.kind === 'read' || action.kind === 'watch') && action.targetType !== 'portalGate') {
       ctx.strokeStyle = '#fff1af'
       ctx.lineWidth = unit
       ctx.beginPath()

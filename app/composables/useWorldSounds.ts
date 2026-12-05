@@ -1,6 +1,8 @@
 import { getCurrentInstance, onBeforeUnmount, onMounted, type Ref } from 'vue'
 import { useState } from '#imports'
 import { createCollisionGrid, worldMap } from '~/utils/world-map'
+import { musicEnabled, setMusicCombat, startMusic, stopMusic } from '~/utils/chiptune'
+import { playSfx, type SfxName } from '~/utils/combat-sfx'
 import {
   configureUISounds,
   getAudioContext,
@@ -1182,6 +1184,8 @@ export function useWorldSounds (): WorldSounds {
     const seaAlive = startLoopIfFresh(SEA_LOOP_ID, desiredSeaVolume)
     const riverAlive = startLoopIfFresh(RIVER_LOOP_ID, desiredRiverVolume)
     ambientPlaying.value = windAlive || waterAlive || seaAlive || riverAlive
+    // The soundtrack rides with the ambient beds (`?music=0` keeps it off).
+    if (musicEnabled()) startMusic(ctx)
   }
 
   /** Fade the ambient beds out, keeping whatever intent is set. */
@@ -1190,6 +1194,7 @@ export function useWorldSounds (): WorldSounds {
     stopLoop(POND_LOOP_ID, { fadeOut: 1.6 })
     stopLoop(SEA_LOOP_ID, { fadeOut: 2 })
     stopLoop(RIVER_LOOP_ID, { fadeOut: 1.4 })
+    stopMusic(1.4)
     ambientPlaying.value = false
     bedFadeTailUntil = Date.now() + 2200
   }
@@ -1472,6 +1477,13 @@ export function useWorldSounds (): WorldSounds {
     if (muteTouched) {
       return
     }
+    // `?mute` (handy for testing): silent and stays silent, no gesture wakes it.
+    if (new URLSearchParams(window.location.search).has('mute')) {
+      muted.value = true
+      muteTouched = true
+      setUISoundsEnabled(false)
+      return
+    }
     try {
       if (window.localStorage.getItem(MUTE_STORAGE_KEY) === '1') {
         // Show the saved state on the button, but keep it non-explicit so
@@ -1599,6 +1611,18 @@ export function useWorldSounds (): WorldSounds {
     }
     window.addEventListener('pw:interact', onInteract)
 
+    // Adventure: one-shot effects, and the battle layer of the music.
+    const onSfx = (event: Event): void => {
+      if (muted.value || !unlocked.value) return
+      const ctx = getAudioContext()
+      if (ctx) playSfx(ctx, (event as CustomEvent<SfxName>).detail)
+    }
+    const onCombat = (event: Event): void => {
+      setMusicCombat((event as CustomEvent<boolean>).detail === true)
+    }
+    window.addEventListener('pw:sfx', onSfx)
+    window.addEventListener('pw:combat', onCombat)
+
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     reducedMotion.value = motionQuery.matches
     const onMotionChange = (event: MediaQueryListEvent): void => {
@@ -1637,6 +1661,8 @@ export function useWorldSounds (): WorldSounds {
       window.removeEventListener('pw:player-move', onPlayerMove)
       window.removeEventListener('pw:landmark', onLandmark)
       window.removeEventListener('pw:interact', onInteract)
+      window.removeEventListener('pw:sfx', onSfx)
+      window.removeEventListener('pw:combat', onCombat)
       motionQuery.removeEventListener('change', onMotionChange)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       detachGlobalLayer = null

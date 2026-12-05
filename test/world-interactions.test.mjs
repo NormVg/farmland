@@ -75,10 +75,10 @@ const coreTypes = [
   'sparrow',
   'robin',
   'gull',
-  'witchHouse',
-  'witchWell',
+  'grandWitchHouse',
+  'cauldronWell',
   'potionPot',
-  'hauntedHouse',
+  'grandManor',
   'castle',
   'castleWall',
   'tower',
@@ -183,7 +183,7 @@ const validConsequences = new Set([
   'window-appear', 'throw-player', 'cannon-fire', 'scatter-grain', 'milk-pail', 'ghost-appear', 'witch-smoke',
   'potion-bubble', 'eruption', 'lava-bubble', 'ice-crack', 'bell-ring', 'portcullis', 'banner-snap',
   'bucket-raise', 'letter-fly', 'shutter-open', 'sprout-pop', 'scarecrow-straighten', 'bee-swarm',
-  'sail-turn', 'wheel-splash', 'mine-cart', 'ore-strike', 'stamp-thud', 'hoist-ride', 'crystal-chime', 'lamp-lit', 'wish-coin', 'falls-rainbow', 'keep-fanfare', 'aurora-burst', 'fish-catch', 'mammoth-trumpet', 'yeti-snowball', 'harvest-pop', 'water-sprinkle', 'hen-egg', 'ship-coins', 'gem-glint', 'cairn-wobble', 'snow-puff', 'penguin-slide',
+  'sail-turn', 'wheel-splash', 'mine-cart', 'ore-strike', 'stamp-thud', 'hoist-ride', 'crystal-chime', 'lamp-lit', 'wish-coin', 'falls-rainbow', 'keep-fanfare', 'aurora-burst', 'fish-catch', 'mammoth-trumpet', 'yeti-snowball', 'harvest-pop', 'water-sprinkle', 'hen-egg', 'ship-coins', 'portal-warp', 'portal-arrive', 'coffin-open', 'bat-burst', 'clock-chime', 'cauldron-bubble', 'ghost-wail', 'sun-flare', 'crowd-roar', 'chariot-dash', 'aqueduct-flow', 'gem-glint', 'cairn-wobble', 'snow-puff', 'penguin-slide',
   'cactus-spine', 'coconut-fall', 'tent-flap', 'ghost-explorer', 'scarab-roll', 'petal-fall',
   'tea-steam', 'lantern-glow', 'bunny-hop', 'temple-light', 'statue-eyes', 'vine-bird', 'owl-hoot',
   'den-smoke', 'croc-snap', 'bat-flutter', 'fire-vent', 'obsidian-reflect', 'ash-drift', 'snow-glint',
@@ -282,7 +282,7 @@ test('the headline consequences are wired to their targets', () => {
   assert.equal((registry.dragon.knockback?.tiles ?? 0) >= 2, true, 'the dragon throws at least two tiles')
   assert.equal(registry.chicken.consequence, 'scatter-grain', 'feeding the hens must scatter grain')
   assert.equal(registry.cow.consequence, 'milk-pail', 'milking the cow brings a pail')
-  assert.equal(registry.hauntedHouse.consequence, 'ghost-appear', 'the haunted house must answer with a ghost')
+  assert.equal(registry.grandManor.consequence, 'ghost-wail', 'the haunted manor must answer with its ghosts')
   assert.equal(registry.volcanoMassif.consequence, 'eruption', 'the volcano must flare')
   assert.equal(registry.golem.consequence, 'golem-shove', 'waking the golem must shove the player')
   assert.equal((registry.golem.knockback?.tiles ?? 0) >= 4, true, 'the golem shoves at least four tiles')

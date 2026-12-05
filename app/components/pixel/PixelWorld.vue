@@ -3,13 +3,18 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAutopilot, type AutopilotStatus } from '~/composables/useAutopilot'
 import { usePlayerControls } from '~/composables/usePlayerControls'
 import { useWorldInteractions } from '~/composables/useWorldInteractions'
+import { objectKey } from '~/utils/world-interactions'
+import { useGameState } from '~/composables/useGameState'
+import { createCombat } from '~/utils/game-combat'
+import { ENEMIES, SWORD_DAMAGE } from '~/utils/game-data'
+import GameHud from '~/components/pixel/GameHud.vue'
 import { useWorldRoamers } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
-import { createCollisionGrid, getLandmarkAt, worldMap, type WorldObject } from '~/utils/world-map'
+import { createCollisionGrid, getLandmarkAt, getObjectFootprint, solidObjectTypes, worldMap, type WorldObject } from '~/utils/world-map'
 import { WorldClock, formatHour, regionAt, skyAt, type RegionBox } from '~/utils/world-atmosphere'
 import worldRegions from '~/utils/world-regions.json'
 import { clearJournal, loadJournal, saveJournal } from '~/utils/world-save'
-import { WorldRenderer, type PlayerDirection, type RenderCompanionState, type RenderState } from '~/utils/world-renderer'
+import { WorldRenderer, type PlayerDirection, type RenderCompanionState, type RenderDash, type RenderEnemy, type RenderState } from '~/utils/world-renderer'
 
 /**
  * Gameplay is defined in tiles, not pixels, so it follows the map's own tile
@@ -66,11 +71,32 @@ function fitView(cssW: number, cssH: number): { w: number; h: number } {
 let VIEW_W = VIEW_TILES_W * tileSize
 let VIEW_H = VIEW_TILES_H * tileSize
 const viewSize = ref({ w: VIEW_W, h: VIEW_H })
+/** Portal travel: the screen flash, and input frozen until the jump lands. */
+const warpFlash = ref(false)
+let warpUntil = 0
+/** Every portal gate's centre in tiles, for the map layers. */
+const portalPoints = worldMap.objects
+  .filter((object) => object.type === 'portalGate')
+  .map((object) => ({ x: object.x + (object.width ?? 1) / 2, y: object.y + (object.height ?? 1) / 2 }))
+/** The streak of light across the maps for the latest jump. */
+const warpTrail = { active: false, fromX: 0, fromY: 0, toX: 0, toY: 0, bornAt: 0 }
+const WARP_TRAIL_MS = 2600
 const MOVE_SPEED = MOVE_TILES_PER_SEC * tileSize
 /** Feet box: a quarter tile wide and three-sixteenths of a tile tall. */
 const PLAYER_HALF_W = Math.round(tileSize / 4)
 const PLAYER_HALF_H = Math.round((tileSize * 3) / 16)
 const collisionGrid = createCollisionGrid()
+/** Water tiles nothing solid stands on: open to a swimmer. */
+const swimmable: boolean[][] = worldMap.ground.map((row) => Array.from(row, (c) => c === '~'))
+for (const object of worldMap.objects) {
+  if (!solidObjectTypes.has(object.type)) continue
+  for (const tile of getObjectFootprint(object)) {
+    const row = swimmable[tile.y]
+    if (row) row[tile.x] = false
+  }
+}
+/** Set each frame from the adventure state. */
+let canSwim = false
 const renderer = new WorldRenderer({ viewWidth: VIEW_W, viewHeight: VIEW_H })
 /** Aspect ratio carried into the CSS so the frame always matches the canvas. */
 const frameStyle = computed(() => ({ aspectRatio: `${viewSize.value.w} / ${viewSize.value.h}` }))
@@ -681,7 +707,8 @@ cat.aimY = cat.y
 /** Object types that walk around instead of standing on their placed tile. */
 const ROAMER_TYPES = new Set([
   'knight', 'witch', 'soldier', 'archer', 'spearman', 'captain',
-  'villagerMan', 'villagerWoman', 'villagerChild', 'farmerNpc', 'merchantNpc', 'elderNpc', 'smithNpc', 'minerNpc', 'foremanNpc', 'snowVillager'
+  'villagerMan', 'villagerWoman', 'villagerChild', 'farmerNpc', 'merchantNpc', 'elderNpc', 'smithNpc', 'minerNpc', 'foremanNpc', 'snowVillager',
+  'vampireLord', 'nightHunter', 'ghoul', 'legionary', 'senator'
 ])
 
 const interactions = useWorldInteractions({
@@ -704,6 +731,73 @@ const interactions = useWorldInteractions({
   },
   onSit: () => {
     // The render state reads interactions.sitting directly.
+  },
+  isGone: (key: string) => game.state.taken.includes(key),
+  onBeforeInteract: (target, now) => adventureInteract(target, now),
+  onTeleport: (fromKey: string) => {
+    const gates = worldMap.objects.filter((object) => object.type === 'portalGate')
+    const others = gates.filter((gate) => objectKey(gate) !== fromKey)
+    if (others.length === 0) return
+    const dest = others[Math.floor(Math.random() * others.length)]!
+    const name = (dest.message ?? 'a far gate').split('.')[0]!
+    const from = gates.find((gate) => objectKey(gate) === fromKey)
+    if (from) {
+      warpTrail.fromX = from.x + (from.width ?? 1) / 2
+      warpTrail.fromY = from.y + (from.height ?? 1) / 2
+      warpTrail.toX = dest.x + (dest.width ?? 1) / 2
+      warpTrail.toY = dest.y + (dest.height ?? 1) / 2
+      warpTrail.bornAt = performance.now()
+      warpTrail.active = true
+    }
+    warpUntil = performance.now() + 900
+    warpFlash.value = false
+    requestAnimationFrame(() => { warpFlash.value = true })
+    // Jump while the flash is at full white, then step out of the far gate.
+    window.setTimeout(() => {
+      const w = dest.width ?? 1
+      const h = dest.height ?? 1
+      const tx = dest.x + Math.floor(w / 2)
+      // The first open tile in front of the gate, spiralling out if blocked.
+      let placed = false
+      for (let r = 0; r < 4 && !placed; r++) {
+        for (let dx = -r; dx <= r && !placed; dx++) {
+          const x = (tx + dx) * tileSize + tileSize / 2
+          const y = (dest.y + h + r + 1) * tileSize - PLAYER_HALF_H - 1
+          if (!boxBlocked(x, y)) {
+            player.x = x
+            player.y = y
+            placed = true
+          }
+        }
+      }
+      if (!placed) return
+      player.direction = 'down'
+      // Willow comes through too, landing right beside you.
+      for (const [ox, oy] of [[-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1], [0, 0]] as const) {
+        const cx = player.x + ox * tileSize
+        const cy = player.y + oy * tileSize
+        if (!catBoxBlocked(cx, cy)) {
+          cat.x = cx
+          cat.y = cy
+          break
+        }
+      }
+      cat.targetX = cat.x
+      cat.targetY = cat.y
+      cat.direction = 'right'
+      resetCatSteering()
+      knockback.active = false
+      const target = cameraTarget()
+      camera.x = target.x
+      camera.y = target.y
+      updateNearby(Math.floor(player.x / tileSize), Math.floor(player.y / tileSize))
+      interactions.arrive(dest, `Whoosh! The portal spits you out at ${name}.`)
+      game.noteGate(objectKey(dest), dest.x + Math.floor((dest.width ?? 1) / 2), dest.y + (dest.height ?? 1) + 1)
+      if (from) game.noteGate(fromKey, from.x + Math.floor((from.width ?? 1) / 2), from.y + (from.height ?? 1) + 1)
+      combat.grantInvuln(performance.now(), 1500)
+      window.dispatchEvent(new CustomEvent('pw:interact', { detail: { cue: 'interact', type: 'portalGate', x: dest.x, y: dest.y } }))
+    }, 260)
+    window.setTimeout(() => { warpFlash.value = false }, 1300)
   },
   onKnockback: (fromX: number, fromY: number, tiles: number, durationMs: number, mode: 'away' | 'toward' = 'away') => {
     const dx = player.x - fromX
@@ -780,7 +874,8 @@ let moveCueMoving = false
 /** The collision grid marks solid tiles (water, props) as true. */
 function blockedAt(tx: number, ty: number): boolean {
   if (tx < 0 || ty < 0 || tx >= worldMap.width || ty >= worldMap.height) return true
-  return collisionGrid[ty]?.[tx] === true
+  if (collisionGrid[ty]?.[tx] !== true) return false
+  return !(canSwim && swimmable[ty]?.[tx] === true)
 }
 
 /** True when the player's small feet-box overlaps any solid tile. */
@@ -947,6 +1042,303 @@ function updateNearby(tileX: number, tileY: number): void {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Adventure: combat, loot, quests, abilities                          */
+/* ------------------------------------------------------------------ */
+
+const game = useGameState()
+const zoneTiles = new Map<string, Array<readonly [number, number]>>()
+function spawnTilesFor(zone: string): readonly (readonly [number, number])[] {
+  const cached = zoneTiles.get(zone)
+  if (cached) return cached
+  const out: Array<readonly [number, number]> = []
+  const region = regions.find((r) => r.id === zone)
+  if (region) {
+    for (let y = region.y0; y <= region.y1; y++) {
+      for (let x = region.x0; x <= region.x1; x++) {
+        if (!collisionGrid[y]?.[x] && worldMap.ground[y]?.charAt(x) !== '-') out.push([x, y])
+      }
+    }
+  }
+  zoneTiles.set(zone, out)
+  return out
+}
+const combat = createCombat({
+  tileSize,
+  blocked: (x, y) => {
+    const tx = Math.floor(x / tileSize)
+    const ty = Math.floor(y / tileSize)
+    if (tx < 0 || ty < 0 || tx >= worldMap.width || ty >= worldMap.height) return true
+    return collisionGrid[ty]?.[tx] === true
+  },
+  spawnTiles: spawnTilesFor
+})
+const enemyStates: RenderEnemy[] = []
+let dashState: RenderDash | null = null
+let dashReadyAt = 0
+let fallen = false
+let inCombat = false
+let combatUntil = 0
+function sfx(name: string): void {
+  window.dispatchEvent(new CustomEvent('pw:sfx', { detail: name }))
+}
+/** Hit-stop freezes the fight for a beat; shake jolts the camera. */
+let hitStopUntil = 0
+let shakeUntil = 0
+let shakeMag = 0
+function jolt(now: number, mag: number, ms: number, stop = 0): void {
+  if (mag >= shakeMag || now >= shakeUntil) { shakeMag = mag; shakeUntil = now + ms }
+  if (stop) hitStopUntil = Math.max(hitStopUntil, now + stop)
+}
+let swimming = false
+
+/** Shove the player away from a point, stopping flush at walls. */
+function shovePlayer(fromX: number, fromY: number, tiles: number, durationMs: number): void {
+  const dx = player.x - fromX
+  const dy = player.y - fromY
+  const len = Math.hypot(dx, dy) || 1
+  let endX = player.x
+  let endY = player.y
+  for (let t = 0; t < tiles * tileSize; t += 4) {
+    const nx = endX + (dx / len) * 4
+    const ny = endY + (dy / len) * 4
+    if (boxBlocked(nx, ny)) break
+    endX = nx
+    endY = ny
+  }
+  knockback.startX = player.x
+  knockback.startY = player.y
+  knockback.endX = endX
+  knockback.endY = endY
+  knockback.bornAt = performance.now()
+  knockback.durationMs = durationMs
+  knockback.active = true
+}
+
+/** Hash a key to a stable 0..1, so each chest always holds the same loot. */
+function keyRoll(key: string, salt: number): number {
+  let h = 2166136261 ^ salt
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619)
+  return ((h >>> 0) % 10000) / 10000
+}
+
+/** Every rune barrier joined to this one, so a whole wall opens at once. */
+function barrierWall(start: { x: number; y: number }): WorldObject[] {
+  const all = worldMap.objects.filter((o) => o.type === 'runeBarrier')
+  const wall: WorldObject[] = []
+  const queue = [start]
+  const seen = new Set<string>()
+  while (queue.length) {
+    const at = queue.pop()!
+    for (const o of all) {
+      const k = objectKey(o)
+      if (seen.has(k)) continue
+      if (Math.abs(o.x - at.x) <= 1 && Math.abs(o.y - at.y) <= 1) {
+        seen.add(k)
+        wall.push(o)
+        queue.push(o)
+      }
+    }
+  }
+  return wall
+}
+
+function openBarrier(o: WorldObject): void {
+  renderer.setObjectHidden(objectKey(o), true)
+  for (const t of getObjectFootprint(o)) {
+    const row = collisionGrid[t.y]
+    if (row) row[t.x] = false
+  }
+}
+
+/** Apply what the save says is already taken: open chests, gone relics, opened walls. */
+function applyTaken(): void {
+  const taken = new Set(game.state.taken)
+  for (const o of worldMap.objects) {
+    const key = objectKey(o)
+    if (!taken.has(key)) continue
+    if (o.type === 'chest') renderer.setObjectSprite(key, 'chestOpen')
+    else if (o.type === 'runeBarrier') openBarrier(o)
+    else renderer.setObjectHidden(key, true)
+  }
+}
+
+type AdvTarget = { key: string; type: string; x: number; y: number; width: number; height: number }
+function adventureInteract(target: AdvTarget, now: number): boolean {
+  if (game.talkTo(target.type)) return true
+  const scene = (text: string, consequence: Parameters<typeof interactions.arrive>[2]): void => {
+    interactions.arrive(target, text, consequence)
+    window.dispatchEvent(new CustomEvent('pw:interact', { detail: { cue: 'interact', type: target.type, x: target.x, y: target.y } }))
+  }
+  switch (target.type) {
+    case 'chest': {
+      if (!game.take(target.key)) return true
+      renderer.setObjectSprite(target.key, 'chestOpen')
+      game.state.chestsOpened += 1
+      sfx('chest')
+      const roll = keyRoll(target.key, 7)
+      let text: string
+      if (roll < 0.12 && game.state.maxHearts < 12) {
+        game.addItem('heartContainer')
+        text = 'A Heart Container! Your life grows.'
+        game.banner('Heart Container!', 'One more heart, forever')
+      } else if (roll < 0.5) {
+        const n = 1 + Math.floor(keyRoll(target.key, 3) * 2)
+        game.addItem('potion', n)
+        text = `You found ${n} healing potion${n > 1 ? 's' : ''}!`
+      } else {
+        const coins = 10 + Math.floor(keyRoll(target.key, 5) * 30)
+        game.addItem('coin', coins)
+        text = `You found ${coins} gold coins!`
+      }
+      scene(text, 'ship-coins')
+      return true
+    }
+    case 'relic': {
+      if (!game.take(target.key)) return true
+      renderer.setObjectHidden(target.key, true)
+      game.addItem('relic')
+      sfx('relic')
+      const found = game.state.taken.filter((k) => k.startsWith('relic:')).length
+      game.banner('Ancient Relic found!', `${found} of 12`)
+      scene('A golden relic from a lost age. Old Inga in the Frozen Crags collects these.', 'temple-light')
+      return true
+    }
+    case 'glowcap': {
+      if (!game.take(target.key)) return true
+      renderer.setObjectHidden(target.key, true)
+      game.addItem('glowcap')
+      sfx('coin')
+      scene(`You pick a glowing mushroom. (${game.count('glowcap')} glowcaps)`, 'harvest-pop')
+      return true
+    }
+    case 'runeBarrier': {
+      if (!game.hasAbility('unseal')) {
+        scene('The runes are sealed tight. A Rune Key might open them.', 'statue-eyes')
+        return true
+      }
+      for (const o of barrierWall(target)) {
+        game.take(objectKey(o))
+        openBarrier(o)
+      }
+      sfx('unseal')
+      scene('The Rune Key glows, and the barrier dissolves into light!', 'aurora-burst')
+      return true
+    }
+  }
+  return false
+}
+
+function onTouchAct(event: Event): void {
+  const name = (event as CustomEvent<string>).detail
+  const now = performance.now()
+  if (name === 'attack') attack(now)
+  else if (name === 'dash') dash(now)
+  else if (name === 'potion') { if (game.drinkPotion()) sfx('potion') }
+  else if (name === 'interact') {
+    if (game.ui.dialog) game.ui.dialog = null
+    else interactions.interact(now)
+  }
+}
+
+function attack(now: number): void {
+  if (fallen || now < warpUntil || interactions.sitting.value) return
+  const silver = game.count('silverSword') > 0
+  const events = combat.attack(now, player.x, player.y, player.direction, silver ? SWORD_DAMAGE.silver : SWORD_DAMAGE.wood, silver)
+  autopilot.noteUserInput(now)
+  for (const type of events.killed) game.noteKill(type)
+  if (events.killed.length) jolt(now, 5, 180, 90)
+  else if (events.hits) jolt(now, 3, 110, 55)
+  sfx('swing')
+  if (events.killed.length) sfx('kill')
+  else if (events.hits) sfx('hit')
+  if (events.deflected) sfx('tink')
+}
+
+function dash(now: number): void {
+  if (!game.hasAbility('dash') || fallen || now < dashReadyAt || now < warpUntil) return
+  const fx = player.direction === 'left' ? -1 : player.direction === 'right' ? 1 : 0
+  const fy = player.direction === 'up' ? -1 : player.direction === 'down' ? 1 : 0
+  const fromX = player.x
+  const fromY = player.y
+  for (let t = 0; t < tileSize * 3.5; t += 4) {
+    if (boxBlocked(player.x + fx * 4, player.y + fy * 4)) break
+    player.x += fx * 4
+    player.y += fy * 4
+  }
+  dashState = { fromX, fromY, toX: player.x, toY: player.y, bornAt: now }
+  dashReadyAt = now + 650
+  sfx('dash')
+  combat.grantInvuln(now, 260)
+  autopilot.noteUserInput(now)
+}
+
+function fall(now: number): void {
+  fallen = true
+  game.banner('You fainted...', 'You wake at the last portal gate')
+  sfx('faint')
+  window.setTimeout(() => {
+    const at = game.state.respawn ?? { x: worldMap.spawn.x, y: worldMap.spawn.y }
+    player.x = at.x * tileSize + tileSize / 2
+    player.y = (at.y + 1) * tileSize - PLAYER_HALF_H - 1
+    cat.x = player.x - tileSize
+    cat.y = player.y
+    resetCatSteering()
+    const target = cameraTarget()
+    camera.x = target.x
+    camera.y = target.y
+    game.state.health = game.state.maxHearts * 2
+    combat.grantInvuln(performance.now(), 2500)
+    fallen = false
+  }, 1600)
+  warpUntil = now + 1600
+}
+
+function updateAdventure(now: number, dt: number): void {
+  // Reading a quest or the bag counts as being at the controls.
+  if (game.ui.dialog || game.ui.panel) autopilot.noteUserInput(now)
+  canSwim = game.hasAbility('swim')
+  const ptx = Math.floor(player.x / tileSize)
+  const pty = Math.floor(player.y / tileSize)
+  swimming = canSwim && swimmable[pty]?.[ptx] === true && collisionGrid[pty]?.[ptx] === true
+  const hostile = !autopilot.status.value.active && !fallen && now >= warpUntil && !game.ui.dialog
+  const events = combat.update(now, now < hitStopUntil ? 0 : dt * 1000, player.x, player.y, hostile)
+  for (const p of events.picked) {
+    if (p.kind === 'coin') game.addItem('coin', p.value)
+    else game.heal(p.value)
+    sfx(p.kind)
+  }
+  if (events.thrown) sfx('throw')
+  // Battle music while something is hunting you, and a few seconds after.
+  if (events.engaged) combatUntil = now + 3500
+  const fighting = now < combatUntil && !fallen
+  if (fighting !== inCombat) {
+    inCombat = fighting
+    window.dispatchEvent(new CustomEvent('pw:combat', { detail: fighting }))
+  }
+  if (events.hurt) {
+    jolt(now, 7, 240)
+    sfx('hurt')
+    if (game.hurt(events.hurt.damage)) fall(now)
+    else shovePlayer(events.hurt.fromX, events.hurt.fromY, 1.2, 220)
+  }
+  // Only enemies near the camera are handed to the renderer.
+  enemyStates.length = 0
+  const cx = camera.x + VIEW_W / 2
+  const cy = camera.y + VIEW_H / 2
+  const range = Math.max(VIEW_W, VIEW_H)
+  for (const e of combat.enemies) {
+    if (Math.abs(e.x - cx) > range || Math.abs(e.y - cy) > range) continue
+    const deadMs = e.alive ? undefined : now - e.diedAt
+    if (deadMs !== undefined && deadMs > 450) continue
+    enemyStates.push({
+      type: e.type, x: e.x, y: e.y, frame: e.frame, moving: e.moving, direction: e.direction,
+      hurt: now < e.hurtUntil, hpFrac: Math.max(0, e.hp / e.maxHp), flies: ENEMIES[e.type]?.flies === true, deadMs
+    })
+  }
+  if (dashState && now - dashState.bornAt > 400) dashState = null
+}
+
 function tick(now: number): void {
   rafId = requestAnimationFrame(tick)
   const dt = Math.min(MAX_FRAME_DT, Math.max(0, (now - lastFrameTime) / 1000))
@@ -988,7 +1380,9 @@ function tick(now: number): void {
     moveY = autoAxis.y
   }
 
-  if (!knockback.active) {
+  if (now < warpUntil) {
+    player.moving = false
+  } else if (!knockback.active) {
     player.moving = moveX !== 0 || moveY !== 0
     if (player.moving) {
       player.direction = directionFrom(moveX, moveY)
@@ -1011,6 +1405,7 @@ function tick(now: number): void {
   dispatchPlayerMoveCue(now)
   updateCat(now, dt)
   updateRoamers(now, dt, player.x, player.y)
+  updateAdventure(now, dt)
 
   const target = cameraTarget()
   const follow = 1 - Math.exp(-CAMERA_LERP * dt)
@@ -1029,10 +1424,20 @@ function tick(now: number): void {
     renderState.player.moving = player.moving
     renderState.player.sitting = interactions.sitting.value
     renderState.player.actionPose = interactions.action.value !== null
+    renderState.player.hurt = combat.invulnerable(now) && Date.now() - game.ui.hurtAt < 1000
+    renderState.player.swimming = swimming
+    renderState.enemies = enemyStates
+    renderState.pickups = combat.pickups
+    renderState.swing = combat.swing
+    renderState.floaters = combat.floaters
+    renderState.dash = dashState
+    renderState.projectiles = combat.projectiles
     renderState.effects = interactions.effects.value
     renderState.action = interactions.action.value
-    renderState.camera.x = camera.x
-    renderState.camera.y = camera.y
+    const shaking = now < shakeUntil && !reducedMotion
+    const k = shaking ? (shakeUntil - now) / 240 : 0
+    renderState.camera.x = camera.x + (shaking ? (Math.random() * 2 - 1) * shakeMag * Math.min(1, k + 0.3) : 0)
+    renderState.camera.y = camera.y + (shaking ? (Math.random() * 2 - 1) * shakeMag * Math.min(1, k + 0.3) : 0)
     renderState.activeLandmarkId = activeLandmarkId
     companionState.x = cat.x
     companionState.y = cat.y
@@ -1260,6 +1665,7 @@ function drawBigMap(now: number): void {
       ctx.fillRect(x - 1, y - 1, 3, 3)
     }
   }
+  drawPortalLayer(ctx, S, now)
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
   ctx.lineWidth = 2
   ctx.strokeRect(camera.x / tileSize * S, camera.y / tileSize * S, VIEW_W / tileSize * S, VIEW_H / tileSize * S)
@@ -1328,7 +1734,11 @@ const MAP_ZOOM_MAX = 10
 const mapPointers = new Map<number, { x: number; y: number }>()
 let mapPinchDistance = 0
 
-const mapAspect = { aspectRatio: `${worldMap.width} / ${worldMap.height}` }
+const mapAspect = {
+  aspectRatio: `${worldMap.width} / ${worldMap.height}`,
+  '--pw-map-w': String(worldMap.width),
+  '--pw-map-h': String(worldMap.height)
+}
 const mapBoxStyle = computed(() => (mapOpen.value
   ? { transform: `translate(${mapPan.value.x}px, ${mapPan.value.y}px) scale(${mapZoom.value})` }
   : undefined))
@@ -1419,11 +1829,96 @@ function onMapClick(): void {
   if (!mapOpen.value) toggleMap(true)
 }
 
+/**
+ * Portal gates on a map drawn at S px per tile: pulsing teal diamonds, and
+ * after a jump a comet of light arcing from the gate you left to the one
+ * you came out of, with a ripple where it lands.
+ */
+function drawPortalLayer(ctx: CanvasRenderingContext2D, S: number, now: number): void {
+  const pulse = 0.5 + 0.5 * Math.sin(now / 260)
+  const r = Math.max(2, Math.round(S * 0.9))
+  for (const point of portalPoints) {
+    const x = Math.round(point.x * S)
+    const y = Math.round(point.y * S)
+    ctx.fillStyle = '#05303a'
+    ctx.beginPath()
+    ctx.moveTo(x, y - r - 1); ctx.lineTo(x + r + 1, y); ctx.lineTo(x, y + r + 1); ctx.lineTo(x - r - 1, y)
+    ctx.fill()
+    ctx.fillStyle = pulse > 0.5 ? '#7ff0f4' : '#2fc4d4'
+    ctx.beginPath()
+    ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y)
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(x, y, 1, 1)
+  }
+  if (!warpTrail.active) return
+  const age = now - warpTrail.bornAt
+  if (age > WARP_TRAIL_MS) {
+    warpTrail.active = false
+    return
+  }
+  const fx = warpTrail.fromX * S
+  const fy = warpTrail.fromY * S
+  const tx = warpTrail.toX * S
+  const ty = warpTrail.toY * S
+  // A gentle arc, lifted toward the top of the map like a thrown spark.
+  const mx = (fx + tx) / 2
+  const my = (fy + ty) / 2 - Math.hypot(tx - fx, ty - fy) * 0.3
+  const at = (k: number): [number, number] => [
+    (1 - k) * (1 - k) * fx + 2 * (1 - k) * k * mx + k * k * tx,
+    (1 - k) * (1 - k) * fy + 2 * (1 - k) * k * my + k * k * ty
+  ]
+  const travel = Math.min(1, age / 900)
+  const head = 1 - (1 - travel) ** 3
+  const fade = age < 900 ? 1 : Math.max(0, 1 - (age - 900) / (WARP_TRAIL_MS - 900))
+  // The trail: a widening, fading ribbon behind the head.
+  ctx.save()
+  ctx.lineCap = 'round'
+  for (const [width, color] of [[Math.max(3, S * 1.6), `rgba(47, 196, 212, ${0.35 * fade})`], [Math.max(1, S * 0.6), `rgba(220, 255, 255, ${0.9 * fade})`]] as const) {
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.beginPath()
+    const [sx, sy] = at(0)
+    ctx.moveTo(sx, sy)
+    for (let i = 1; i <= 32; i++) {
+      const [x, y] = at((i / 32) * head)
+      ctx.lineTo(x, y)
+    }
+    ctx.stroke()
+  }
+  // The comet head while it flies.
+  if (travel < 1) {
+    const [hx, hy] = at(head)
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.arc(hx, hy, Math.max(2, S * 1.2), 0, Math.PI * 2)
+    ctx.fill()
+    for (let i = 0; i < 5; i++) {
+      const [sx, sy] = at(Math.max(0, head - i * 0.03))
+      ctx.fillStyle = `rgba(127, 240, 244, ${0.7 - i * 0.12})`
+      ctx.fillRect(Math.round(sx + Math.sin(now / 40 + i) * S), Math.round(sy + Math.cos(now / 50 + i) * S), Math.max(1, Math.round(S / 2)), Math.max(1, Math.round(S / 2)))
+    }
+  }
+  // Ripples at the departure gate, then the arrival gate.
+  const ring = (x: number, y: number, k: number): void => {
+    if (k <= 0 || k >= 1) return
+    ctx.strokeStyle = `rgba(127, 240, 244, ${1 - k})`
+    ctx.lineWidth = Math.max(1, S * 0.4)
+    ctx.beginPath()
+    ctx.arc(x, y, (2 + k * 10) * Math.max(1, S * 0.8), 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  ring(fx, fy, age / 700)
+  ring(tx, ty, (age - 800) / 1200)
+  ring(tx, ty, (age - 1100) / 1200)
+  ctx.restore()
+}
+
 function drawMinimap(now: number, force = false): void {
   if (!minimapCtx || !minimapBase) return
   if (!minimapVisible.value && !mapOpen.value) return
   if (!force && now < minimapNextAt) return
-  minimapNextAt = now + 90
+  minimapNextAt = now + (warpTrail.active ? 33 : 90)
   if (mapOpen.value) {
     drawBigMap(now)
     return
@@ -1444,6 +1939,7 @@ function drawMinimap(now: number, force = false): void {
       ctx.fillRect(landmark.x, landmark.y, 1, 1)
     }
   }
+  drawPortalLayer(ctx, 1, now)
   // The camera frame: what the main canvas is showing right now.
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
   ctx.lineWidth = 1
@@ -1491,10 +1987,30 @@ function onInteractionKey(event: KeyboardEvent): void {
     toggleMap(false)
     return
   }
-  if (event.code !== 'KeyE' && event.code !== 'Space') return
   if (!ownsEventTarget(event)) return
+  const now = performance.now()
+  if (event.code === 'Escape' && (game.ui.dialog || game.ui.panel)) {
+    event.preventDefault()
+    game.ui.dialog = null
+    game.ui.panel = null
+    return
+  }
+  if (event.code === 'KeyF' || event.code === 'KeyX') { event.preventDefault(); attack(now); return }
+  if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') { event.preventDefault(); dash(now); return }
+  if (event.code === 'KeyQ') {
+    event.preventDefault()
+    if (game.drinkPotion() && (sfx('potion'), true)) combat.floaters.push({ x: player.x, y: player.y - tileSize, text: '+3\u2665', color: '#ff5a6a', bornAt: now })
+    return
+  }
+  if (event.code === 'KeyI' || event.code === 'KeyB') { event.preventDefault(); game.ui.panel = game.ui.panel === 'bag' ? null : 'bag'; return }
+  if (event.code === 'KeyJ') { event.preventDefault(); game.ui.panel = game.ui.panel === 'journal' ? null : 'journal'; return }
+  if (event.code !== 'KeyE' && event.code !== 'Space') return
   event.preventDefault()
-  interactions.interact(performance.now())
+  if (game.ui.dialog) {
+    game.ui.dialog = null
+    return
+  }
+  interactions.interact(now)
 }
 
 /** Region and clock bookkeeping, once per frame; emits only on change. */
@@ -1529,8 +2045,9 @@ onMounted(() => {
   window.addEventListener('resize', onViewportChange)
   window.addEventListener('orientationchange', onViewportChange)
   // Dev-only handle for poking at live state from the console or a test.
-  if (import.meta.dev) Object.assign(window, { __pw: { autopilot, player, cat, roamers, controls, clock, renderer } })
+  if (import.meta.dev) Object.assign(window, { __pw: { autopilot, player, cat, roamers, controls, clock, renderer, combat, game, interactions } })
   window.addEventListener('keydown', onInteractionKey)
+  window.addEventListener('pw:act', onTouchAct)
   const canvas = canvasEl.value
   if (!canvas) return
   applyViewport()
@@ -1540,6 +2057,8 @@ onMounted(() => {
   camera.x = target.x
   camera.y = target.y
   updateNearby(Math.floor(player.x / tileSize), Math.floor(player.y / tileSize))
+  applyTaken()
+  combat.populate(performance.now(), player.x, player.y)
   // Give her first meow and first activity a full idle beat rather than
   // firing on frame one.
   cat.nextMeowAt = performance.now() + catRange(CAT_MEOW_MIN_MS, CAT_MEOW_MAX_MS)
@@ -1577,6 +2096,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('orientationchange', onViewportChange)
   if (resizeTimer) clearTimeout(resizeTimer)
   window.removeEventListener('keydown', onInteractionKey)
+  window.removeEventListener('pw:act', onTouchAct)
   interactions.dispose()
   autopilot.dispose()
   cancelAnimationFrame(rafId)
@@ -1604,6 +2124,8 @@ defineExpose({
 
 <template>
   <div ref="rootEl" class="pixel-world" :style="frameStyle">
+    <div v-if="warpFlash" class="pixel-world__warp" aria-hidden="true"></div>
+    <GameHud />
     <canvas
       ref="canvasEl"
       class="pixel-world__canvas"
@@ -1850,8 +2372,28 @@ defineExpose({
 /* Short landscape screens: size the corner map by height, not width. */
 @media (max-height: 480px) and (orientation: landscape) {
   .pixel-world__map:not(.pixel-world__map--open) {
-    width: calc(34vh * 256 / 356);
+    width: calc(34vh * var(--pw-map-w, 256) / var(--pw-map-h, 356));
     min-width: 0;
   }
+}
+.pixel-world__warp {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 55%, #ffffff 0%, #d4fbfb 18%, #5fd3da 42%, rgba(15, 112, 132, 0.9) 70%, rgba(4, 34, 44, 0.95) 100%);
+  animation: pw-warp 1.3s ease-out forwards;
+}
+
+@keyframes pw-warp {
+  0% { opacity: 0; transform: scale(0.2) rotate(-40deg); filter: blur(6px); }
+  18% { opacity: 1; transform: scale(1.4) rotate(0deg); filter: blur(0); }
+  32% { opacity: 1; transform: scale(1.4); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-world__warp { animation-duration: 0.6s; }
 }
 </style>
