@@ -38,6 +38,12 @@ export interface GameState {
   respawn: { x: number; y: number } | null
   /** The quest pinned in the tracker. */
   tracked: string | null
+  /** How often each interaction was used, for quests. */
+  actions: Record<string, number>
+  /** Places discovered, mirrored from the journal. */
+  discovered: number
+  /** Bosses beaten at least once. */
+  bosses: string[]
 }
 
 export interface GameDialog {
@@ -63,7 +69,10 @@ function fresh(): GameState {
     totalKills: 0,
     chestsOpened: 0,
     respawn: null,
-    tracked: null
+    tracked: null,
+    actions: {},
+    discovered: 0,
+    bosses: []
   }
 }
 
@@ -131,6 +140,8 @@ function questProgress(quest: QuestDef): [number, number] {
   if (goal.kind === 'kill') have = (goal.enemy === 'any' ? state.totalKills : state.kills[goal.enemy] ?? 0) - p.start
   else if (goal.kind === 'collect') have = count(goal.item)
   else if (goal.kind === 'chests') have = state.chestsOpened - p.start
+  else if (goal.kind === 'interact') have = actionCount(goal.types) - p.start
+  else if (goal.kind === 'discover') have = state.discovered
   else have = state.gatesUsed.length - p.start
   return [Math.max(0, Math.min(need, have)), need]
 }
@@ -140,7 +151,18 @@ function baseline(quest: QuestDef): number {
   if (goal.kind === 'kill') return goal.enemy === 'any' ? state.totalKills : state.kills[goal.enemy] ?? 0
   if (goal.kind === 'chests') return state.chestsOpened
   if (goal.kind === 'gates') return state.gatesUsed.length
+  if (goal.kind === 'interact') return actionCount(goal.types)
   return 0
+}
+
+function actionCount(types: readonly string[]): number {
+  let n = 0
+  for (const t of types) n += state.actions[t] ?? 0
+  return n
+}
+
+function noteAction(type: string): void {
+  state.actions[type] = (state.actions[type] ?? 0) + 1
 }
 
 function available(quest: QuestDef): boolean {
@@ -202,6 +224,23 @@ function talkTo(type: string): boolean {
   return false
 }
 
+/** The marker over a quest giver: ? when a quest is ready to hand in, ! when one is on offer. */
+function giverMark(type: string): '!' | '?' | null {
+  let mark: '!' | '?' | null = null
+  for (const quest of QUESTS) {
+    if (quest.giver !== type) continue
+    const p = state.quests[quest.id]
+    if (p?.status === 'active') {
+      const [have, need] = questProgress(quest)
+      if (have >= need) return '?'
+    } else if (!p && available(quest)) mark = '!'
+  }
+  return mark
+}
+
+/** Every character type that gives quests. */
+const GIVERS: ReadonlySet<string> = new Set(QUESTS.map((q) => q.giver))
+
 function nextTracked(): string | null {
   return QUESTS.find((q) => state.quests[q.id]?.status === 'active')?.id ?? null
 }
@@ -259,6 +298,9 @@ export function useGameState() {
     drinkPotion,
     noteKill,
     noteGate,
+    noteAction,
+    giverMark,
+    givers: GIVERS,
     take,
     reset
   }

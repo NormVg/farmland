@@ -6,7 +6,7 @@ import { useWorldInteractions } from '~/composables/useWorldInteractions'
 import { objectKey } from '~/utils/world-interactions'
 import { useGameState } from '~/composables/useGameState'
 import { createCombat } from '~/utils/game-combat'
-import { ENEMIES, SWORD_DAMAGE } from '~/utils/game-data'
+import { ENEMIES, POTION_PRICE, SWORD_DAMAGE } from '~/utils/game-data'
 import GameHud from '~/components/pixel/GameHud.vue'
 import { useWorldRoamers } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
@@ -1165,7 +1165,20 @@ function applyTaken(): void {
 
 type AdvTarget = { key: string; type: string; x: number; y: number; width: number; height: number }
 function adventureInteract(target: AdvTarget, now: number): boolean {
+  game.noteAction(target.type)
   if (game.talkTo(target.type)) return true
+  // Market stalls sell healing potions.
+  if (target.type.startsWith('marketStall')) {
+    if (game.state.coins >= POTION_PRICE) {
+      game.state.coins -= POTION_PRICE
+      game.addItem('potion')
+      sfx('coin')
+      interactions.arrive(target, `You buy a healing potion for ${POTION_PRICE} coins. (${game.count('potion')} potions)`, 'market-coins')
+    } else {
+      interactions.arrive(target, `Potions cost ${POTION_PRICE} coins. Monsters drop coins; so do chests!`, 'market-coins')
+    }
+    return true
+  }
   const scene = (text: string, consequence: Parameters<typeof interactions.arrive>[2]): void => {
     interactions.arrive(target, text, consequence)
     window.dispatchEvent(new CustomEvent('pw:interact', { detail: { cue: 'interact', type: target.type, x: target.x, y: target.y } }))
@@ -1246,7 +1259,7 @@ function attack(now: number): void {
   const silver = game.count('silverSword') > 0
   const events = combat.attack(now, player.x, player.y, player.direction, silver ? SWORD_DAMAGE.silver : SWORD_DAMAGE.wood, silver)
   autopilot.noteUserInput(now)
-  for (const type of events.killed) game.noteKill(type)
+  onKills(now, events.killed)
   if (events.killed.length) jolt(now, 5, 180, 90)
   else if (events.hits) jolt(now, 3, 110, 55)
   sfx('swing')
@@ -1294,6 +1307,70 @@ function fall(now: number): void {
   warpUntil = now + 1600
 }
 
+/** Quest markers, refreshed a few times a second. */
+const markers: { x: number; y: number; kind: '!' | '?' }[] = []
+let markersAt = 0
+const staticGivers = worldMap.objects
+  .filter((o) => game.givers.has(o.type) && !ROAMER_TYPES.has(o.type))
+  .map((o) => ({ type: o.type, x: (o.x + (o.width ?? 1) / 2) * tileSize, y: (o.y + (o.height ?? 1)) * tileSize - 1 }))
+function refreshMarkers(now: number): void {
+  if (now - markersAt < 250) return
+  markersAt = now
+  markers.length = 0
+  const marks = new Map<string, '!' | '?' | null>()
+  const mark = (type: string): '!' | '?' | null => {
+    if (!marks.has(type)) marks.set(type, game.giverMark(type))
+    return marks.get(type) ?? null
+  }
+  const near = (x: number, y: number): boolean => Math.abs(x - player.x) < VIEW_W && Math.abs(y - player.y) < VIEW_H
+  for (const r of roamers) {
+    if (!game.givers.has(r.type) || !near(r.x, r.y)) continue
+    const kind = mark(r.type)
+    if (kind) markers.push({ x: r.x, y: r.y, kind })
+  }
+  for (const g of staticGivers) {
+    if (!near(g.x, g.y)) continue
+    const kind = mark(g.type)
+    if (kind) markers.push({ x: g.x, y: g.y, kind })
+  }
+}
+
+function bossInfo(type: string): RenderEnemy['boss'] {
+  const def = ENEMIES[type]
+  return def?.boss ? { scale: def.boss.scale, sprite: def.sprite, name: def.name } : undefined
+}
+
+/** Shown once per approach, when a boss first notices you. */
+const bossSeen = new Map<number, number>()
+function bossCheck(now: number): void {
+  for (const e of combat.enemies) {
+    const def = ENEMIES[e.type]
+    if (!def?.boss || !e.alive) continue
+    const d = Math.hypot(e.x - player.x, e.y - player.y)
+    if (d < def.aggro * tileSize && now - (bossSeen.get(e.id) ?? -1e9) > 60000) {
+      bossSeen.set(e.id, now)
+      game.banner(def.boss.title, 'A mighty foe approaches!')
+      jolt(now, 4, 400)
+    }
+  }
+}
+
+function onKills(now: number, killed: readonly string[]): void {
+  for (const type of killed) {
+    game.noteKill(type)
+    const def = ENEMIES[type]
+    if (!def?.boss) continue
+    jolt(now, 9, 500, 160)
+    if (!game.state.bosses.includes(type)) {
+      game.state.bosses.push(type)
+      game.banner(`${def.name} defeated!`, 'Its treasure scatters across the ground')
+    } else {
+      game.banner(`${def.name} defeated!`, 'It will return, in time')
+    }
+    window.dispatchEvent(new CustomEvent('pw:sfx', { detail: 'ability' }))
+  }
+}
+
 function updateAdventure(now: number, dt: number): void {
   // Reading a quest or the bag counts as being at the controls.
   if (game.ui.dialog || game.ui.panel) autopilot.noteUserInput(now)
@@ -1309,6 +1386,9 @@ function updateAdventure(now: number, dt: number): void {
     sfx(p.kind)
   }
   if (events.thrown) sfx('throw')
+  if (events.engaged) bossCheck(now)
+  refreshMarkers(now)
+  if (game.state.discovered !== discovered.size) game.state.discovered = discovered.size
   // Battle music while something is hunting you, and a few seconds after.
   if (events.engaged) combatUntil = now + 3500
   const fighting = now < combatUntil && !fallen
@@ -1333,7 +1413,8 @@ function updateAdventure(now: number, dt: number): void {
     if (deadMs !== undefined && deadMs > 450) continue
     enemyStates.push({
       type: e.type, x: e.x, y: e.y, frame: e.frame, moving: e.moving, direction: e.direction,
-      hurt: now < e.hurtUntil, hpFrac: Math.max(0, e.hp / e.maxHp), flies: ENEMIES[e.type]?.flies === true, deadMs
+      hurt: now < e.hurtUntil, hpFrac: Math.max(0, e.hp / e.maxHp), flies: ENEMIES[e.type]?.flies === true, deadMs,
+      boss: bossInfo(e.type)
     })
   }
   if (dashState && now - dashState.bornAt > 400) dashState = null
@@ -1432,6 +1513,7 @@ function tick(now: number): void {
     renderState.floaters = combat.floaters
     renderState.dash = dashState
     renderState.projectiles = combat.projectiles
+    renderState.markers = markers
     renderState.effects = interactions.effects.value
     renderState.action = interactions.action.value
     const shaking = now < shakeUntil && !reducedMotion

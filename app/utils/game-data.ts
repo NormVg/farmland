@@ -46,7 +46,9 @@ export interface EnemyDef {
   flies?: boolean
   coins: number
   /** Throws a projectile from range: bones, for skeletons. */
-  ranged?: { range: number; cooldownMs: number; speed: number }
+  ranged?: { range: number; cooldownMs: number; speed: number; volley?: number; kind?: 'bone' | 'orb' }
+  /** Bosses: drawn larger with a crown, one per lair, slow to return. */
+  boss?: { scale: number; respawnMs: number; title: string }
 }
 
 export const ENEMIES: Readonly<Record<string, EnemyDef>> = {
@@ -55,6 +57,9 @@ export const ENEMIES: Readonly<Record<string, EnemyDef>> = {
   skeleton: { name: 'Skeleton', sprite: 'skeleton', hp: 5, damage: 2, speed: 1.6, aggro: 8, coins: 3, ranged: { range: 6, cooldownMs: 2200, speed: 5 } },
   batEnemy: { name: 'Bat', sprite: 'batEnemy', hp: 2, damage: 1, speed: 2.8, aggro: 8, flies: true, coins: 1 },
   wraith: { name: 'Wraith', sprite: 'wraith', hp: 6, damage: 2, speed: 1.5, aggro: 9, flies: true, coins: 4 },
+  slimeKing: { name: 'King of Slimes', sprite: 'slime', hp: 24, damage: 2, speed: 1.1, aggro: 9, coins: 40, boss: { scale: 3, respawnMs: 300000, title: 'The King of Slimes' } },
+  boneKing: { name: 'Bone King', sprite: 'skeleton', hp: 32, damage: 3, speed: 1.4, aggro: 10, coins: 60, ranged: { range: 8, cooldownMs: 1800, speed: 5.5, volley: 3 }, boss: { scale: 2, respawnMs: 300000, title: 'The Bone King' } },
+  wraithQueen: { name: 'Wraith Queen', sprite: 'wraith', hp: 40, damage: 3, speed: 1.7, aggro: 11, flies: true, coins: 80, ranged: { range: 8, cooldownMs: 1500, speed: 4.5, volley: 5, kind: 'orb' }, boss: { scale: 2, respawnMs: 300000, title: 'The Wraith Queen' } },
   scorpion: { name: 'Scorpion', sprite: 'scorpion', hp: 4, damage: 2, speed: 1.9, aggro: 7, coins: 2 }
 }
 
@@ -81,12 +86,29 @@ export const ENEMY_ZONES: Readonly<Record<string, { types: readonly string[]; co
   'temple-of-dawn': { types: ['skeleton', 'scorpion'], count: 34 }
 }
 
+/** Each boss and the region it haunts. */
+export const BOSS_LAIRS: Readonly<Record<string, string>> = {
+  slimeKing: 'elderwood',
+  boneKing: 'temple-of-dawn',
+  wraithQueen: 'nightfall-reach'
+}
+
+/** Market stalls sell potions. */
+export const POTION_PRICE = 15
+
+/** Animals that count as a pet for quests. */
+export const PET_TYPES: readonly string[] = ['cat', 'bull', 'horse', 'goat', 'pig', 'penguin', 'bunny', 'unicorn', 'cow', 'sheep', 'chicken']
+
 /** What a quest asks of the player. */
 export type QuestGoal =
   | { kind: 'kill'; enemy: string | 'any'; count: number }
   | { kind: 'collect'; item: ItemId; count: number }
   | { kind: 'chests'; count: number }
   | { kind: 'gates'; count: number }
+  /** Use any of these interactions this many times. */
+  | { kind: 'interact'; types: readonly string[]; count: number; what: string }
+  /** Discover this many places in total. */
+  | { kind: 'discover'; count: number }
 
 export interface QuestReward {
   item?: ItemId
@@ -206,6 +228,146 @@ export const QUESTS: readonly QuestDef[] = [
     goal: { kind: 'kill', enemy: 'any', count: 30 },
     reward: { item: 'heartContainer', count: 1, coins: 50 },
     after: ['bone-patrol']
+  },
+  {
+    id: 'slime-king',
+    title: 'King of the Slimes',
+    giver: 'elderNpc',
+    giverName: 'Elder Bram',
+    offer: 'Those slimes answer to something bigger. A King of Slimes squats deep in the Elderwood. Topple it, and Hearthwick will sleep easy.',
+    nudge: 'The King of Slimes lurks in the Elderwood, south-west across the strait. It splits when struck!',
+    done: 'You beat the King! Take this, hero; you have earned it.',
+    goal: { kind: 'kill', enemy: 'slimeKing', count: 1 },
+    reward: { item: 'heartContainer', count: 1, coins: 60 },
+    after: ['slime-trouble', 'treasure-hunter']
+  },
+  {
+    id: 'market-day',
+    title: 'Market Day',
+    giver: 'merchantNpc',
+    giverName: 'Merchant Pell',
+    offer: 'Business is slow! Go and make friends with the animals: pet five of them and folk will follow you back to my stall.',
+    nudge: 'Pet any animals: cows, goats, horses, bunnies, penguins, even Willow.',
+    done: 'Look at that crowd! Here, some coin and potions from the stock.',
+    goal: { kind: 'interact', types: PET_TYPES, count: 5, what: 'animals petted' },
+    reward: { item: 'potion', count: 3, coins: 30 }
+  },
+  {
+    id: 'bunny-hunt',
+    title: 'Bunny Hunt',
+    giver: 'villagerChild',
+    giverName: 'Little Wren',
+    offer: 'The bunnies in the Blossom Grove are SO soft. Pet three of them for me? Pleeease?',
+    nudge: 'Bunnies hop around the Blossom Grove, south of the castle.',
+    done: 'Yay! You can have my lucky potion!',
+    goal: { kind: 'interact', types: ['bunny'], count: 3, what: 'bunnies petted' },
+    reward: { item: 'potion', count: 2, coins: 10 }
+  },
+  {
+    id: 'mine-bats',
+    title: 'Bats in the Belfry',
+    giver: 'minerNpc',
+    giverName: 'Miner Hobb',
+    offer: 'Bats keep swooping at my lamp. Swat ten of them anywhere you find them and I will share my finds.',
+    nudge: 'Bats flap over the woods, the peaks and the mines.',
+    done: 'Quiet at last! Here, a heart container I dug up.',
+    goal: { kind: 'kill', enemy: 'batEnemy', count: 10 },
+    reward: { item: 'heartContainer', count: 1, coins: 30 },
+    after: ['slime-trouble']
+  },
+  {
+    id: 'fire-cull',
+    title: 'Embers Underfoot',
+    giver: 'smithNpc',
+    giverName: 'Smith Garrick',
+    offer: 'Fire slimes from the volcanoes are scorching my ore carts. Put out eight of them and I will make it worth your while.',
+    nudge: 'Fire slimes bubble across the Cinder Crown and the Ember Reaches.',
+    done: 'Good work. My forge thanks you; take this purse.',
+    goal: { kind: 'kill', enemy: 'fireSlime', count: 8 },
+    reward: { coins: 60, item: 'potion', count: 2 },
+    after: ['slime-trouble']
+  },
+  {
+    id: 'sting-of-sand',
+    title: 'Sting of the Sand',
+    giver: 'villagerMan',
+    giverName: 'Trader Oswin',
+    offer: 'Scorpions ambush my caravans in the Golden Dunes. Clear out eight and I will pay in gold.',
+    nudge: 'Scorpions scuttle through the Golden Dunes and the Temple of Dawn.',
+    done: 'The road is clear! Your gold, as promised.',
+    goal: { kind: 'kill', enemy: 'scorpion', count: 8 },
+    reward: { coins: 50 },
+    after: ['slime-trouble']
+  },
+  {
+    id: 'wanderer',
+    title: 'The Wanderer',
+    giver: 'knight',
+    giverName: 'Sir Aldric',
+    offer: 'A knight must know the land. Find twenty places across the world, and the order will reward you.',
+    nudge: 'Wander anywhere: every landmark you stand beside counts.',
+    done: 'Twenty places! You have the heart of a knight. Here is one more.',
+    goal: { kind: 'discover', count: 20 },
+    reward: { item: 'heartContainer', count: 1 }
+  },
+  {
+    id: 'cartographer',
+    title: 'The Cartographer',
+    giver: 'captain',
+    giverName: 'Captain Mara',
+    offer: 'I am drawing the great map of the realm. Discover fifty places and I will pay handsomely for your notes.',
+    nudge: 'Explore every region; the map (M) shows what you have found.',
+    done: 'Fifty! This map will be famous. Take your fee.',
+    goal: { kind: 'discover', count: 50 },
+    reward: { coins: 120, item: 'potion', count: 3 },
+    after: ['wanderer']
+  },
+  {
+    id: 'bone-king',
+    title: 'The Bone King',
+    giver: 'captain',
+    giverName: 'Captain Mara',
+    offer: 'Pilgrims speak of a Bone King in the Temple of Dawn, hurling volleys of bones. Bring him down.',
+    nudge: 'The Bone King rules the Temple of Dawn. Swing to knock his bones aside.',
+    done: 'The Bone King is dust! The realm owes you.',
+    goal: { kind: 'kill', enemy: 'boneKing', count: 1 },
+    reward: { item: 'heartContainer', count: 1, coins: 100 },
+    after: ['bone-patrol']
+  },
+  {
+    id: 'wraith-queen',
+    title: 'Queen of the Night',
+    giver: 'nightHunter',
+    giverName: 'Corvin the Hunter',
+    offer: 'The wraiths have a queen. She drifts through Nightfall Reach, flinging cursed orbs. End her, and the night is ours.',
+    nudge: 'The Wraith Queen haunts Nightfall Reach. Your silver blade will help.',
+    done: 'The Queen has fallen. You are a legend, hunter.',
+    goal: { kind: 'kill', enemy: 'wraithQueen', count: 1 },
+    reward: { item: 'heartContainer', count: 1, coins: 150 },
+    after: ['hunters-oath']
+  },
+  {
+    id: 'ice-fishing',
+    title: 'Fisher\'s Luck',
+    giver: 'snowVillager',
+    giverName: 'Old Inga',
+    offer: 'Nothing beats fresh fish in the frost. Tug the line at an ice-fishing hut three times for me.',
+    nudge: 'Ice-fishing huts sit on the frozen lake in the Frozen Crags.',
+    done: 'What a catch! Take these for your journey.',
+    goal: { kind: 'interact', types: ['iceFishingHut'], count: 3, what: 'lines tugged' },
+    reward: { item: 'potion', count: 3, coins: 20 },
+    after: ['lost-relics']
+  },
+  {
+    id: 'unicorn',
+    title: 'The Shy Unicorn',
+    giver: 'villagerWoman',
+    giverName: 'Weaver Liesl',
+    offer: 'They say a unicorn grazes in the meadow. If it lets you pet it, you are pure of heart. Will you try?',
+    nudge: 'Unicorns graze in the High Vale meadow and the Elderwood.',
+    done: 'It let you! Oh, you must take this, for luck.',
+    goal: { kind: 'interact', types: ['unicorn'], count: 1, what: 'unicorns petted' },
+    reward: { coins: 40, item: 'potion', count: 1 }
   }
 ]
 
