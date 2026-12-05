@@ -1,0 +1,151 @@
+/**
+ * Everyday life in the open world: fishing, cooking, farming, sleeping,
+ * the bounty boards, the smith's and armourer's upgrades, and trophies.
+ * Pure data and small pure helpers; the world loop does the rest.
+ */
+import type { ItemId } from '~/utils/game-data'
+
+/* ------------------------------ fishing ------------------------------ */
+
+/** What bites, by chance. Junk pays a coin or two. */
+export const CATCHES: readonly { item: ItemId | 'junk'; chance: number }[] = [
+  { item: 'fish', chance: 0.66 },
+  { item: 'bigFish', chance: 0.2 },
+  { item: 'goldenFish', chance: 0.04 },
+  { item: 'junk', chance: 0.1 }
+]
+
+export function rollCatch(r: number): ItemId | 'junk' {
+  let acc = 0
+  for (const c of CATCHES) {
+    acc += c.chance
+    if (r < acc) return c.item
+  }
+  return 'fish'
+}
+
+/** Milliseconds the float sits before a bite, and the window to strike. */
+export const BITE_MIN_MS = 1600
+export const BITE_MAX_MS = 4200
+export const STRIKE_MS = 750
+
+/* ------------------------------ cooking ------------------------------ */
+
+export const RECIPES: readonly { from: ItemId; to: ItemId }[] = [
+  { from: 'fish', to: 'cookedFish' },
+  { from: 'bigFish', to: 'feast' }
+]
+
+/** Food Q eats before potions, and the half-hearts each heals. */
+export const FOOD: readonly { item: ItemId; heal: number }[] = [
+  { item: 'carrot', heal: 1 },
+  { item: 'cookedFish', heal: 4 },
+  { item: 'feast', heal: 10 }
+]
+
+/* ------------------------------ farming ------------------------------ */
+
+/** A carrot grows sprout, leafy, ripe. */
+export const GROW_STAGE_MS = 50000
+export const CROP_STAGES = 3
+
+export function cropStage(plantedAt: number, now: number): number {
+  return Math.min(CROP_STAGES - 1, Math.floor((now - plantedAt) / GROW_STAGE_MS))
+}
+
+/* ------------------------------ trading ------------------------------ */
+
+export const SELL_PRICES: Partial<Record<ItemId, number>> = {
+  fish: 4,
+  bigFish: 12,
+  goldenFish: 80,
+  carrot: 5,
+  glowcap: 6
+}
+
+/** Market stalls by colour. */
+export const STALL_GOODS: Readonly<Record<string, { item: ItemId; count: number; price: number }>> = {
+  marketStallRed: { item: 'potion', count: 1, price: 15 },
+  marketStallBlue: { item: 'seeds', count: 4, price: 6 },
+  marketStallGreen: { item: 'carrot', count: 1, price: 6 }
+}
+
+/* ------------------------------ upgrades ----------------------------- */
+
+export const SWORD_TIERS: readonly { name: string; price: number }[] = [
+  { name: 'Wooden Sword', price: 0 },
+  { name: 'Iron Sword', price: 80 },
+  { name: 'Steel Sword', price: 220 }
+]
+
+export const ARMOR_TIERS: readonly { name: string; price: number }[] = [
+  { name: 'Traveller\'s Clothes', price: 0 },
+  { name: 'Leather Armour', price: 90 },
+  { name: 'Chainmail', price: 260 }
+]
+
+/* ------------------------------ bounties ----------------------------- */
+
+export type BountyKind = 'kill' | 'fish' | 'harvest' | 'cook'
+
+export interface BountyDef {
+  kind: BountyKind
+  /** Enemy type for kill bounties. */
+  target?: string
+  count: number
+  reward: number
+  text: string
+}
+
+export const BOUNTIES: readonly BountyDef[] = [
+  { kind: 'kill', target: 'slime', count: 8, reward: 25, text: 'Squash 8 slimes' },
+  { kind: 'kill', target: 'batEnemy', count: 8, reward: 30, text: 'Swat 8 bats' },
+  { kind: 'kill', target: 'skeleton', count: 6, reward: 45, text: 'Shatter 6 skeletons' },
+  { kind: 'kill', target: 'scorpion', count: 6, reward: 40, text: 'Stomp 6 scorpions' },
+  { kind: 'kill', target: 'fireSlime', count: 6, reward: 40, text: 'Douse 6 fire slimes' },
+  { kind: 'kill', target: 'wraith', count: 5, reward: 55, text: 'Banish 5 wraiths' },
+  { kind: 'fish', count: 5, reward: 25, text: 'Catch 5 fish' },
+  { kind: 'harvest', count: 4, reward: 25, text: 'Harvest 4 carrots' },
+  { kind: 'cook', count: 3, reward: 20, text: 'Cook 3 meals' }
+]
+
+/* ------------------------------ trophies ----------------------------- */
+
+export interface TrophyStats {
+  totalKills: number
+  bosses: number
+  chests: number
+  relics: number
+  gates: number
+  discovered: number
+  coins: number
+  fishCaught: number
+  harvested: number
+  cooked: number
+  bounties: number
+  questsDone: number
+  maxHearts: number
+  nightKills: number
+  rides: number
+}
+
+export const TROPHIES: readonly { id: string; name: string; text: string; test: (s: TrophyStats) => boolean }[] = [
+  { id: 'first-blood', name: 'First Swing', text: 'Defeat your first monster', test: (s) => s.totalKills >= 1 },
+  { id: 'centurion', name: 'Centurion', text: 'Defeat 100 monsters', test: (s) => s.totalKills >= 100 },
+  { id: 'kingslayer', name: 'Kingslayer', text: 'Defeat a boss', test: (s) => s.bosses >= 1 },
+  { id: 'crowns', name: 'Three Crowns', text: 'Defeat all three bosses', test: (s) => s.bosses >= 3 },
+  { id: 'night-owl', name: 'Night Owl', text: 'Defeat 20 monsters after dark', test: (s) => s.nightKills >= 20 },
+  { id: 'treasure', name: 'Treasure Nose', text: 'Open 15 chests', test: (s) => s.chests >= 15 },
+  { id: 'relics', name: 'Keeper of Relics', text: 'Find all 12 relics', test: (s) => s.relics >= 12 },
+  { id: 'gates', name: 'Gate Walker', text: 'Use all 12 portal gates', test: (s) => s.gates >= 12 },
+  { id: 'explorer', name: 'Explorer', text: 'Discover 40 places', test: (s) => s.discovered >= 40 },
+  { id: 'cartographer', name: 'World Map', text: 'Discover all 83 places', test: (s) => s.discovered >= 83 },
+  { id: 'angler', name: 'Angler', text: 'Catch 20 fish', test: (s) => s.fishCaught >= 20 },
+  { id: 'farmer', name: 'Green Thumb', text: 'Harvest 20 carrots', test: (s) => s.harvested >= 20 },
+  { id: 'chef', name: 'Camp Cook', text: 'Cook 10 meals', test: (s) => s.cooked >= 10 },
+  { id: 'bounty', name: 'Bounty Hunter', text: 'Complete 5 bounties', test: (s) => s.bounties >= 5 },
+  { id: 'helper', name: 'Friend of the Realm', text: 'Complete 10 quests', test: (s) => s.questsDone >= 10 },
+  { id: 'rich', name: 'Moneybags', text: 'Hold 300 coins', test: (s) => s.coins >= 300 },
+  { id: 'hearts', name: 'Full Heart', text: 'Reach 12 hearts', test: (s) => s.maxHearts >= 12 },
+  { id: 'rider', name: 'Saddle Up', text: 'Ride your horse', test: (s) => s.rides >= 1 }
+]

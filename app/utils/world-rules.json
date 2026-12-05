@@ -258,6 +258,7 @@
     "amphorae",
     "portalGate",
     "chest",
-    "runeBarrier"
+    "runeBarrier",
+    "bountyBoard"
   ]
 }

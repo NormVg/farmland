@@ -7,6 +7,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useGameState } from '~/composables/useGameState'
 import { ITEMS, QUESTS, type ItemId } from '~/utils/game-data'
+import { ARMOR_TIERS, BOUNTIES, SWORD_TIERS, TROPHIES } from '~/utils/game-life'
 import { propSprites } from '~/utils/pixel-sprite-bank'
 import type { PixelSprite } from '~/utils/pixel-sprite-types'
 
@@ -36,7 +37,7 @@ function spriteUrl(sprite: PixelSprite | undefined): string {
   }
   return canvas.toDataURL()
 }
-const ICON_KEYS = ['iconHeart', 'iconHeartHalf', 'iconHeartEmpty', 'iconCoin', 'iconSword', 'iconSilverSword',
+const ICON_KEYS = ['iconHeart', 'iconHeartHalf', 'iconHeartEmpty', 'iconCoin', 'iconSword', 'iconSilverSword', 'iconSteelSword', 'iconArmor',
   ...Object.values(ITEMS).map((item) => item.icon)]
 onMounted(() => {
   const bank = propSprites as unknown as Record<string, PixelSprite>
@@ -60,10 +61,19 @@ watch(() => ui.hurtAt, () => {
   requestAnimationFrame(() => { hurtShake.value = true })
 })
 
-const HOTBAR: readonly ItemId[] = ['potion', 'runeKey', 'dashCharm', 'swimCharm', 'glowcap', 'relic']
+const HOTBAR: readonly ItemId[] = ['potion', 'feast', 'cookedFish', 'carrot', 'seeds', 'fish', 'horseshoe', 'runeKey', 'dashCharm', 'swimCharm']
 const hotbar = computed(() => HOTBAR.filter((id) => (state.items[id] ?? 0) > 0)
   .map((id) => ({ id, icon: ITEMS[id].icon, name: ITEMS[id].name, count: state.items[id] ?? 0, stack: ITEMS[id].stack })))
 const silver = computed(() => (state.items.silverSword ?? 0) > 0)
+const swordIcon = computed(() => silver.value ? 'iconSilverSword' : state.swordLevel > 0 ? 'iconSteelSword' : 'iconSword')
+const swordName = computed(() => silver.value ? 'Silver Sword' : SWORD_TIERS[state.swordLevel]?.name ?? 'Sword')
+const armorName = computed(() => ARMOR_TIERS[state.armorLevel]?.name ?? '')
+const bounty = computed(() => {
+  const p = game.bountyProgress()
+  const b = state.bounty ? BOUNTIES[state.bounty.index] : null
+  return p && b ? { text: b.text, have: p[0], need: p[1], reward: b.reward } : null
+})
+const trophies = computed(() => TROPHIES.map((t) => ({ ...t, got: state.trophies.includes(t.id) })))
 
 const tracked = computed(() => {
   const quest = QUESTS.find((q) => q.id === state.tracked && state.quests[q.id]?.status === 'active')
@@ -96,7 +106,7 @@ function closeDialog (): void { ui.dialog = null }
 function touchAct (name: 'attack' | 'dash' | 'potion' | 'interact'): void {
   window.dispatchEvent(new CustomEvent('pw:act', { detail: name }))
 }
-function togglePanel (panel: 'bag' | 'journal'): void { ui.panel = ui.panel === panel ? null : panel }
+function togglePanel (panel: 'bag' | 'journal' | 'trophies'): void { ui.panel = ui.panel === panel ? null : panel }
 function track (id: string): void { state.tracked = id }
 </script>
 
@@ -112,14 +122,15 @@ function track (id: string): void { state.tracked = id }
 
     <!-- Hotbar -->
     <div class="gh-hotbar">
-      <div class="gh-slot gh-slot--sword" :title="silver ? 'Silver Sword (F)' : 'Wooden Sword (F)'">
-        <img :src="silver ? icons.iconSilverSword : icons.iconSword" alt="" />
+      <div class="gh-slot gh-slot--sword" :title="swordName + ' (F)'">
+        <img :src="icons[swordIcon]" alt="" />
         <span class="gh-key">F</span>
       </div>
       <div v-for="item in hotbar" :key="item.id" class="gh-slot" :title="item.name">
         <img :src="icons[item.icon]" alt="" />
         <span v-if="item.stack" class="gh-count">{{ item.count }}</span>
         <span v-if="item.id === 'potion'" class="gh-key">Q</span>
+        <span v-if="item.id === 'horseshoe'" class="gh-key">R</span>
         <span v-if="item.id === 'dashCharm'" class="gh-key">⇧</span>
       </div>
       <button type="button" class="gh-btn" title="Bag (I)" @click="togglePanel('bag')">Bag<kbd>I</kbd></button>
@@ -140,6 +151,16 @@ function track (id: string): void { state.tracked = id }
       <div class="gh-quest__bar"><i :style="{ width: (tracked.have / tracked.need * 100) + '%' }" /></div>
       <div class="gh-quest__nudge">{{ tracked.nudge }}</div>
     </div>
+
+    <!-- Bounty -->
+    <div v-if="bounty" class="gh-quest gh-quest--bounty">
+      <div class="gh-quest__title">Bounty: {{ bounty.text }} <span>{{ bounty.have }}/{{ bounty.need }}</span></div>
+      <div class="gh-quest__bar"><i :style="{ width: (bounty.have / bounty.need * 100) + '%' }" /></div>
+      <div class="gh-quest__nudge">{{ bounty.have >= bounty.need ? 'Done! Hand it in at any bounty board.' : `Reward: ${bounty.reward} coins` }}</div>
+    </div>
+
+    <!-- What E does here -->
+    <div v-if="ui.hint && !ui.dialog" class="gh-hint">{{ ui.hint }}</div>
 
     <!-- Banner -->
     <Transition name="gh-pop">
@@ -164,6 +185,7 @@ function track (id: string): void { state.tracked = id }
       <div class="gh-panel__head">
         <button type="button" :class="{ on: ui.panel === 'bag' }" @click="ui.panel = 'bag'">Bag</button>
         <button type="button" :class="{ on: ui.panel === 'journal' }" @click="ui.panel = 'journal'">Quests</button>
+        <button type="button" :class="{ on: ui.panel === 'trophies' }" @click="ui.panel = 'trophies'">Trophies {{ state.trophies.length }}/{{ trophies.length }}</button>
         <button type="button" class="gh-panel__x" aria-label="Close" @click="ui.panel = null">✕</button>
       </div>
       <div v-if="ui.panel === 'bag'" class="gh-panel__body">
@@ -174,13 +196,21 @@ function track (id: string): void { state.tracked = id }
           <span>⚔ {{ state.totalKills }} foes</span>
           <span>🗝 {{ state.chestsOpened }} chests</span>
           <span>✦ {{ state.gatesUsed.length }}/12 gates</span>
+          <span><img :src="icons[swordIcon]" alt="" /> {{ swordName }}</span>
+          <span><img :src="icons.iconArmor" alt="" /> {{ armorName }}</span>
         </div>
         <div v-if="bag.length === 0" class="gh-empty">Your bag is empty. Open chests and talk to people!</div>
         <div v-for="item in bag" :key="item.id" class="gh-item">
           <img :src="icons[item.icon]" alt="" />
           <div><b>{{ item.name }}<template v-if="item.stack"> ×{{ item.count }}</template></b><span>{{ item.description }}</span></div>
         </div>
-        <div class="gh-help">F attack · Shift dash · Q potion · E talk / open · I bag · J quests</div>
+        <div class="gh-help">F attack · Shift dash · Q eat / potion · R ride · E talk, open, fish, plant · I bag · J quests</div>
+      </div>
+      <div v-else-if="ui.panel === 'trophies'" class="gh-panel__body">
+        <div v-for="t in trophies" :key="t.id" class="gh-jq" :class="{ done: t.got, locked: !t.got }">
+          <b>{{ t.got ? '🏆 ' : '🔒 ' }}{{ t.name }}</b>
+          <span>{{ t.text }}</span>
+        </div>
       </div>
       <div v-else class="gh-panel__body">
         <div v-if="journal.length === 0" class="gh-empty">No quests yet. Talk to Elder Bram in the village to begin.</div>
@@ -239,6 +269,10 @@ function track (id: string): void { state.tracked = id }
 .gh-item div { display: flex; flex-direction: column; }
 .gh-item span { opacity: 0.75; }
 .gh-empty { opacity: 0.7; }
+.gh-quest--bounty { top: calc(clamp(0.85rem, 1rem + 1.5vmin, 1.6rem) + 22.5rem); border-right-color: #8ef07a; }
+.gh-quest--bounty .gh-quest__title { color: #8ef07a; }
+.gh-hint { position: absolute; left: 50%; bottom: calc(clamp(0.85rem, 1rem + 1.5vmin, 1.6rem) + 3.4rem); transform: translateX(-50%); padding: 0.4rem 0.8rem; background: #f6ead0; color: #2a1c0c; border: 2px solid #2a1c0c; font-size: 0.72rem; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.gh-jq.locked { opacity: 0.5; cursor: default; }
 .gh-help { margin-top: 0.4rem; opacity: 0.6; font-size: 0.65rem; }
 .gh-jq { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.45rem 0.55rem; background: #2a2236; border-left: 3px solid #6a5a88; cursor: pointer; }
 .gh-jq.pinned { border-left-color: #ffd27a; }

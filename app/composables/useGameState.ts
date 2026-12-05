@@ -13,6 +13,7 @@ import {
   type ItemId,
   type QuestDef
 } from '~/utils/game-data'
+import { BOUNTIES, FOOD, SELL_PRICES, TROPHIES, type TrophyStats } from '~/utils/game-life'
 
 export interface QuestProgress {
   status: 'active' | 'done'
@@ -44,6 +45,16 @@ export interface GameState {
   discovered: number
   /** Bosses beaten at least once. */
   bosses: string[]
+  /** 0 wood, 1 iron, 2 steel. */
+  swordLevel: number
+  /** 0 clothes, 1 leather, 2 chainmail: each tier blocks half a heart. */
+  armorLevel: number
+  /** Planted soil, by tile key, with the wall-clock time it was sown. */
+  plots: Record<string, number>
+  /** The bounty taken from a board, and its counter baseline. */
+  bounty: { index: number; start: number } | null
+  life: { fishCaught: number; harvested: number; cooked: number; bounties: number; nightKills: number; rides: number }
+  trophies: string[]
 }
 
 export interface GameDialog {
@@ -72,7 +83,13 @@ function fresh(): GameState {
     tracked: null,
     actions: {},
     discovered: 0,
-    bosses: []
+    bosses: [],
+    swordLevel: 0,
+    armorLevel: 0,
+    plots: {},
+    bounty: null,
+    life: { fishCaught: 0, harvested: 0, cooked: 0, bounties: 0, nightKills: 0, rides: 0 },
+    trophies: []
   }
 }
 
@@ -81,7 +98,8 @@ function load(): GameState {
   try {
     const raw = window.localStorage.getItem(SAVE_KEY)
     if (!raw) return fresh()
-    return { ...fresh(), ...(JSON.parse(raw) as Partial<GameState>) }
+    const saved = JSON.parse(raw) as Partial<GameState>
+    return { ...fresh(), ...saved, life: { ...fresh().life, ...(saved.life ?? {}) } }
   } catch {
     return fresh()
   }
@@ -90,11 +108,13 @@ function load(): GameState {
 const state = reactive<GameState>(load())
 const ui = reactive({
   dialog: null as GameDialog | null,
-  panel: null as 'bag' | 'journal' | null,
+  panel: null as 'bag' | 'journal' | 'trophies' | null,
   /** A big banner for moments: quest done, ability learned, you fell. */
   banner: null as { title: string; sub: string; at: number } | null,
   /** Bumped on every hit so the HUD hearts can shake. */
-  hurtAt: 0
+  hurtAt: 0,
+  /** What E does with nothing in reach: plant, harvest, fish. */
+  hint: null as string | null
 })
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -217,6 +237,8 @@ function talkTo(type: string): boolean {
     return true
   }
   const done = mine.every((q) => state.quests[q.id]?.status === 'done')
+  // Shopkeepers get on with business once their quests are settled.
+  if (type === 'smithNpc' || type === 'merchantNpc') return false
   if (done) {
     ui.dialog = { speaker: mine[0]!.giverName, text: 'Thank you again, friend. The world is a little safer with you in it.' }
     return true
@@ -245,9 +267,9 @@ function nextTracked(): string | null {
   return QUESTS.find((q) => state.quests[q.id]?.status === 'active')?.id ?? null
 }
 
-/** Take damage in half-hearts. Returns true when the player falls. */
+/** Take damage in half-hearts, less armour. Returns true when the player falls. */
 function hurt(halfHearts: number): boolean {
-  state.health = Math.max(0, state.health - halfHearts)
+  state.health = Math.max(0, state.health - Math.max(1, halfHearts - state.armorLevel))
   ui.hurtAt = Date.now()
   return state.health <= 0
 }
@@ -261,6 +283,96 @@ function drinkPotion(): boolean {
   state.items.potion = count('potion') - 1
   heal(6)
   return true
+}
+
+/** Q: eat the smallest food that is useful, else drink a potion. */
+function eatOrDrink(): string | null {
+  if (state.health >= state.maxHearts * 2) return null
+  const missing = state.maxHearts * 2 - state.health
+  const foods = FOOD.filter((f) => count(f.item) > 0)
+  const pick = foods.find((f) => f.heal >= missing) ?? foods[foods.length - 1]
+  if (pick) {
+    state.items[pick.item] = count(pick.item) - 1
+    heal(pick.heal)
+    return pick.item
+  }
+  return drinkPotion() ? 'potion' : null
+}
+
+/** Sell every fish, carrot and glowcap not needed for a quest. Returns coins earned. */
+function sellProduce(): number {
+  let earned = 0
+  for (const [item, price] of Object.entries(SELL_PRICES) as [ItemId, number][]) {
+    let n = count(item)
+    // Keep glowcaps the witch still wants.
+    if (item === 'glowcap' && state.quests['witch-glowcaps']?.status !== 'done') n = 0
+    if (n <= 0) continue
+    earned += n * price
+    state.items[item] = 0
+  }
+  state.coins += earned
+  return earned
+}
+
+function bountyCounter(index: number): number {
+  const b = BOUNTIES[index]
+  if (!b) return 0
+  if (b.kind === 'kill') return state.kills[b.target ?? ''] ?? 0
+  if (b.kind === 'fish') return state.life.fishCaught
+  if (b.kind === 'harvest') return state.life.harvested
+  return state.life.cooked
+}
+
+function bountyProgress(): [number, number] | null {
+  if (!state.bounty) return null
+  const b = BOUNTIES[state.bounty.index]
+  if (!b) return null
+  return [Math.min(b.count, bountyCounter(state.bounty.index) - state.bounty.start), b.count]
+}
+
+/** Visit a bounty board: hand in a finished bounty, or take a new one. */
+function visitBoard(): void {
+  const progress = bountyProgress()
+  if (state.bounty && progress) {
+    const b = BOUNTIES[state.bounty.index]!
+    if (progress[0] < progress[1]) {
+      ui.dialog = { speaker: 'Bounty Board', text: `Your bounty: ${b.text}. (${progress[0]}/${progress[1]})` }
+      return
+    }
+    state.coins += b.reward
+    state.life.bounties += 1
+    if (state.life.bounties % 3 === 0) addItem('potion')
+    banner('Bounty complete!', `+${b.reward} coins`)
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('pw:sfx', { detail: 'quest' }))
+  }
+  let index = Math.floor(Math.random() * BOUNTIES.length)
+  if (state.bounty && index === state.bounty.index) index = (index + 1) % BOUNTIES.length
+  state.bounty = { index, start: bountyCounter(index) }
+  const b = BOUNTIES[index]!
+  ui.dialog = { speaker: 'Bounty Board', text: `A fresh notice is pinned up: "${b.text}." Come back to any board when it is done.`, reward: `Reward: ${b.reward} coins` }
+}
+
+/** Unlock any trophies newly earned; returns their names. */
+function checkTrophies(): string[] {
+  const s: TrophyStats = {
+    totalKills: state.totalKills,
+    bosses: state.bosses.length,
+    chests: state.chestsOpened,
+    relics: state.taken.filter((k) => k.startsWith('relic:')).length,
+    gates: state.gatesUsed.length,
+    discovered: state.discovered,
+    coins: state.coins,
+    questsDone: Object.values(state.quests).filter((q) => q.status === 'done').length,
+    maxHearts: state.maxHearts,
+    ...state.life
+  }
+  const fresh: string[] = []
+  for (const t of TROPHIES) {
+    if (state.trophies.includes(t.id) || !t.test(s)) continue
+    state.trophies.push(t.id)
+    fresh.push(t.name)
+  }
+  return fresh
 }
 
 function noteKill(type: string): void {
@@ -300,6 +412,11 @@ export function useGameState() {
     noteGate,
     noteAction,
     giverMark,
+    eatOrDrink,
+    sellProduce,
+    bountyProgress,
+    visitBoard,
+    checkTrophies,
     givers: GIVERS,
     take,
     reset

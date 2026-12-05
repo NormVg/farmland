@@ -547,6 +547,125 @@ export const iconHeartContainerSprite = icon((p) => {
   p.set(4, 4.6, RED[4]!)
 })
 
+
+/* --------------------------- life & bounty --------------------------- */
+
+const FISHB: Ramp = ['#1c3a5a', '#2f6a94', '#5aa0c8', '#a8dcf0', '#e8fbff']
+const FISHG: Ramp = ['#6e4a12', '#c8861c', '#f2b830', '#ffe070', '#fff8c8']
+
+function fishShape(p: Paint, r: Ramp, cx: number, len: number, h: number): void {
+  p.poly([[cx - len, 8], [cx - len - 3, 4.5], [cx - len - 3, 11.5]], r[1]!)
+  p.ellipse(cx, 8, len, h, (x, y, u, v) => rampDither(r, 0.7 - v * 0.35 - u * 0.1, x, y))
+  p.poly([[cx - 1, 8 - h], [cx + 2, 8 - h - 2], [cx + 3, 8 - h + 0.6]], r[2]!)
+}
+
+export const iconFishSprite = icon((p) => {
+  fishShape(p, FISHB, 9, 4.5, 2.6)
+  p.outline(0.45, '#0e1a2a')
+  p.set(12, 7, '#0e1a2a')
+})
+
+export const iconBigFishSprite = icon((p) => {
+  fishShape(p, ['#2a3a1a', '#4a6a2a', '#7a9a3a', '#b8d070', '#eef8c0'], 9, 5.5, 3.6)
+  p.outline(0.45, '#141a0a')
+  p.set(13, 7, '#141a0a')
+  for (const x of [7, 9, 11]) p.set(x, 9, '#4a6a2a')
+})
+
+export const iconGoldenFishSprite = icon((p) => {
+  fishShape(p, FISHG, 9, 4.5, 2.8)
+  p.outline(0.45, '#3a2208')
+  p.set(12, 7, '#3a2208')
+  p.set(3, 3, '#fff8c8')
+  p.set(14, 12, '#fff8c8')
+})
+
+export const iconCookedFishSprite = icon((p) => {
+  p.ellipse(8, 11.5, 6.5, 2.6, '#e8e2d6')
+  p.ellipse(8, 11, 6, 2, '#ffffff')
+  fishShape(p, ['#5a2a10', '#8a4a1c', '#c07a34', '#e8b060', '#fff0c0'], 8.5, 4, 2.2)
+  for (const x of [6, 8, 10]) p.line(x, 6.5, x - 1, 9.5, '#5a2a10')
+  p.outline(0.45, '#2a1408')
+})
+
+export const iconFeastSprite = icon((p) => {
+  p.ellipse(8, 12, 7, 2.8, '#c8c0b0')
+  p.ellipse(8, 11.4, 6.4, 2.2, '#f4f0e6')
+  fishShape(p, ['#5a2a10', '#8a4a1c', '#c07a34', '#e8b060', '#fff0c0'], 8.5, 5, 3)
+  p.ellipse(4, 11, 1.4, 1, '#e8792b')
+  p.ellipse(12.6, 11.2, 1.2, 1, '#6ac04a')
+  p.outline(0.45, '#2a1408')
+})
+
+export const iconSeedsSprite = icon((p) => {
+  p.poly([[4, 5], [12, 5], [13, 14], [3, 14]], (x, y, u, v) => rampDither(['#8a6a3a', '#b8945a', '#dcc08a', '#f2e0b0'], 0.6 - u * 0.15 - v * 0.2, x, y))
+  p.rect(4, 4, 8, 1.6, '#8a6a3a')
+  p.ellipse(8, 10, 2.4, 2.4, '#6ac04a')
+  p.set(8, 8, '#3a8a2a')
+  p.outline(0.45, '#2a1c0c')
+})
+
+export const iconCarrotSprite = icon((p) => {
+  p.poly([[5, 6], [10, 4], [12, 6.5], [4, 14.5]], (x, y, u, v) => rampDither(['#8a3a0c', '#c85a14', '#ee8a2a', '#ffc070'], 0.65 - u * 0.25, x, y))
+  p.line(10.5, 4.5, 13, 1.5, '#3a8a2a', 1.4)
+  p.line(11, 5, 14.5, 3.5, '#6ac04a', 1.2)
+  p.line(10, 4.5, 10, 1, '#6ac04a', 1.2)
+  p.outline(0.45, '#2a1408')
+})
+
+export const iconHorseshoeSprite = icon((p) => {
+  p.ellipse(8, 7.5, 5.5, 5.5, (x, y, u, v) => rampDither(['#3e4250', '#6a7080', '#a8b0bc', '#e2e8ee'], 0.6 - u * 0.2 - v * 0.2, x, y))
+  p.ellipse(8, 7.5, 2.8, 3, null)
+  p.rect(5.2, 7.5, 5.6, 7, null)
+  p.rect(2.5, 7.5, 2.7, 6.5, (x, y) => rampDither(['#3e4250', '#6a7080', '#a8b0bc'], 0.6, x, y))
+  p.rect(10.8, 7.5, 2.7, 6.5, (x, y) => rampDither(['#3e4250', '#6a7080', '#a8b0bc'], 0.45, x, y))
+  for (const [x, y] of [[3.5, 9], [3.5, 12], [12, 9], [12, 12], [5, 4], [11, 4]] as const) p.set(x, y, '#1e2028')
+  p.outline(0.45, '#14161c')
+})
+
+export const iconArmorSprite = icon((p) => {
+  p.poly([[3, 3], [6, 2], [10, 2], [13, 3], [13, 9], [8, 14.5], [3, 9]], (x, y, u, v) => rampDither(['#3e4250', '#6a7080', '#a8b0bc', '#e2e8ee'], 0.62 - u * 0.25 - v * 0.15, x, y))
+  p.rect(7.4, 3, 1.2, 10, '#c89a3a')
+  p.rect(4, 6.4, 8, 1.2, '#c89a3a')
+  p.outline(0.45, '#14161c')
+})
+
+export const iconSteelSwordSprite = icon((p) => {
+  p.line(13.6, 1.8, 6, 9.6, (x, y, t) => rampDither(['#5a6070', '#a8b0bc', '#eef2f6'], 0.55 + t * 0.2, x, y), 2.6)
+  p.poly([[3.2, 7.4], [8.6, 13], [7.2, 14.4], [1.8, 9]], '#8a8f9a')
+  p.line(4.6, 11.4, 2, 14, '#4a2c18', 2)
+  p.outline(0.45, '#1a1c22')
+  p.set(12, 3, '#ffffff')
+})
+
+function bountyBoardFrame(): Paint {
+  const p = new Paint(32, 32)
+  const wood = (x: number, y: number, u: number, v: number): Hex => rampDither(WOODS, 0.6 - u * 0.12 - v * 0.15 + (x % 5 === 0 ? -0.12 : 0), x, y)
+  // posts
+  p.rect(4, 8, 3, 23, (x, y) => rampDither(WOODS, 0.45, x, y))
+  p.rect(25, 8, 3, 23, (x, y) => rampDither(WOODS, 0.35, x, y))
+  // little roof
+  p.poly([[1, 8], [16, 1.5], [31, 8], [31, 10], [1, 10]], (x, y, u, v) => rampDither(['#5c1e14', '#8a2e1c', '#b8462a', '#d8684a'], 0.62 - v * 0.3, x, y))
+  // board
+  p.rect(3, 10, 26, 15, wood)
+  p.rect(3, 10, 26, 1, WOODS[0]!)
+  // pinned notices
+  const note = (x: number, y: number, w: number, h: number, c: string): void => {
+    p.rect(x, y, w, h, c)
+    p.rect(x + 1, y + 2, w - 2, 0.8, '#8a7a5a')
+    p.rect(x + 1, y + 4, w - 3, 0.8, '#8a7a5a')
+    p.set(x + w / 2, y + 0.5, '#d83c3a')
+  }
+  note(5, 12, 7, 8, '#f2e8cc')
+  note(13.5, 11.5, 6, 7, '#e8dcb8')
+  note(21, 12.5, 6, 9, '#f6eed8')
+  p.rect(14, 19.5, 5, 4, '#f8d85c')
+  p.set(16.5, 21.5, '#a8771c')
+  p.outline(0.45, '#20140a')
+  return p
+}
+export const bountyBoardSprite: PixelSprite = spriteFrom([bountyBoardFrame()], 150)
+
 export const adventureSprites = {
   slime: slimeSprite,
   fireSlime: fireSlimeSprite,
@@ -555,6 +674,17 @@ export const adventureSprites = {
   wraith: wraithSprite,
   scorpion: scorpionSprite,
   chest: chestSprite,
+  bountyBoard: bountyBoardSprite,
+  iconFish: iconFishSprite,
+  iconBigFish: iconBigFishSprite,
+  iconGoldenFish: iconGoldenFishSprite,
+  iconCookedFish: iconCookedFishSprite,
+  iconFeast: iconFeastSprite,
+  iconSeeds: iconSeedsSprite,
+  iconCarrot: iconCarrotSprite,
+  iconHorseshoe: iconHorseshoeSprite,
+  iconArmor: iconArmorSprite,
+  iconSteelSword: iconSteelSwordSprite,
   chestOpen: chestOpenSprite,
   relic: relicSprite,
   runeBarrier: runeBarrierSprite,

@@ -50,6 +50,8 @@ export interface RenderPlayerState {
   hurt?: boolean
   /** Waist-deep in water: the legs are hidden under a ripple. */
   swimming?: boolean
+  /** In the saddle: a horse is drawn under the player. */
+  riding?: boolean
 }
 
 /** One enemy for a frame (feet position in world pixels). */
@@ -71,7 +73,10 @@ export interface RenderEnemy {
 }
 
 export interface RenderPickup { kind: 'coin' | 'heart'; x: number; y: number; bornAt: number }
-export interface RenderSwing { x: number; y: number; direction: PlayerDirection; bornAt: number; durationMs: number; silver: boolean }
+export type SwordTier = 'wood' | 'iron' | 'steel' | 'silver'
+export interface RenderSwing { x: number; y: number; direction: PlayerDirection; bornAt: number; durationMs: number; silver: boolean; tier?: SwordTier }
+export interface RenderCrop { x: number; y: number; stage: number }
+export interface RenderFishing { x: number; y: number; castAt: number; bite: boolean }
 export interface RenderProjectile { x: number; y: number; vx: number; vy: number; bornAt: number; kind?: 'bone' | 'orb' }
 export interface RenderFloater { x: number; y: number; text: string; color: string; bornAt: number }
 /** A dash: a streak of afterimage sparks from where it began. */
@@ -190,6 +195,8 @@ export interface RenderState {
   floaters?: readonly RenderFloater[] | null
   dash?: RenderDash | null
   projectiles?: readonly RenderProjectile[] | null
+  crops?: readonly RenderCrop[] | null
+  fishing?: RenderFishing | null
   /** Quest markers over characters' heads. */
   markers?: readonly { x: number; y: number; kind: '!' | '?' }[] | null
 }
@@ -2654,6 +2661,10 @@ export class WorldRenderer {
         depth: pickup.y,
         draw: () => this.drawPickup(ctx, pickup, camX, camY, time)
       })),
+      ...(state.crops ?? []).map((crop) => ({
+        depth: crop.y,
+        draw: () => this.drawCrop(ctx, crop, camX, camY, time)
+      })),
       ...this.fishMotions.map((motion) => this.fishItem(ctx, motion, camX, camY, time))
     ].sort((a, b) => a.depth - b.depth)
 
@@ -2984,16 +2995,20 @@ export class WorldRenderer {
     const pose = state.player.actionPose === true && actionLive && !state.player.sitting
       ? actionPoseForEffect(actionLive.kind)
       : null
-    const sprite = this.playerSprite(state.player.direction, pose)
+    if (state.player.direction === 'left' || state.player.direction === 'right') this.rideSide = state.player.direction
+    const mounted = state.player.riding === true && !state.player.swimming
+    // In the saddle the rider always faces the way the horse faces.
+    const facing: PlayerDirection = mounted ? this.rideSide : state.player.direction
+    const sprite = this.playerSprite(facing, pose)
     const count = sprite.frames.length
     if (count === 0) return
     // A seated player holds the rest pose; the sprite drops a touch so the
     // legs read as folded under the body rather than standing on the tile.
     const sitting = state.player.sitting === true
-    const rawFrame = sitting ? 0 : Math.trunc(state.player.frame)
+    const rawFrame = sitting || mounted ? 0 : Math.trunc(state.player.frame)
     const frame = ((rawFrame % count) + count) % count
     const base = sprite.frames[frame]
-    const canvas = this.frameCanvas(pose ? `player-action:${pose}` : 'player', state.player.direction, sprite, frame)
+    const canvas = this.frameCanvas(pose ? `player-action:${pose}` : 'player', facing, sprite, frame)
     if (!canvas || !base) return
     const width = base.width * this.spriteScale
     const height = base.height * this.spriteScale
@@ -3006,6 +3021,29 @@ export class WorldRenderer {
     )
     const sitDrop = sitting ? 6 * this.spriteScale : 0
     if (state.player.hurt && Math.floor(time / 70) % 2 === 0) return
+    if (mounted) {
+      const horse = this.propSprite('horse')
+      const hc = horse ? this.frameCanvas('prop', 'horse', horse, 0, this.rideSide === 'right') : null
+      const hf = horse?.frames[0]
+      if (hc && hf) {
+        const trot = state.player.moving ? Math.round(Math.abs(Math.sin(time / 90)) * 2 * this.spriteScale) : 0
+        const hp = frameBottomPad(hf) * this.spriteScale
+        const hx = Math.round(feetX - hc.width / 2)
+        const hy = Math.round(feetY - hc.height + hp - trot)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'
+        ctx.beginPath()
+        ctx.ellipse(feetX, feetY, hc.width * 0.36, 3 * this.spriteScale, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.drawImage(hc, hx, hy)
+        // Sit in the saddle: the rider's legs hang behind the horse's back.
+        const saddle = Math.round(hc.height * 0.33) + trot
+        const sx = Math.round(feetX - width / 2 + (this.rideSide === 'left' ? 3 : -3) * this.spriteScale)
+        const sy = Math.round(feetY - height + basePad - saddle)
+        const legs = Math.round(height * 0.3)
+        ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height - legs / this.spriteScale * (canvas.height / base.height) * 0 - Math.round(canvas.height * 0.3), sx, sy, width, height - legs)
+        return
+      }
+    }
     if (state.player.swimming) {
       // Waist-deep: draw only the top of the sprite, sunk a little, with a ripple.
       const sink = Math.round(height * 0.38)
@@ -3176,7 +3214,7 @@ export class WorldRenderer {
           ctx.stroke()
         }
         // The sword itself, gripped at the hand.
-        const blade = this.swordCanvas(swing.silver)
+        const blade = this.swordCanvas(swing.tier ?? (swing.silver ? 'silver' : 'wood'))
         ctx.translate(hx, hy)
         ctx.rotate(head + Math.PI / 2)
         ctx.imageSmoothingEnabled = false
@@ -3188,10 +3226,51 @@ export class WorldRenderer {
     }
   }
 
-  private swordCache = new Map<boolean, HTMLCanvasElement>()
+  private rideSide: 'left' | 'right' = 'right'
+
+  /** A carrot plot: sprout, leafy, then ripe with a twinkle. */
+  private drawCrop(ctx: CanvasRenderingContext2D, crop: RenderCrop, camX: number, camY: number, time: number): void {
+    const cx = Math.round(this.projectX(crop.x, crop.y, camX, camY))
+    const cy = Math.round(this.projectY(crop.y, camY))
+    if (cx < -32 || cx > this.viewWidth + 32 || cy < -32 || cy > this.viewHeight + 48) return
+    const s = this.spriteScale
+    // Tilled mound.
+    ctx.fillStyle = '#4a2e1a'
+    ctx.fillRect(cx - 6 * s, cy - 3 * s, 12 * s, 3 * s)
+    ctx.fillStyle = '#6a4428'
+    ctx.fillRect(cx - 5 * s, cy - 4 * s, 10 * s, 1 * s)
+    if (crop.stage === 0) {
+      ctx.fillStyle = '#6ac04a'
+      ctx.fillRect(cx - 2 * s, cy - 6 * s, s, 2 * s)
+      ctx.fillRect(cx + s, cy - 6 * s, s, 2 * s)
+      ctx.fillStyle = '#3a8a2a'
+      ctx.fillRect(cx - s, cy - 5 * s, 2 * s, s)
+      return
+    }
+    const sprite = this.propSprite('carrotCrop')
+    const frame = sprite?.frames[0]
+    const canvas = sprite ? this.frameCanvas('prop', 'carrotCrop', sprite, 0) : null
+    if (!canvas || !frame) return
+    const pad = frameBottomPad(frame) * s
+    const w = canvas.width
+    const h = canvas.height
+    if (crop.stage === 1) {
+      // Leafy: only the lower part of the grown plant shows.
+      const part = Math.round(h * 0.55)
+      ctx.drawImage(canvas, 0, h - part, w, part, cx - w / 2, cy - part + pad - 2 * s, w, part)
+      return
+    }
+    ctx.drawImage(canvas, cx - w / 2, cy - h + pad - 2 * s)
+    if (Math.floor(time / 400 + crop.x) % 4 === 0) {
+      ctx.fillStyle = '#fff8c8'
+      ctx.fillRect(cx + 4 * s, cy - h + pad, s, s)
+    }
+  }
+
+  private swordCache = new Map<SwordTier, HTMLCanvasElement>()
   /** A 7x22 pixel sword pointing up, grip at the bottom. */
-  private swordCanvas(silver: boolean): HTMLCanvasElement {
-    const cached = this.swordCache.get(silver)
+  private swordCanvas(tier: SwordTier): HTMLCanvasElement {
+    const cached = this.swordCache.get(tier)
     if (cached) return cached
     const rows = [
       '...o...',
@@ -3217,9 +3296,13 @@ export class WorldRenderer {
       '.oPPPo.',
       '..ooo..'
     ]
-    const pal: Record<string, string> = silver
-      ? { o: '#1e2738', W: '#ffffff', L: '#d6e4f2', M: '#8ea2bc', G: '#f8d85c', g: '#a8771c', H: '#3a6ad0', h: '#22408a', P: '#4d9cff' }
-      : { o: '#2a160a', W: '#f2d8a4', L: '#c9a066', M: '#8a6234', G: '#c98a4a', g: '#6e3a1c', H: '#7a5128', h: '#52331b', P: '#dca830' }
+    const PALETTES: Record<SwordTier, Record<string, string>> = {
+      wood: { o: '#2a160a', W: '#f2d8a4', L: '#c9a066', M: '#8a6234', G: '#c98a4a', g: '#6e3a1c', H: '#7a5128', h: '#52331b', P: '#dca830' },
+      iron: { o: '#1a1c22', W: '#e4e8ee', L: '#a8aeb8', M: '#6e7480', G: '#8a8f9a', g: '#4e525c', H: '#6a4426', h: '#4a2c18', P: '#8a8f9a' },
+      steel: { o: '#14161c', W: '#ffffff', L: '#d4dce8', M: '#8e9aac', G: '#f8d85c', g: '#a8771c', H: '#5a2a1a', h: '#3a1a10', P: '#d83c3a' },
+      silver: { o: '#1e2738', W: '#ffffff', L: '#d6e4f2', M: '#8ea2bc', G: '#f8d85c', g: '#a8771c', H: '#3a6ad0', h: '#22408a', P: '#4d9cff' }
+    }
+    const pal = PALETTES[tier]
     const c = document.createElement('canvas')
     c.width = 7
     c.height = 22
@@ -3232,7 +3315,7 @@ export class WorldRenderer {
         g.fillRect(x, y, 1, 1)
       }
     })
-    this.swordCache.set(silver, c)
+    this.swordCache.set(tier, c)
     return c
   }
 
@@ -3261,6 +3344,52 @@ export class WorldRenderer {
         ctx.lineTo(tx, ty)
         ctx.stroke()
         ctx.restore()
+      }
+    }
+    const fishing = state.fishing
+    if (fishing) {
+      const s = this.spriteScale
+      const px = this.projectX(state.player.x, state.player.y, camX, camY)
+      const py = this.projectY(state.player.y, camY)
+      const side = state.player.direction === 'left' ? -1 : state.player.direction === 'right' ? 1 : 0
+      const tipX = px + side * 10 * s + (side === 0 ? 6 * s : 0)
+      const tipY = py - 26 * s
+      const bx = this.projectX(fishing.x, fishing.y, camX, camY)
+      const dip = fishing.bite ? 2 * s : Math.round(Math.sin(time / 260) * s)
+      const by = this.projectY(fishing.y, camY) + dip
+      // The rod.
+      ctx.strokeStyle = '#6a4426'
+      ctx.lineWidth = 2 * s
+      ctx.beginPath()
+      ctx.moveTo(px + side * 3 * s, py - 12 * s)
+      ctx.lineTo(tipX, tipY)
+      ctx.stroke()
+      // The line, sagging.
+      ctx.strokeStyle = 'rgba(240, 240, 240, 0.8)'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(tipX, tipY)
+      ctx.quadraticCurveTo((tipX + bx) / 2, Math.max(tipY, by) + 10 * s, bx, by - 2 * s)
+      ctx.stroke()
+      // Ripples, then the float.
+      const ring = ((time - fishing.castAt) % 1400) / 1400
+      ctx.strokeStyle = `rgba(230, 250, 255, ${(fishing.bite ? 0.9 : 0.5) * (1 - ring)})`
+      ctx.beginPath()
+      ctx.ellipse(bx, by, (3 + ring * (fishing.bite ? 10 : 6)) * s, (1 + ring * 2.5) * s, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(Math.round(bx - s), Math.round(by - 3 * s), 2 * s, 2 * s)
+      ctx.fillStyle = '#e83a3a'
+      ctx.fillRect(Math.round(bx - s), Math.round(by - s), 2 * s, 2 * s)
+      if (fishing.bite) {
+        const t = Math.max(2, Math.round(s * 2))
+        const ex = Math.round(px)
+        const ey = Math.round(py - 40 * s - 6 * t)
+        ctx.fillStyle = '#2a1608'
+        ctx.fillRect(ex - 3 * t, ey - t, 6 * t, 10 * t)
+        ctx.fillStyle = '#ffd23a'
+        ctx.fillRect(ex - t, ey, 2 * t, 5 * t)
+        ctx.fillRect(ex - t, ey + 6 * t, 2 * t, 2 * t)
       }
     }
     for (const m of state.markers ?? []) {

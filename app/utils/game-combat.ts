@@ -37,6 +37,8 @@ export interface Enemy {
   throwReadyAt: number
   /** Split off a boss: gone for good once beaten. */
   summoned?: boolean
+  /** Spawned by nightfall; fades at dawn. */
+  night?: boolean
 }
 
 export interface Pickup {
@@ -54,6 +56,7 @@ export interface Swing {
   bornAt: number
   durationMs: number
   silver: boolean
+  tier?: 'wood' | 'iron' | 'steel' | 'silver'
 }
 
 export interface Projectile {
@@ -173,6 +176,29 @@ export function createCombat(world: CombatWorld) {
    * Advance enemies, pickups and floaters. `hostile` is false while the
    * autopilot is strolling, so the idle show never gets the player killed.
    */
+  let isNight = false
+  /**
+   * Nightfall: extra wraiths and bats rise in every wild zone, and every foe
+   * grows bolder. At dawn the night-born fade (unless they are on you).
+   */
+  function setNight(on: boolean, now: number, playerX: number, playerY: number): void {
+    if (on === isNight) return
+    isNight = on
+    if (on) {
+      for (const zone of Object.keys(ENEMY_ZONES)) {
+        for (let i = 0; i < 4; i++) {
+          const e = spawnOne(zone, i % 2 === 0 ? 'wraith' : 'batEnemy', now, playerX, playerY)
+          if (e) { e.night = true; e.summoned = true; enemies.push(e) }
+        }
+      }
+    } else {
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i]!
+        if (e.night && Math.hypot(e.x - playerX, e.y - playerY) > 8 * T) enemies.splice(i, 1)
+      }
+    }
+  }
+
   function update(now: number, dt: number, playerX: number, playerY: number, hostile: boolean): CombatEvents & { picked: Pickup[] } {
     const events: CombatEvents & { picked: Pickup[] } = { hurt: null, killed: [], hits: 0, picked: [] }
     // Split-off slimes vanish for good a moment after they pop.
@@ -204,7 +230,7 @@ export function createCombat(world: CombatWorld) {
       let my = 0
       const staggered = now < enemy.hurtUntil
       if (!staggered) {
-        if (hostile && dist < def.aggro * T) {
+        if (hostile && dist < def.aggro * T * (isNight ? 1.3 : 1)) {
           events.engaged = true
           mx = dx / (dist || 1)
           my = dy / (dist || 1)
@@ -233,7 +259,7 @@ export function createCombat(world: CombatWorld) {
           }
         }
       }
-      const speed = (def.speed * T) / 1000
+      const speed = (def.speed * T * (isNight ? 1.15 : 1)) / 1000
       const len = Math.hypot(mx, my)
       if (len > 0) {
         const step = (speed * dt) / Math.max(1, len)
@@ -304,10 +330,10 @@ export function createCombat(world: CombatWorld) {
   }
 
   /** Swing the sword. Returns the enemies struck (already damaged and knocked back). */
-  function attack(now: number, x: number, y: number, direction: Swing['direction'], damage: number, silver: boolean): CombatEvents {
+  function attack(now: number, x: number, y: number, direction: Swing['direction'], damage: number, silver: boolean, tier?: Swing['tier']): CombatEvents {
     const events: CombatEvents = { hurt: null, killed: [], hits: 0 }
     if (swing && now - swing.bornAt < SWING_MS * 0.8) return events
-    swing = { x, y, direction, bornAt: now, durationMs: SWING_MS, silver }
+    swing = { x, y, direction, bornAt: now, durationMs: SWING_MS, silver, tier }
     const fx = direction === 'left' ? -1 : direction === 'right' ? 1 : 0
     const fy = direction === 'up' ? -1 : direction === 'down' ? 1 : 0
     // The blade sweeps a wide arc in front, centred a little ahead of the chest.
@@ -365,7 +391,7 @@ export function createCombat(world: CombatWorld) {
         if (def.boss) {
           for (let c = 0; c < 6; c++) pickups.push({ kind: 'coin', x: enemy.x + (Math.random() - 0.5) * T * 2, y: enemy.y + (Math.random() - 0.5) * T * 1.4, bornAt: now, value: Math.round(def.coins / 6) })
           pickups.push({ kind: 'heart', x: enemy.x, y: enemy.y + T * 0.5, bornAt: now, value: 6 })
-        } else if (!enemy.summoned) pickups.push({ kind: 'coin', x: enemy.x, y: enemy.y, bornAt: now, value: def.coins })
+        } else if (!enemy.summoned || enemy.night) pickups.push({ kind: 'coin', x: enemy.x, y: enemy.y, bornAt: now, value: def.coins * (isNight ? 2 : 1) })
         if (!def.boss && Math.random() < 0.25) pickups.push({ kind: 'heart', x: enemy.x + T * 0.4, y: enemy.y, bornAt: now, value: 2 })
       }
     }
@@ -388,6 +414,8 @@ export function createCombat(world: CombatWorld) {
     projectiles,
     get swing () { return swing },
     populate,
+    setNight,
+    get night () { return isNight },
     update,
     attack,
     invulnerable,
