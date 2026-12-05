@@ -50,10 +50,12 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 
 ### 🌾 Life in the world
 - **Fishing**: face any water, press `E` to cast, and strike when the float dips. Catch fish, big pike, and the rare golden fish.
-- **Cooking**: campfires turn your catch into grilled fish and feasts. `Q` eats food before potions.
+- **Cooking**: open the cooking menu at any campfire and pick from five recipes (grilled fish, carrot soup, hearty stew, fish feast, golden sushi). Watch it sizzle in the pan.
+- **Eating**: `Q` eats the right-sized meal (or tap *Eat* in your bag). Soups and stews **mend** you over time; golden sushi makes you **lucky** (double coins).
+- **Hunger and energy**: gentle bars that drain while you play. Stay well fed to heal slowly; when energy runs low you get sleepy and slow.
 - **Farming**: buy seeds at the market, plant them on your homestead's soil, and harvest carrots a few minutes later.
 - **Riding**: win over a horse with a carrot, then press `R` anywhere to whistle and ride at double speed.
-- **Sleeping**: sleep in any cottage or tent at night to wake at dawn, healed, with a new respawn point.
+- **Sleeping**: sleep in any cottage or tent at night. The moon rises into the sun and you wake on a new day, rested and healed, with a new respawn point. Nap in the day to top up.
 - **Trading**: sell fish, carrots and glowcaps to the merchant.
 - **18 trophies** to collect.
 

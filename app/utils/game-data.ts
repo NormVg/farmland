@@ -8,6 +8,7 @@ export type ItemId =
   | 'potion' | 'glowcap' | 'runeKey' | 'relic' | 'coin' | 'heartContainer'
   | 'silverSword' | 'dashCharm' | 'swimCharm'
   | 'fish' | 'bigFish' | 'goldenFish' | 'cookedFish' | 'feast' | 'seeds' | 'carrot' | 'horseshoe'
+  | 'carrotSoup' | 'heartyStew' | 'goldenSushi'
 
 export interface ItemDef {
   name: string
@@ -31,8 +32,11 @@ export const ITEMS: Readonly<Record<ItemId, ItemDef>> = {
   fish: { name: 'Raw Fish', icon: 'iconFish', description: 'Cook it at a campfire, or sell it to the merchant.', stack: true },
   bigFish: { name: 'Big Pike', icon: 'iconBigFish', description: 'A whopper! Cook it into a feast.', stack: true },
   goldenFish: { name: 'Golden Fish', icon: 'iconGoldenFish', description: 'Rare and shining. The merchant pays a fortune.', stack: true },
-  cookedFish: { name: 'Grilled Fish', icon: 'iconCookedFish', description: 'Heals 2 hearts. Q eats food before potions.', stack: true },
-  feast: { name: 'Fish Feast', icon: 'iconFeast', description: 'Heals 5 hearts.', stack: true },
+  cookedFish: { name: 'Grilled Fish', icon: 'iconCookedFish', description: 'Heals 2 hearts, fills you up a bit. Q to eat.', stack: true },
+  feast: { name: 'Fish Feast', icon: 'iconFeast', description: 'Heals 5 hearts and fills you right up.', stack: true },
+  carrotSoup: { name: 'Carrot Soup', icon: 'iconSoup', description: 'Warming: heals 2 hearts and slowly mends you for a while.', stack: true },
+  heartyStew: { name: 'Hearty Stew', icon: 'iconStew', description: 'Heals 4 hearts, fills you up, and mends you for a long while.', stack: true },
+  goldenSushi: { name: 'Golden Sushi', icon: 'iconSushi', description: 'Full heal, and luck: coins drop double for two minutes.', stack: true },
   seeds: { name: 'Carrot Seeds', icon: 'iconSeeds', description: 'Plant them on soil at your homestead (E on bare soil).', stack: true },
   carrot: { name: 'Carrot', icon: 'iconCarrot', description: 'Horses love them. Sell, or eat for half a heart.', stack: true },
   horseshoe: { name: 'Horse Whistle', icon: 'iconHorseshoe', description: 'Your horse comes when called. Press R to ride.', stack: false }

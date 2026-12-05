@@ -13,7 +13,7 @@ import {
   type ItemId,
   type QuestDef
 } from '~/utils/game-data'
-import { BOUNTIES, FOOD, SELL_PRICES, TROPHIES, type TrophyStats } from '~/utils/game-life'
+import { BOUNTIES, FOOD, RECIPES, SELL_PRICES, TROPHIES, type BuffId, type FoodDef, type Recipe, type TrophyStats } from '~/utils/game-life'
 
 export interface QuestProgress {
   status: 'active' | 'done'
@@ -55,6 +55,12 @@ export interface GameState {
   bounty: { index: number; start: number } | null
   life: { fishCaught: number; harvested: number; cooked: number; bounties: number; nightKills: number; rides: number }
   trophies: string[]
+  /** Out of 100: drains as you play; eat to refill. */
+  hunger: number
+  /** Out of 100: drains through the day; sleep to refill. */
+  energy: number
+  /** Active food buffs, as wall-clock end times. */
+  buffs: Partial<Record<BuffId, number>>
 }
 
 export interface GameDialog {
@@ -89,7 +95,10 @@ function fresh(): GameState {
     plots: {},
     bounty: null,
     life: { fishCaught: 0, harvested: 0, cooked: 0, bounties: 0, nightKills: 0, rides: 0 },
-    trophies: []
+    trophies: [],
+    hunger: 80,
+    energy: 100,
+    buffs: {}
   }
 }
 
@@ -108,13 +117,15 @@ function load(): GameState {
 const state = reactive<GameState>(load())
 const ui = reactive({
   dialog: null as GameDialog | null,
-  panel: null as 'bag' | 'journal' | 'trophies' | null,
+  panel: null as 'bag' | 'journal' | 'trophies' | 'cook' | null,
   /** A big banner for moments: quest done, ability learned, you fell. */
   banner: null as { title: string; sub: string; at: number } | null,
   /** Bumped on every hit so the HUD hearts can shake. */
   hurtAt: 0,
   /** What E does with nothing in reach: plant, harvest, fish. */
-  hint: null as string | null
+  hint: null as string | null,
+  /** The recipe sizzling over the fire right now. */
+  cooking: null as string | null
 })
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -285,18 +296,51 @@ function drinkPotion(): boolean {
   return true
 }
 
-/** Q: eat the smallest food that is useful, else drink a potion. */
+/** Eat one of this food: heal, fill up, and maybe a buff. */
+function eat(item: ItemId): FoodDef | null {
+  const food = FOOD.find((f) => f.item === item)
+  if (!food || count(item) <= 0) return null
+  state.items[item] = count(item) - 1
+  heal(food.heal)
+  state.hunger = Math.min(100, state.hunger + food.fill)
+  if (food.buff) state.buffs[food.buff.id] = Math.max(state.buffs[food.buff.id] ?? 0, Date.now()) + food.buff.ms
+  return food
+}
+
+/**
+ * Q: eat the smallest food that covers what you are missing (hearts or
+ * hunger), else drink a potion if you are hurt. Returns what was used.
+ */
 function eatOrDrink(): string | null {
-  if (state.health >= state.maxHearts * 2) return null
-  const missing = state.maxHearts * 2 - state.health
+  const missingHp = state.maxHearts * 2 - state.health
+  const missingFill = 100 - state.hunger
+  if (missingHp <= 0 && missingFill < 10) return null
   const foods = FOOD.filter((f) => count(f.item) > 0)
-  const pick = foods.find((f) => f.heal >= missing) ?? foods[foods.length - 1]
-  if (pick) {
-    state.items[pick.item] = count(pick.item) - 1
-    heal(pick.heal)
-    return pick.item
-  }
-  return drinkPotion() ? 'potion' : null
+  const pick = foods.find((f) => f.heal >= missingHp && f.fill >= Math.min(missingFill, 30)) ?? foods[foods.length - 1]
+  if (pick && eat(pick.item)) return pick.item
+  if (missingHp > 0 && drinkPotion()) return 'potion'
+  return null
+}
+
+function buffActive(id: BuffId): boolean {
+  return (state.buffs[id] ?? 0) > Date.now()
+}
+
+/** How many of a recipe you could cook right now. */
+function cookable(recipe: Recipe): number {
+  let n = Infinity
+  for (const [item, need] of Object.entries(recipe.needs) as [ItemId, number][]) n = Math.min(n, Math.floor(count(item) / need))
+  return n === Infinity ? 0 : n
+}
+
+/** Use up one meal's ingredients and make it. */
+function cook(recipeId: string): ItemId | null {
+  const recipe = RECIPES.find((r) => r.id === recipeId)
+  if (!recipe || cookable(recipe) <= 0) return null
+  for (const [item, need] of Object.entries(recipe.needs) as [ItemId, number][]) state.items[item] = count(item) - need
+  addItem(recipe.makes)
+  state.life.cooked += 1
+  return recipe.makes
 }
 
 /** Sell every fish, carrot and glowcap not needed for a quest. Returns coins earned. */
@@ -413,6 +457,10 @@ export function useGameState() {
     noteAction,
     giverMark,
     eatOrDrink,
+    eat,
+    buffActive,
+    cookable,
+    cook,
     sellProduce,
     bountyProgress,
     visitBoard,
