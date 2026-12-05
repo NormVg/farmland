@@ -285,7 +285,7 @@ function track (id: string): void { state.tracked = id }
             <button type="button" :class="{ on: ui.panel === 'journal' }" @click="ui.panel = 'journal'">Quests <kbd>J</kbd></button>
             <button type="button" :class="{ on: ui.panel === 'trophies' }" @click="ui.panel = 'trophies'">Trophies {{ state.trophies.length }}/{{ trophies.length }}</button>
           </template>
-          <strong v-else class="gh-panel__title">Campfire cooking</strong>
+          <strong v-else class="gh-panel__title">{{ ui.cookAt === 'home' ? 'Home kitchen' : 'Campfire cooking' }}</strong>
           <button type="button" class="gh-panel__x" aria-label="Close (Esc)" @click="ui.panel = null">✕</button>
         </header>
 
@@ -319,7 +319,7 @@ function track (id: string): void { state.tracked = id }
         </div>
 
         <div v-else-if="ui.panel === 'cook'" class="gh-panel__body">
-          <p class="gh-lead">The fire crackles. Pick a dish (or press its number).</p>
+          <p class="gh-lead">{{ ui.cookAt === 'home' ? 'Your own stew pot. Everything you cook here makes two servings!' : 'The fire crackles. Pick a dish (or press its number).' }}</p>
           <div v-for="(r, i) in recipes" :key="r.id" class="gh-recipe" :class="{ off: r.can <= 0, busy: ui.cooking === r.id }">
             <kbd>{{ i + 1 }}</kbd>
             <img :src="icons[r.icon]" alt="" class="gh-recipe__dish" />

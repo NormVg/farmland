@@ -12,6 +12,7 @@ import { witchwoodSprites } from '~/utils/pixel-sprite-witchwood'
 import { romanSprites } from '~/utils/pixel-sprite-roman'
 import { portalSprites } from '~/utils/pixel-sprite-portal'
 import { adventureSprites } from '~/utils/pixel-sprite-adventure'
+import { homeSprites } from '~/utils/pixel-sprite-home'
 import { terrainSpriteSet as baseTerrainSprites } from '~/utils/pixel-sprite-terrain'
 import { waterSprites } from '~/utils/pixel-sprite-water'
 import { cliffSprites } from '~/utils/pixel-sprite-cliff'
@@ -354,6 +355,7 @@ export const propSprites = {
   ...romanSprites,
   ...portalSprites,
   ...adventureSprites,
+  ...homeSprites,
   ...hamletSprites,
   ...peopleSprites,
   cannon: garrisonSprites.cannon,
