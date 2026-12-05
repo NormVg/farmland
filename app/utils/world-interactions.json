@@ -776,8 +776,8 @@
     "consequence": "petal-fall"
   },
   "teaHouse": {
-    "verb": "Knock",
-    "label": "Knock at the tea house",
+    "verb": "Visit",
+    "label": "Visit the teahouse (tea by day, a bed by night)",
     "effect": "open",
     "cooldownMs": 900,
     "sound": "interact",
