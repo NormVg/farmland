@@ -1077,6 +1077,11 @@ const enemyStates: RenderEnemy[] = []
 let dashState: RenderDash | null = null
 let dashReadyAt = 0
 let fallen = false
+let inCombat = false
+let combatUntil = 0
+function sfx(name: string): void {
+  window.dispatchEvent(new CustomEvent('pw:sfx', { detail: name }))
+}
 /** Hit-stop freezes the fight for a beat; shake jolts the camera. */
 let hitStopUntil = 0
 let shakeUntil = 0
@@ -1170,6 +1175,7 @@ function adventureInteract(target: AdvTarget, now: number): boolean {
       if (!game.take(target.key)) return true
       renderer.setObjectSprite(target.key, 'chestOpen')
       game.state.chestsOpened += 1
+      sfx('chest')
       const roll = keyRoll(target.key, 7)
       let text: string
       if (roll < 0.12 && game.state.maxHearts < 12) {
@@ -1192,6 +1198,7 @@ function adventureInteract(target: AdvTarget, now: number): boolean {
       if (!game.take(target.key)) return true
       renderer.setObjectHidden(target.key, true)
       game.addItem('relic')
+      sfx('relic')
       const found = game.state.taken.filter((k) => k.startsWith('relic:')).length
       game.banner('Ancient Relic found!', `${found} of 12`)
       scene('A golden relic from a lost age. Old Inga in the Frozen Crags collects these.', 'temple-light')
@@ -1201,6 +1208,7 @@ function adventureInteract(target: AdvTarget, now: number): boolean {
       if (!game.take(target.key)) return true
       renderer.setObjectHidden(target.key, true)
       game.addItem('glowcap')
+      sfx('coin')
       scene(`You pick a glowing mushroom. (${game.count('glowcap')} glowcaps)`, 'harvest-pop')
       return true
     }
@@ -1213,6 +1221,7 @@ function adventureInteract(target: AdvTarget, now: number): boolean {
         game.take(objectKey(o))
         openBarrier(o)
       }
+      sfx('unseal')
       scene('The Rune Key glows, and the barrier dissolves into light!', 'aurora-burst')
       return true
     }
@@ -1225,7 +1234,7 @@ function onTouchAct(event: Event): void {
   const now = performance.now()
   if (name === 'attack') attack(now)
   else if (name === 'dash') dash(now)
-  else if (name === 'potion') game.drinkPotion()
+  else if (name === 'potion') { if (game.drinkPotion()) sfx('potion') }
   else if (name === 'interact') {
     if (game.ui.dialog) game.ui.dialog = null
     else interactions.interact(now)
@@ -1240,7 +1249,10 @@ function attack(now: number): void {
   for (const type of events.killed) game.noteKill(type)
   if (events.killed.length) jolt(now, 5, 180, 90)
   else if (events.hits) jolt(now, 3, 110, 55)
-  window.dispatchEvent(new CustomEvent('pw:interact', { detail: { cue: events.hits ? 'interact' : 'rustle', type: 'sword', x: 0, y: 0 } }))
+  sfx('swing')
+  if (events.killed.length) sfx('kill')
+  else if (events.hits) sfx('hit')
+  if (events.deflected) sfx('tink')
 }
 
 function dash(now: number): void {
@@ -1256,6 +1268,7 @@ function dash(now: number): void {
   }
   dashState = { fromX, fromY, toX: player.x, toY: player.y, bornAt: now }
   dashReadyAt = now + 650
+  sfx('dash')
   combat.grantInvuln(now, 260)
   autopilot.noteUserInput(now)
 }
@@ -1263,6 +1276,7 @@ function dash(now: number): void {
 function fall(now: number): void {
   fallen = true
   game.banner('You fainted...', 'You wake at the last portal gate')
+  sfx('faint')
   window.setTimeout(() => {
     const at = game.state.respawn ?? { x: worldMap.spawn.x, y: worldMap.spawn.y }
     player.x = at.x * tileSize + tileSize / 2
@@ -1292,12 +1306,21 @@ function updateAdventure(now: number, dt: number): void {
   for (const p of events.picked) {
     if (p.kind === 'coin') game.addItem('coin', p.value)
     else game.heal(p.value)
+    sfx(p.kind)
+  }
+  if (events.thrown) sfx('throw')
+  // Battle music while something is hunting you, and a few seconds after.
+  if (events.engaged) combatUntil = now + 3500
+  const fighting = now < combatUntil && !fallen
+  if (fighting !== inCombat) {
+    inCombat = fighting
+    window.dispatchEvent(new CustomEvent('pw:combat', { detail: fighting }))
   }
   if (events.hurt) {
     jolt(now, 7, 240)
+    sfx('hurt')
     if (game.hurt(events.hurt.damage)) fall(now)
     else shovePlayer(events.hurt.fromX, events.hurt.fromY, 1.2, 220)
-    window.dispatchEvent(new CustomEvent('pw:interact', { detail: { cue: 'rustle', type: 'hurt', x: 0, y: 0 } }))
   }
   // Only enemies near the camera are handed to the renderer.
   enemyStates.length = 0
@@ -1976,7 +1999,7 @@ function onInteractionKey(event: KeyboardEvent): void {
   if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') { event.preventDefault(); dash(now); return }
   if (event.code === 'KeyQ') {
     event.preventDefault()
-    if (game.drinkPotion()) combat.floaters.push({ x: player.x, y: player.y - tileSize, text: '+3\u2665', color: '#ff5a6a', bornAt: now })
+    if (game.drinkPotion() && (sfx('potion'), true)) combat.floaters.push({ x: player.x, y: player.y - tileSize, text: '+3\u2665', color: '#ff5a6a', bornAt: now })
     return
   }
   if (event.code === 'KeyI' || event.code === 'KeyB') { event.preventDefault(); game.ui.panel = game.ui.panel === 'bag' ? null : 'bag'; return }

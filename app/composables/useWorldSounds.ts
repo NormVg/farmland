@@ -1,7 +1,8 @@
 import { getCurrentInstance, onBeforeUnmount, onMounted, type Ref } from 'vue'
 import { useState } from '#imports'
 import { createCollisionGrid, worldMap } from '~/utils/world-map'
-import { musicEnabled, startMusic, stopMusic } from '~/utils/chiptune'
+import { musicEnabled, setMusicCombat, startMusic, stopMusic } from '~/utils/chiptune'
+import { playSfx, type SfxName } from '~/utils/combat-sfx'
 import {
   configureUISounds,
   getAudioContext,
@@ -1610,6 +1611,18 @@ export function useWorldSounds (): WorldSounds {
     }
     window.addEventListener('pw:interact', onInteract)
 
+    // Adventure: one-shot effects, and the battle layer of the music.
+    const onSfx = (event: Event): void => {
+      if (muted.value || !unlocked.value) return
+      const ctx = getAudioContext()
+      if (ctx) playSfx(ctx, (event as CustomEvent<SfxName>).detail)
+    }
+    const onCombat = (event: Event): void => {
+      setMusicCombat((event as CustomEvent<boolean>).detail === true)
+    }
+    window.addEventListener('pw:sfx', onSfx)
+    window.addEventListener('pw:combat', onCombat)
+
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     reducedMotion.value = motionQuery.matches
     const onMotionChange = (event: MediaQueryListEvent): void => {
@@ -1648,6 +1661,8 @@ export function useWorldSounds (): WorldSounds {
       window.removeEventListener('pw:player-move', onPlayerMove)
       window.removeEventListener('pw:landmark', onLandmark)
       window.removeEventListener('pw:interact', onInteract)
+      window.removeEventListener('pw:sfx', onSfx)
+      window.removeEventListener('pw:combat', onCombat)
       motionQuery.removeEventListener('change', onMotionChange)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       detachGlobalLayer = null

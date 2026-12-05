@@ -85,6 +85,12 @@ export interface CombatEvents {
   hurt: { damage: number; fromX: number; fromY: number } | null
   killed: string[]
   hits: number
+  /** Something is chasing the player this frame. */
+  engaged?: boolean
+  /** A projectile was thrown this frame. */
+  thrown?: boolean
+  /** The sword knocked a projectile away. */
+  deflected?: boolean
 }
 
 export const SWING_MS = 260
@@ -182,6 +188,7 @@ export function createCombat(world: CombatWorld) {
       const staggered = now < enemy.hurtUntil
       if (!staggered) {
         if (hostile && dist < def.aggro * T) {
+          events.engaged = true
           mx = dx / (dist || 1)
           my = dy / (dist || 1)
           // Bats swoop in a wobbling line.
@@ -230,6 +237,7 @@ export function createCombat(world: CombatWorld) {
       if (ranged && hostile && !staggered && now >= enemy.throwReadyAt && dist > 1.4 * T && dist < ranged.range * T) {
         const v = (ranged.speed * T) / 1000
         projectiles.push({ x: enemy.x, y: enemy.y - T * 0.4, vx: (dx / dist) * v, vy: (dy / dist) * v, bornAt: now, damage: def.damage, kind: 'bone' })
+        events.thrown = true
         enemy.throwReadyAt = now + ranged.cooldownMs * (0.8 + Math.random() * 0.4)
       }
       // Contact bite.
@@ -289,7 +297,7 @@ export function createCombat(world: CombatWorld) {
       if (Math.hypot(p.x - ox, p.y - oy) < TILE_REACH * T) {
         floaters.push({ x: p.x, y: p.y - T * 0.3, text: 'tink!', color: '#bfe6ff', bornAt: now })
         projectiles.splice(i, 1)
-        events.hits += 1
+        events.deflected = true
       }
     }
     for (const enemy of enemies) {

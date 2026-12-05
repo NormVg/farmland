@@ -182,6 +182,7 @@ function talkTo(type: string): boolean {
     if (state.tracked === quest.id) state.tracked = nextTracked()
     ui.dialog = { speaker: quest.giverName, text: quest.done, reward: rewardText(quest) }
     banner('Quest complete!', quest.title)
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('pw:sfx', { detail: r.ability ? 'ability' : 'quest' }))
     return true
   }
   const offer = mine.find(available)
@@ -190,6 +191,7 @@ function talkTo(type: string): boolean {
     state.tracked = offer.id
     ui.dialog = { speaker: offer.giverName, text: offer.offer, reward: `Reward: ${rewardText(offer)}` }
     banner('New quest', offer.title)
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('pw:sfx', { detail: 'coin' }))
     return true
   }
   const done = mine.every((q) => state.quests[q.id]?.status === 'done')

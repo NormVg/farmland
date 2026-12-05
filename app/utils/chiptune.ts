@@ -80,6 +80,11 @@ interface Engine {
   noise: AudioBuffer
   /** The lead and arp bus, with a soft tape echo. */
   echo: GainNode
+  /** The battle layer: driving bass and drums, faded in during fights. */
+  battle: GainNode
+  /** The calm lead and arp, ducked during fights. */
+  calm: GainNode
+  combat: boolean
   timer: number
   nextBar: number
   bar: number
@@ -109,9 +114,9 @@ function tone(e: Engine, wave: PeriodicWave | OscillatorType, f: number, at: num
   osc.stop(at + dur + 0.02)
 }
 
-function drum(e: Engine, at: number, kind: 'kick' | 'snare' | 'hat'): void {
+function drum(e: Engine, at: number, kind: 'kick' | 'snare' | 'hat', bus: AudioNode = e.out, boost = 1): void {
   if (kind === 'kick') {
-    tone(e, 'sine', 120, at, 0.22, 0.32, 0.35)
+    tone(e, 'sine', 120, at, 0.22, 0.32 * boost, 0.35, bus)
     return
   }
   const src = e.ctx.createBufferSource()
@@ -121,10 +126,10 @@ function drum(e: Engine, at: number, kind: 'kick' | 'snare' | 'hat'): void {
   filter.frequency.value = kind === 'hat' ? 6000 : 2400
   const g = e.ctx.createGain()
   const dur = kind === 'hat' ? 0.05 : 0.06
-  const vol = kind === 'hat' ? 0.025 : 0.05
+  const vol = (kind === 'hat' ? 0.025 : 0.05) * boost
   g.gain.setValueAtTime(vol, at)
   g.gain.exponentialRampToValueAtTime(0.0001, at + dur)
-  src.connect(filter).connect(g).connect(e.out)
+  src.connect(filter).connect(g).connect(bus)
   src.start(at)
   src.stop(at + dur + 0.02)
 }
@@ -163,6 +168,43 @@ function scheduleBar(e: Engine, at: number, bar: number, pass: number): void {
   drum(e, at + 4 * EIGHTH, 'kick')
   for (let i = 1; i < 8; i += 2) drum(e, eighthAt(at, i), 'hat')
   drum(e, at + 6 * EIGHTH, 'snare')
+  // Always scheduled (silent at rest), so a fight swells in mid-bar.
+  scheduleBattle(e, at, chord)
+}
+
+/**
+ * The fight layer over the same chords: a pumping octave bass in straight
+ * eighths, four-on-the-floor kicks, a backbeat snare, sixteenth hats and a
+ * minor stab, so the calm tune turns urgent without changing key.
+ */
+function scheduleBattle(e: Engine, at: number, chord: readonly string[]): void {
+  const b = e.battle
+  const step = EIGHTH
+  for (let i = 0; i < 8; i++) {
+    const t = at + i * step
+    tone(e, e.lead, freq(chord[0]!, i % 2 === 0 ? 2 : 3), t, step * 0.7, 0.11, 0, b)
+  }
+  for (let i = 0; i < 4; i++) drum(e, at + i * 2 * step, 'kick', b, 1.4)
+  drum(e, at + 2 * step, 'snare', b, 2.2)
+  drum(e, at + 6 * step, 'snare', b, 2.2)
+  for (let i = 0; i < 16; i++) drum(e, at + i * step / 2, 'hat', b, i % 2 === 0 ? 1.4 : 0.8)
+  // A stab of the chord's upper notes on the and-of-two and four.
+  for (const k of [3, 7]) {
+    for (const name of chord.slice(1, 3)) tone(e, e.arp, freq(name, 4), at + k * step, step * 0.6, 0.035, 0, b)
+  }
+}
+
+/** Fade the battle layer in or out; the calm lead ducks while it plays. */
+export function setMusicCombat(on: boolean): void {
+  const e = engine
+  if (!e || e.combat === on) return
+  e.combat = on
+  const now = e.ctx.currentTime
+  for (const [node, target, time] of [[e.battle, on ? 1 : 0.0001, on ? 0.6 : 2.5], [e.calm, on ? 0.45 : 1, on ? 0.6 : 2.5]] as const) {
+    node.gain.cancelScheduledValues(now)
+    node.gain.setValueAtTime(Math.max(0.0001, node.gain.value), now)
+    node.gain.exponentialRampToValueAtTime(target, now + time)
+  }
 }
 
 function tick(): void {
@@ -216,10 +258,16 @@ export function startMusic(ctx: AudioContext): void {
   feedback.gain.value = 0.32
   const wet = ctx.createGain()
   wet.gain.value = 0.35
-  echo.connect(out)
+  const calm = ctx.createGain()
+  calm.gain.value = 1
+  calm.connect(out)
+  const battle = ctx.createGain()
+  battle.gain.value = 0.0001
+  battle.connect(out)
+  echo.connect(calm)
   echo.connect(delay)
   delay.connect(feedback).connect(delay)
-  delay.connect(wet).connect(out)
+  delay.connect(wet).connect(calm)
   const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.3), ctx.sampleRate)
   const data = noise.getChannelData(0)
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
@@ -230,6 +278,9 @@ export function startMusic(ctx: AudioContext): void {
     arp: pulseWave(ctx, 0.125),
     noise,
     echo,
+    battle,
+    calm,
+    combat: false,
     timer: 0,
     nextBar: ctx.currentTime + 0.15,
     bar: 0,
