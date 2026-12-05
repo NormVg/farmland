@@ -302,9 +302,22 @@
       ]
     },
     {
+      "id": "copperdeep",
+      "label": "Copperdeep Mines",
+      "x0": 0,
+      "y0": 300,
+      "x1": 31,
+      "y1": 347,
+      "biome": "a working copper quarry under a cliff",
+      "focal": "the great headframe",
+      "landmarks": [
+        "copperdeep"
+      ]
+    },
+    {
       "id": "hearth-woods",
       "label": "Hearth Woods",
-      "x0": 0,
+      "x0": 32,
       "y0": 300,
       "x1": 63,
       "y1": 347,

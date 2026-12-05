@@ -180,6 +180,18 @@
     "forge",
     "warBanner",
     "spearRack",
-    "supplyCart"
+    "supplyCart",
+    "mineShaft",
+    "mineHeadframe",
+    "stampMill",
+    "mineCart",
+    "oreCopper",
+    "oreIron",
+    "oreGold",
+    "crystalOre",
+    "timberSupport",
+    "minerLamp",
+    "toolRack",
+    "rubblePile"
   ]
 }

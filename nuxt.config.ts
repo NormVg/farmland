@@ -26,11 +26,28 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content:
-            'A hand-built pixel-art continent with day and night, weather and twenty regions to explore, from frozen crags to a smoking volcano. Wander it yourself, or rest and watch it play on its own.'
+            'Farmland is a free, cozy pixel-art world in your browser: twenty-four regions, day and night, weather, a living village, castles and dragons. Wander it yourself, or rest and watch it play on its own.'
         },
-        { name: 'theme-color', content: '#16211a' }
+        { name: 'theme-color', content: '#16211a' },
+        { name: 'color-scheme', content: 'dark' },
+        { name: 'application-name', content: 'Farmland' },
+        { name: 'apple-mobile-web-app-title', content: 'Farmland' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
+        { name: 'format-detection', content: 'telephone=no' },
+        { name: 'author', content: 'NormVg' },
+        { name: 'keywords', content: 'pixel art game, cozy game, browser game, exploration game, open world, free online game, pixel world, village, dragon, castle' }
       ],
-      link: [{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }]
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
+        { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png' },
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' },
+        { rel: 'preload', as: 'font', type: 'font/woff2', href: '/fonts/pixelify-sans.woff2', crossorigin: 'anonymous' }
+      ]
     }
   }
 })

@@ -61,3 +61,11 @@ every work burst.
    on wet regions, crickets at night.
 3. Commit the region fragments under `scripts/fragments/`, so the world can
    be reassembled from the repository.
+
+## Copperdeep Mines, the full-size map, finer art (Dec 2026)
+- **Copperdeep Mines** (x0-31, y300-347, carved from Hearth Woods): cliff face with two timbered adits, a headframe over the deep shaft, rail lines (flat floor decals: `FLOOR_TYPES` in the renderer), a stamp mill, ore heaps (copper, iron, gold), glowing crystals, lamps, pit props, miners and a foreman. Art: `pixel-sprite-mining.ts`. Layout script: scratchpad `build_mines.py`.
+- **Interactions**: new consequences ore-strike, stamp-thud, hoist-ride, crystal-chime, lamp-lit for the mine; wish-coin (fountain), falls-rainbow (waterfall), keep-fanfare (keep) as signature moments; mine-cart, penguin-slide and coconut-fall redrawn.
+- **Paint supersampling**: `Paint` paints every art pixel as 2x2 fine pixels (`RES`), so shapes, dithering and outlines come out at native resolution; `new Paint(w, h, 1)` paints natively (export with `spriteFrom(f, ms, 1)`). The cat and the phoenix are native-resolution art.
+- **Phoenix** repainted (`pixel-sprite-phoenix.ts`).
+- **Shadows** size and centre on each sprite's actual ground contact (`frameContact`), so props no longer look like they float.
+- **Map**: opens full screen at cover zoom centred on the player, in a 4 px/tile chart render (`buildBigMapBase`); the fill button flips to the whole world. The box uses the real 256x356 aspect.

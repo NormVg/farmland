@@ -439,6 +439,22 @@ onBeforeUnmount(() => {
     </Transition>
 
     <div class="pw-screen__hud">
+      <!-- For search engines, answer engines and screen readers: what this place is. -->
+      <section class="pw-sr-only" aria-label="About Farmland">
+        <h1>Farmland: a cozy pixel world that lives on its own</h1>
+        <p>
+          Farmland is a free pixel-art exploration game that runs in your browser on desktop and phone.
+          Wander a hand-built continent of twenty-four regions with a day-and-night cycle and weather:
+          snowy crags and frozen falls, a red-rock gorge with a dragon's den and a princess in her tower,
+          a castle garrison with catapults and trebuchets, a haunted jungle, desert oases, a smoking volcano,
+          a phoenix roost, crystal hills and the riverside village of Hearthwick with its market, tavern and mill.
+        </p>
+        <p>
+          Walk with WASD, the arrow keys or the on-screen joystick, interact with E or the action button,
+          and open the world map with M. Rest, and the keeper goes about his day on his own.
+        </p>
+      </section>
+
       <!-- What the forest said, audible and invisible. -->
       <p class="pw-sr-only" aria-live="polite">{{ message }}</p>
 

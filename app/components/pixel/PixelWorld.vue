@@ -681,7 +681,7 @@ cat.aimY = cat.y
 /** Object types that walk around instead of standing on their placed tile. */
 const ROAMER_TYPES = new Set([
   'knight', 'witch', 'soldier', 'archer', 'spearman', 'captain',
-  'villagerMan', 'villagerWoman', 'villagerChild', 'farmerNpc', 'merchantNpc', 'elderNpc', 'smithNpc'
+  'villagerMan', 'villagerWoman', 'villagerChild', 'farmerNpc', 'merchantNpc', 'elderNpc', 'smithNpc', 'minerNpc', 'foremanNpc'
 ])
 
 const interactions = useWorldInteractions({
@@ -1140,7 +1140,159 @@ function buildMinimapBase(): void {
     baseCtx.fillRect(object.x, object.y, width, height)
   }
   minimapBase = base
+  buildBigMapBase()
   drawMinimap(performance.now(), true)
+}
+
+/* ---- The full-size world map: four pixels per tile, drawn like a chart ---- */
+const MAP_SCALE = 4
+const bigMapEl = ref<HTMLCanvasElement | null>(null)
+let bigMapCtx: CanvasRenderingContext2D | null = null
+let bigMapBase: HTMLCanvasElement | null = null
+
+function mapHash(x: number, y: number): number {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263)
+  h = Math.imul(h ^ (h >>> 13), 1274126177)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+
+function shadeHex(hex: string, f: number): string {
+  const n = parseInt(hex.slice(1), 16)
+  const c = (v: number): number => Math.max(0, Math.min(255, Math.round(v * f)))
+  return `rgb(${c((n >> 16) & 255)}, ${c((n >> 8) & 255)}, ${c(n & 255)})`
+}
+
+const BIG_ROOF: Readonly<Record<string, string>> = {
+  villageHouseA: '#b5523a', villageHouseB: '#c9a24a', villageHouseC: '#4f6aa0', bakery: '#a8432e',
+  tavern: '#8a4a2a', chapelSmall: '#5a6278', waterWheelHouse: '#a8502e', cottage: '#b5523a',
+  house: '#b5523a', barn: '#a8322a', windmill: '#c9b48a', keep: '#7a7680', gatehouse: '#7a7680',
+  tower: '#6a6a7a', castleWall: '#8a8690', armyTent: '#5a7ab8', commandTent: '#b83a3a'
+}
+
+function buildBigMapBase(): void {
+  const canvas = bigMapEl.value
+  if (!canvas) return
+  bigMapCtx = canvas.getContext('2d')
+  const S = MAP_SCALE
+  const base = document.createElement('canvas')
+  base.width = worldMap.width * S
+  base.height = worldMap.height * S
+  const ctx = base.getContext('2d')
+  if (!ctx || !bigMapCtx) return
+  const ground = (x: number, y: number): string => worldMap.ground[y]?.charAt(x) ?? '~'
+  const isWater = (ch: string): boolean => ch === '~'
+  for (let y = 0; y < worldMap.height; y += 1) {
+    for (let x = 0; x < worldMap.width; x += 1) {
+      const ch = ground(x, y)
+      const color = MINIMAP_GROUND[ch] ?? '#6fae5c'
+      // Gentle per-tile variation so big fields read as terrain, not paint.
+      ctx.fillStyle = shadeHex(color, 0.94 + mapHash(x, y) * 0.1)
+      ctx.fillRect(x * S, y * S, S, S)
+      if (isWater(ch)) {
+        // Foam where water meets land, on the water side.
+        ctx.fillStyle = 'rgba(214, 238, 248, 0.75)'
+        if (!isWater(ground(x, y - 1))) ctx.fillRect(x * S, y * S, S, 1)
+        if (!isWater(ground(x, y + 1))) ctx.fillRect(x * S, y * S + S - 1, S, 1)
+        if (!isWater(ground(x - 1, y))) ctx.fillRect(x * S, y * S, 1, S)
+        if (!isWater(ground(x + 1, y))) ctx.fillRect(x * S + S - 1, y * S, 1, S)
+      } else if (ch === 'X') {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)'
+        if (ground(x, y - 1) !== 'X') ctx.fillRect(x * S, y * S, S, 1)
+      }
+    }
+  }
+  for (const object of worldMap.objects) {
+    const w = Math.max(1, Math.floor(object.width ?? 1))
+    const h = Math.max(1, Math.floor(object.height ?? 1))
+    const px = object.x * S
+    const py = object.y * S
+    const roof = BIG_ROOF[object.type]
+    if (MINIMAP_TREES.has(object.type) || MINIMAP_HAUNTED.has(object.type)) {
+      // A round canopy with a lit top-left and a shadow below.
+      const dark = MINIMAP_HAUNTED.has(object.type) ? '#3a2f4a' : object.type === 'cherryTree' ? '#c97aa0' : '#2f6a33'
+      ctx.fillStyle = 'rgba(10, 20, 10, 0.35)'
+      ctx.fillRect(px + 1, py + 3, 3, 1)
+      ctx.fillStyle = dark
+      ctx.fillRect(px + 1, py, 2, 3)
+      ctx.fillRect(px, py + 1, 4, 1)
+      ctx.fillStyle = shadeHex(dark.length === 7 ? dark : '#2f6a33', 1.45)
+      ctx.fillRect(px + 1, py, 1, 1)
+    } else if (roof || MINIMAP_BUILDINGS.has(object.type)) {
+      const color = roof ?? '#c9a76a'
+      ctx.fillStyle = 'rgba(10, 14, 10, 0.35)'
+      ctx.fillRect(px + 1, py + 1, w * S, h * S)
+      ctx.fillStyle = color
+      ctx.fillRect(px, py, w * S, h * S - 1)
+      ctx.fillStyle = shadeHex(color, 1.25)
+      ctx.fillRect(px, py, w * S, 1)
+      ctx.fillStyle = shadeHex(color, 0.6)
+      ctx.fillRect(px, py + h * S - 1, w * S, 1)
+    } else {
+      const color = minimapObjectColor(object.type)
+      if (color === null) continue
+      ctx.fillStyle = color
+      ctx.fillRect(px + 1, py + 1, Math.max(2, w * S - 2), Math.max(2, h * S - 2))
+    }
+  }
+  bigMapBase = base
+}
+
+function drawBigMap(now: number): void {
+  const ctx = bigMapCtx
+  if (!ctx || !bigMapBase) return
+  const S = MAP_SCALE
+  ctx.clearRect(0, 0, worldMap.width * S, worldMap.height * S)
+  ctx.drawImage(bigMapBase, 0, 0)
+  for (const landmark of worldMap.landmarks) {
+    const x = landmark.x * S + S / 2
+    const y = landmark.y * S + S / 2
+    if (discovered.has(landmark.id)) {
+      // A gold map pin.
+      ctx.fillStyle = '#2c2416'
+      ctx.fillRect(x - 4, y - 9, 8, 8)
+      ctx.fillRect(x - 1, y - 2, 2, 3)
+      ctx.fillStyle = '#ffd24a'
+      ctx.fillRect(x - 3, y - 8, 6, 6)
+      ctx.fillStyle = '#fff4c0'
+      ctx.fillRect(x - 2, y - 7, 2, 2)
+    } else {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'
+      ctx.fillRect(x - 1, y - 1, 3, 3)
+    }
+  }
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+  ctx.lineWidth = 2
+  ctx.strokeRect(camera.x / tileSize * S, camera.y / tileSize * S, VIEW_W / tileSize * S, VIEW_H / tileSize * S)
+  ctx.fillStyle = '#ff9c40'
+  ctx.fillRect(cat.x / tileSize * S - 2, cat.y / tileSize * S - 2, 4, 4)
+  const px = player.x / tileSize * S
+  const py = player.y / tileSize * S
+  const pulse = 5 + Math.abs(Math.sin(now / 350)) * 4
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.arc(px, py, pulse, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.fillStyle = '#ff3b30'
+  ctx.fillRect(px - 2, py - 2, 5, 5)
+}
+
+/** The zoom at which the map covers the whole screen. */
+function mapCoverZoom(): number {
+  const box = mapBoxEl.value
+  const overlay = box?.closest('.pixel-world__map') as HTMLElement | null
+  if (!box || !overlay || !box.offsetWidth || !box.offsetHeight) return 1
+  const cover = Math.max(overlay.clientWidth / box.offsetWidth, overlay.clientHeight / box.offsetHeight)
+  return Math.max(MAP_ZOOM_MIN, Math.min(MAP_ZOOM_MAX, cover))
+}
+
+/** Fill the screen with the map (cover) instead of fitting it whole. */
+function fillMapScreen(): void {
+  const cover = mapCoverZoom()
+  const target = Math.abs(mapZoom.value - cover) < 0.05 ? 1 : cover
+  mapZoom.value = Math.max(MAP_ZOOM_MIN, Math.min(MAP_ZOOM_MAX, target))
+  if (target === 1) mapPan.value = { x: 0, y: 0 }
+  else centerMapOnPlayer()
 }
 
 /** Live overlay: landmarks, the camera frame, Willow, and the player dot. */
@@ -1156,10 +1308,13 @@ function toggleMap(open = !mapOpen.value): void {
   mapOpen.value = open
   if (open) {
     drawMinimap(performance.now(), true)
-    // Touch screens open close in on the player; a desk shows the whole land.
-    const coarse = window.matchMedia?.('(pointer: coarse)').matches === true
-    mapZoom.value = coarse ? 2.6 : 1
-    centerMapOnPlayer()
+    // Open full size: the map fills the whole screen, centred on the player.
+    // The fill button flips back to the whole world at a glance.
+    mapZoom.value = 1
+    void nextTick(() => {
+      mapZoom.value = mapCoverZoom()
+      centerMapOnPlayer()
+    })
   }
   emit('map-open', open)
 }
@@ -1169,10 +1324,11 @@ const mapBoxEl = ref<HTMLElement | null>(null)
 const mapZoom = ref(1)
 const mapPan = ref({ x: 0, y: 0 })
 const MAP_ZOOM_MIN = 1
-const MAP_ZOOM_MAX = 6
+const MAP_ZOOM_MAX = 10
 const mapPointers = new Map<number, { x: number; y: number }>()
 let mapPinchDistance = 0
 
+const mapAspect = { aspectRatio: `${worldMap.width} / ${worldMap.height}` }
 const mapBoxStyle = computed(() => (mapOpen.value
   ? { transform: `translate(${mapPan.value.x}px, ${mapPan.value.y}px) scale(${mapZoom.value})` }
   : undefined))
@@ -1268,6 +1424,10 @@ function drawMinimap(now: number, force = false): void {
   if (!minimapVisible.value && !mapOpen.value) return
   if (!force && now < minimapNextAt) return
   minimapNextAt = now + 90
+  if (mapOpen.value) {
+    drawBigMap(now)
+    return
+  }
   const ctx = minimapCtx
   ctx.clearRect(0, 0, worldMap.width, worldMap.height)
   ctx.drawImage(minimapBase, 0, 0)
@@ -1469,15 +1629,25 @@ defineExpose({
         <button type="button" aria-label="Zoom in" @click.stop="zoomMap(1.5)">+</button>
         <button type="button" aria-label="Zoom out" @click.stop="zoomMap(1 / 1.5)">−</button>
         <button type="button" aria-label="Centre on me" @click.stop="centerMapOnPlayer">◎</button>
+        <button type="button" aria-label="Fill the screen with the map" @click.stop="fillMapScreen">⤢</button>
         <button type="button" class="pixel-world__map-close" aria-label="Close the map" @click.stop="toggleMap(false)">✕</button>
       </div>
       <div class="pixel-world__map-stage">
-      <div ref="mapBoxEl" class="pixel-world__map-box" :style="mapBoxStyle">
+      <div ref="mapBoxEl" class="pixel-world__map-box" :style="[mapAspect, mapBoxStyle]">
         <canvas
+          v-show="!mapOpen"
           ref="minimapEl"
           class="pixel-world__minimap"
           :width="worldMap.width"
           :height="worldMap.height"
+          aria-hidden="true"
+        />
+        <canvas
+          v-show="mapOpen"
+          ref="bigMapEl"
+          class="pixel-world__minimap"
+          :width="worldMap.width * MAP_SCALE"
+          :height="worldMap.height * MAP_SCALE"
           aria-hidden="true"
         />
         <template v-if="mapOpen">
@@ -1539,7 +1709,6 @@ defineExpose({
 
 .pixel-world__map-box {
   position: relative;
-  aspect-ratio: 256 / 300;
   border: 2px solid #2c2416;
   border-radius: 3px;
   background: #16211a;
@@ -1580,6 +1749,9 @@ defineExpose({
 }
 
 .pixel-world__map--open .pixel-world__map-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   display: flex;
   flex: 1;
   width: 100%;
@@ -1590,7 +1762,8 @@ defineExpose({
 
 .pixel-world__map--open .pixel-world__map-box {
   /* As tall as fits, but never wider than the screen (portrait phones). */
-  height: min(92%, calc(94vw * 300 / 256));
+  /* As big as the screen allows while keeping the whole map visible. */
+  height: min(100%, calc(100vw * var(--pw-map-h, 356) / var(--pw-map-w, 256)));
   border-width: 3px;
   transform-origin: center;
   will-change: transform;
@@ -1647,6 +1820,12 @@ defineExpose({
 }
 
 .pixel-world__map-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  pointer-events: none;
   margin: 0 0 max(0.8rem, env(safe-area-inset-bottom, 0px));
   padding: 0 1rem;
   text-align: center;
@@ -1671,7 +1850,7 @@ defineExpose({
 /* Short landscape screens: size the corner map by height, not width. */
 @media (max-height: 480px) and (orientation: landscape) {
   .pixel-world__map:not(.pixel-world__map--open) {
-    width: calc(34vh * 256 / 300);
+    width: calc(34vh * 256 / 356);
     min-width: 0;
   }
 }
