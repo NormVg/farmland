@@ -19,8 +19,10 @@ type Ramp = readonly Hex[]
 type Pt = readonly [number, number]
 
 /** Canvas pixels per art pixel. */
-const K = 2
+const K = 1.5
 const SIZE = 64 * K
+/** Fine details below were placed for K = 2; this keeps them on the head. */
+const E = K / 2
 
 /** Deep crimson to pale gold. */
 const FIRE: Ramp = ['#3e0a10', '#5a0f12', '#8a1816', '#bb2a1a', '#e2521c', '#f5832a', '#ffb23c', '#ffd862', '#fff2b0']
@@ -313,24 +315,24 @@ function phoenixFrame(phase: number): Paint {
     (fx, fy) => rampDither(BEAK, 0.92 - (fy / K - 20.5) * 0.17, fx, fy)
   )
   // Ridge highlight, nostril, gape line, dark hook tip.
-  p.line(90, 41, 95, 42, BEAK[3]!)
-  p.setFine(93, 44, BEAK[0]!)
-  p.line(90, 47, 95, 47, BEAK[1]!)
-  p.setFine(97, 50, BEAK[0]!)
-  p.setFine(97, 51, BEAK[0]!)
-  p.setFine(96, 50, BEAK[1]!)
+  p.line(90 * E, 41 * E, 95 * E, 42 * E, BEAK[3]!)
+  p.setFine(93 * E, 44 * E, BEAK[0]!)
+  p.line(90 * E, 47 * E, 95 * E, 47 * E, BEAK[1]!)
+  p.setFine(97 * E, 50 * E, BEAK[0]!)
+  p.setFine(97 * E, 51 * E, BEAK[0]!)
+  p.setFine(96 * E, 50 * E, BEAK[1]!)
 
   /* ---- Eye: crimson mask stroke, amber eye, white glint. ---- */
-  p.line(78, 45, 83, 44, FIRE[3]!)
-  p.line(79, 46, 83, 45, FIRE[4]!)
-  p.rect(84, 42, 4, 4, '#2a0806')
-  p.setFine(85, 43, '#ffb23c')
-  p.setFine(86, 43, '#ffd862')
-  p.setFine(85, 44, '#e2521c')
-  p.setFine(86, 44, '#140404')
-  p.setFine(85, 43, '#ffffff')
-  p.setFine(84, 41, FIRE[4]!)
-  p.setFine(87, 41, FIRE[4]!)
+  p.line(78 * E, 45 * E, 83 * E, 44 * E, FIRE[3]!)
+  p.line(79 * E, 46 * E, 83 * E, 45 * E, FIRE[4]!)
+  p.rect(84 * E, 42 * E, 4 * E, 4 * E, '#2a0806')
+  p.setFine(85 * E, 43 * E, '#ffb23c')
+  p.setFine(86 * E, 43 * E, '#ffd862')
+  p.setFine(85 * E, 44 * E, '#e2521c')
+  p.setFine(86 * E, 44 * E, '#140404')
+  p.setFine(85 * E, 43 * E, '#ffffff')
+  p.setFine(84 * E, 41 * E, FIRE[4]!)
+  p.setFine(87 * E, 41 * E, FIRE[4]!)
 
   /* ---- Near wing: raised and half-open over the back. ---- */
   wing(p, {
@@ -369,12 +371,12 @@ function phoenixFrame(phase: number): Paint {
   // Talons curling over the rock lip.
   for (const lx of [29, 33]) {
     const fx = lx * K
-    p.rect(fx - 3, 104, 8, 2, LEG[1]!)
-    p.setFine(fx - 4, 105, '#2a140a')
-    p.setFine(fx - 4, 106, '#2a140a')
-    p.setFine(fx + 5, 105, '#2a140a')
-    p.setFine(fx + 5, 106, '#2a140a')
-    p.setFine(fx - 1, 104, LEG[2]!)
+    p.rect(fx - 3, Math.round(104 * E), 6, 2, LEG[1]!)
+    p.setFine(fx - 4, Math.round(105 * E), '#2a140a')
+    p.setFine(fx - 4, Math.round(106 * E), '#2a140a')
+    p.setFine(fx + 5, Math.round(105 * E), '#2a140a')
+    p.setFine(fx + 5, Math.round(106 * E), '#2a140a')
+    p.setFine(fx - 1, Math.round(104 * E), LEG[2]!)
   }
 
   p.outline(0.55)

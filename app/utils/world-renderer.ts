@@ -500,6 +500,7 @@ const FLYER_DRAW_SCALE: Readonly<Record<string, { w: number; h: number }>> = {
   dragonfly: { w: 18 / 32, h: 14 / 32 },
   beetle: { w: 10 / 32, h: 8 / 28 },
   firefly: { w: 8 / 32, h: 8 / 28 },
+  moth: { w: 0.75, h: 0.75 },
   // The dragon is a regional threat, not another insect-sized flyer.
   dragon: { w: 2.25, h: 2.25 },
   witch: { w: 0.7, h: 0.7 },
