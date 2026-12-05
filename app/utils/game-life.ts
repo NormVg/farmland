@@ -50,6 +50,18 @@ export const RECIPES: readonly Recipe[] = [
 /** How long a meal takes over the fire. */
 export const COOK_MS = 1600
 
+/**
+ * While the autopilot plays, coins and Willow's bond come in at this rate.
+ * It can keep the world ticking over, but your own play is worth more.
+ */
+export const AUTOPLAY_REWARD = 0.5
+
+/** Scale a reward for autoplay. Fractions round by chance, so one coin is sometimes one, sometimes none. */
+export function autoplayScaled(n: number, autoplay: boolean): number {
+  if (!autoplay || n <= 0) return n
+  return Math.floor(n * AUTOPLAY_REWARD + Math.random())
+}
+
 export type BuffId = 'mending' | 'lucky'
 
 export interface FoodDef {

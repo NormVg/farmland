@@ -14,9 +14,17 @@ export interface AutopilotStatus {
 type AutopilotOptions = {
   tileSize: number; blocked: () => boolean[][]; objects: readonly WorldObject[]
   landmarks: readonly Landmark[]; onInteract: () => boolean; idleMs?: number
+  /**
+   * Tiles the autopilot may head for. The game passes "near a place you found
+   * yourself", so the autopilot never explores for you.
+   */
+  allowed?: (tileX: number, tileY: number) => boolean
 }
 const DEFAULT_IDLE_MS = 9000, CHAPTER_PAUSE_MS = 2600, CALM_PACE = 0.55, ARRIVE_TILES = 0.15
 const RETRY_MS = 300, MAX_INTERACT_ATTEMPTS = 6, NO_AXIS = { x: 0, y: 0 }
+/** With nowhere it may go, the autopilot rests this long before looking again. */
+const REST_MS = 20000
+const REST_LINE = "Nowhere new to wander yet. Go exploring, and I'll follow in your footsteps."
 /** No progress toward the next waypoint for this long means a replan. */
 const STUCK_MS = 1800, MAX_REPLANS = 3
 function addGoal(
@@ -54,6 +62,16 @@ export function useAutopilot(options: AutopilotOptions) {
   let bestGap = Infinity, progressAt = 0, replans = 0
   /** Set by `setEnabled(true)`: take over on the next tick, not after idling. */
   let engageNow = false
+  /** Stand still until then: the game asks for this while food cooks. */
+  let holdUntil = 0
+  const allowed = options.allowed ?? (() => true)
+
+  /** Could this job be done anywhere the autopilot is allowed to go? */
+  function jobPossible(job: StoryJob): boolean {
+    if (options.objects.some((object) => object.type === job.targetType && allowed(object.x, object.y))) return true
+    const landmark = options.landmarks.find((entry) => entry.id === job.targetType)
+    return landmark !== undefined && allowed(landmark.x, landmark.y)
+  }
 
   function resetPath(): void { path = []; waypoint = 0; targetKey = null; needsPlan = true; bestGap = Infinity }
 
@@ -64,7 +82,15 @@ export function useAutopilot(options: AutopilotOptions) {
     if (!published || !sameStatus(status.value, next)) { status.value = next; published = true }
   }
 
-  function enterChapter(index: number, now: number): void {
+  function enterChapter(requested: number, now: number): void {
+    // Skip chapters with nothing reachable yet; if none has anything, rest.
+    let index = requested
+    for (let tries = 0; tries < JOB_CHAPTERS.length; tries += 1) {
+      const candidate = JOB_CHAPTERS[index]
+      if (candidate && jobsForChapter(candidate).some(jobPossible)) break
+      index = (index + 1) % Math.max(1, JOB_CHAPTERS.length)
+      if (tries === JOB_CHAPTERS.length - 1) { rest(requested, now); return }
+    }
     chapterIndex = index
     const chapter = JOB_CHAPTERS[index]
     currentJobs = chapter ? jobsForChapter(chapter) : []
@@ -73,6 +99,17 @@ export function useAutopilot(options: AutopilotOptions) {
     line = chapter?.intro ?? null
     phase = 'chapter-intro'
     phaseUntil = now + CHAPTER_PAUSE_MS
+    publish()
+  }
+  /** Nothing to do yet: sit tight for a while, then try the chapter again. */
+  function rest(index: number, now: number): void {
+    chapterIndex = index
+    currentJobs = []
+    jobIndex = 0
+    resetPath()
+    line = REST_LINE
+    phase = 'chapter-outro'
+    phaseUntil = now + REST_MS
     publish()
   }
   function startOutro(now: number): void {
@@ -114,7 +151,7 @@ export function useAutopilot(options: AutopilotOptions) {
     const candidates: Array<{ goal: PathNode; key: string }> = []
     const seen = new Set<string>()
     for (const object of options.objects) {
-      if (object.type !== job.targetType) continue
+      if (object.type !== job.targetType || !allowed(object.x, object.y)) continue
       const key = `${object.type}:${object.x}:${object.y}`
       if (!allowUsed && usedTargets.has(key)) continue
       const width = Math.max(1, Math.floor(object.width ?? 1))
@@ -146,7 +183,7 @@ export function useAutopilot(options: AutopilotOptions) {
       return true
     }
     const landmark = options.landmarks.find((entry) => entry.id === job.targetType)
-    if (!landmark) return false
+    if (!landmark || !allowed(landmark.x, landmark.y)) return false
     const best = nearestReachableTarget(blocked, start, [{ x: landmark.x, y: landmark.y }])
     if (!best) return false
     targetKey = `landmark:${landmark.id}`
@@ -185,8 +222,12 @@ export function useAutopilot(options: AutopilotOptions) {
     if (phase === 'job-act') phase = 'job-travel'
     publish()
   }
-  function axis(_now: number, x: number, y: number): { x: number; y: number } {
-    if (!engaged || !enabled.value || phase !== 'job-travel') return NO_AXIS
+  /** Stand still for `ms` (e.g. while food cooks), then carry on. */
+  function holdFor(now: number, ms: number): void {
+    holdUntil = Math.max(holdUntil, now + ms)
+  }
+  function axis(now: number, x: number, y: number): { x: number; y: number } {
+    if (!engaged || !enabled.value || phase !== 'job-travel' || now < holdUntil) return NO_AXIS
     const node = path[waypoint]
     if (!node) return NO_AXIS
     const dx = (node.x + 0.5) * options.tileSize - x
@@ -207,6 +248,7 @@ export function useAutopilot(options: AutopilotOptions) {
     if (!engaged) return
     if (!started) { started = true; enterChapter(0, now) }
 
+    if (now < holdUntil) { publish(); return }
     switch (phase) {
       case 'chapter-intro':
         if (now < phaseUntil) break
@@ -285,5 +327,5 @@ export function useAutopilot(options: AutopilotOptions) {
     status.value = { active: false, enabled: false, mode: 'idle', chapterTitle: '', jobTitle: '', line: null }
   }
 
-  return { status: readonly(status), enabled: readonly(enabled), setEnabled, noteUserInput, axis, update, dispose }
+  return { status: readonly(status), enabled: readonly(enabled), setEnabled, noteUserInput, holdFor, axis, update, dispose }
 }

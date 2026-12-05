@@ -76,7 +76,7 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 - **270 things to interact with.** Sit on benches, pet the animals, ring the bell, toss a coin in the fountain, taunt the sea serpent, knock on the haunted manor.
 - **Things happen on their own.** Sailboats tack across the sea, fish leap, hot-air balloons drift over the land with their shadows sliding below, birds fly past in V's, paper lanterns rise off the lakes at dusk, and shooting stars cross the night.
 - **A companion cat** who follows you everywhere, even through portals.
-- **A world that plays itself.** Go idle and the autopilot takes over; touch anything and it hands control straight back.
+- **A world that plays itself.** Go idle and the autopilot takes over: it runs errands, swings at monsters it passes, eats when hungry, grills fish at campfires and looks after Willow. It only goes near places you found on foot and never discovers anything for you, and while it drives, coins and Willow's bond come in at half rate, so playing yourself is always worth more. Touch anything and it hands control straight back.
 
 ### 🎧 Sound
 - **A calm lo-fi chiptune soundtrack**, composed live in your browser, with its own on/off button.

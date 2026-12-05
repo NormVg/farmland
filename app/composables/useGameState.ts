@@ -16,7 +16,7 @@ import {
   type QuestStat
 } from '~/utils/game-data'
 import { bondLevel } from '~/utils/game-willow'
-import { BOUNTIES, FOOD, RECIPES, SELL_PRICES, TROPHIES, type BuffId, type FoodDef, type Recipe, type TrophyStats } from '~/utils/game-life'
+import { BOUNTIES, FOOD, RECIPES, SELL_PRICES, TROPHIES, autoplayScaled, type BuffId, type FoodDef, type Recipe, type TrophyStats } from '~/utils/game-life'
 
 export interface QuestProgress {
   status: 'active' | 'done'
@@ -149,7 +149,9 @@ const ui = reactive({
   /** A place picked on the world map for Willow's secret path. */
   travel: null as { id: string; name: string; x: number; y: number; home?: boolean } | null,
   /** H hides every HUD piece for a clean view. */
-  hudHidden: false
+  hudHidden: false,
+  /** True while the autopilot is driving: rewards come in at AUTOPLAY_REWARD. */
+  autoplay: false
 })
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -166,7 +168,7 @@ function count(item: ItemId): number {
 
 function addItem(item: ItemId, n = 1): void {
   if (item === 'coin') {
-    state.coins += n
+    state.coins += autoplayScaled(n, ui.autoplay)
     return
   }
   if (item === 'heartContainer') {
@@ -262,7 +264,7 @@ function talkTo(type: string): boolean {
     p.status = 'done'
     const r = quest.reward
     if (r.item) addItem(r.item, r.count ?? 1)
-    if (r.coins) state.coins += r.coins
+    if (r.coins) state.coins += autoplayScaled(r.coins, ui.autoplay)
     if (r.ability && !hasAbility(r.ability)) state.abilities.push(r.ability)
     if (state.tracked === quest.id) state.tracked = nextTracked()
     ui.dialog = { speaker: quest.giverName, text: quest.done, reward: rewardText(quest) }
@@ -416,7 +418,7 @@ function visitBoard(): void {
       ui.dialog = { speaker: 'Bounty Board', text: `Your bounty: ${b.text}. (${progress[0]}/${progress[1]})` }
       return
     }
-    state.coins += b.reward
+    state.coins += autoplayScaled(b.reward, ui.autoplay)
     state.life.bounties += 1
     if (state.life.bounties % 3 === 0) addItem('potion')
     banner('Bounty complete!', `+${b.reward} coins`)
