@@ -1151,8 +1151,113 @@ function toggleMinimap(): void {
 function toggleMap(open = !mapOpen.value): void {
   if (open === mapOpen.value) return
   mapOpen.value = open
-  if (open) drawMinimap(performance.now(), true)
+  if (open) {
+    drawMinimap(performance.now(), true)
+    // Touch screens open close in on the player; a desk shows the whole land.
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches === true
+    mapZoom.value = coarse ? 2.6 : 1
+    centerMapOnPlayer()
+  }
   emit('map-open', open)
+}
+
+/* ---- The open map: drag to pan, pinch or wheel to zoom ---- */
+const mapBoxEl = ref<HTMLElement | null>(null)
+const mapZoom = ref(1)
+const mapPan = ref({ x: 0, y: 0 })
+const MAP_ZOOM_MIN = 1
+const MAP_ZOOM_MAX = 6
+const mapPointers = new Map<number, { x: number; y: number }>()
+let mapPinchDistance = 0
+
+const mapBoxStyle = computed(() => (mapOpen.value
+  ? { transform: `translate(${mapPan.value.x}px, ${mapPan.value.y}px) scale(${mapZoom.value})` }
+  : undefined))
+const mapLabelScale = computed(() => (mapOpen.value ? `translate(-50%, -50%) scale(${1 / mapZoom.value})` : undefined))
+
+function clampMapPan(): void {
+  const box = mapBoxEl.value
+  if (!box) return
+  // Keep at least a third of the map on screen whatever the zoom.
+  const limitX = (box.offsetWidth * mapZoom.value) / 2 + box.offsetWidth * 0.2
+  const limitY = (box.offsetHeight * mapZoom.value) / 2 + box.offsetHeight * 0.2
+  mapPan.value = {
+    x: Math.max(-limitX, Math.min(limitX, mapPan.value.x)),
+    y: Math.max(-limitY, Math.min(limitY, mapPan.value.y))
+  }
+}
+
+function centerMapOnPlayer(): void {
+  requestAnimationFrame(() => {
+    const box = mapBoxEl.value
+    if (!box) return
+    const u = player.x / tileSize / worldMap.width - 0.5
+    const v = player.y / tileSize / worldMap.height - 0.5
+    mapPan.value = { x: -u * box.offsetWidth * mapZoom.value, y: -v * box.offsetHeight * mapZoom.value }
+    clampMapPan()
+  })
+}
+
+/** Zoom by `factor` keeping the screen point (fx, fy), relative to the box centre, fixed. */
+function zoomMap(factor: number, fx = 0, fy = 0): void {
+  const next = Math.max(MAP_ZOOM_MIN, Math.min(MAP_ZOOM_MAX, mapZoom.value * factor))
+  const applied = next / mapZoom.value
+  mapPan.value = { x: fx - (fx - mapPan.value.x) * applied, y: fy - (fy - mapPan.value.y) * applied }
+  mapZoom.value = next
+  clampMapPan()
+}
+
+function mapCentre(): { x: number; y: number } {
+  const overlay = mapBoxEl.value?.parentElement?.parentElement
+  const rect = overlay?.getBoundingClientRect()
+  return rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : { x: 0, y: 0 }
+}
+
+function onMapPointerDown(event: PointerEvent): void {
+  if (!mapOpen.value) return
+  if (event.target instanceof Element && event.target.closest('button')) return
+  mapPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+  ;(event.currentTarget as Element).setPointerCapture?.(event.pointerId)
+  if (mapPointers.size === 2) {
+    const [a, b] = [...mapPointers.values()]
+    mapPinchDistance = Math.hypot(a!.x - b!.x, a!.y - b!.y)
+  }
+}
+
+function onMapPointerMove(event: PointerEvent): void {
+  const last = mapPointers.get(event.pointerId)
+  if (!last) return
+  const now = { x: event.clientX, y: event.clientY }
+  if (mapPointers.size === 1) {
+    mapPan.value = { x: mapPan.value.x + now.x - last.x, y: mapPan.value.y + now.y - last.y }
+    clampMapPan()
+  }
+  mapPointers.set(event.pointerId, now)
+  if (mapPointers.size === 2) {
+    const [a, b] = [...mapPointers.values()]
+    const distance = Math.hypot(a!.x - b!.x, a!.y - b!.y)
+    if (mapPinchDistance > 0) {
+      const c = mapCentre()
+      zoomMap(distance / mapPinchDistance, (a!.x + b!.x) / 2 - c.x, (a!.y + b!.y) / 2 - c.y)
+    }
+    mapPinchDistance = distance
+  }
+}
+
+function onMapPointerUp(event: PointerEvent): void {
+  mapPointers.delete(event.pointerId)
+  if (mapPointers.size < 2) mapPinchDistance = 0
+}
+
+function onMapWheel(event: WheelEvent): void {
+  if (!mapOpen.value) return
+  const c = mapCentre()
+  zoomMap(event.deltaY < 0 ? 1.15 : 1 / 1.15, event.clientX - c.x, event.clientY - c.y)
+}
+
+function onMapClick(): void {
+  // The corner minimap opens the full map with a tap.
+  if (!mapOpen.value) toggleMap(true)
 }
 
 function drawMinimap(now: number, force = false): void {
@@ -1321,6 +1426,9 @@ defineExpose({
   setAutopilot: (value: boolean) => autopilot.setEnabled(value),
   toggleMinimap,
   toggleMap,
+  /** The held touch stick, for the page to draw. */
+  stick: controls.stick,
+  setStickAnchor: controls.setAnchor,
   /** Jump the in-game clock, e.g. from a HUD control. */
   setHour: (hour: number) => clock.setHour(performance.now(), hour),
   /** The title card was dismissed: remember it in the journal. */
@@ -1346,9 +1454,22 @@ defineExpose({
       v-show="minimapVisible || mapOpen"
       class="pixel-world__map"
       :class="{ 'pixel-world__map--open': mapOpen }"
-      @click="mapOpen && toggleMap(false)"
+      data-no-stick
+      @click="onMapClick"
+      @pointerdown="onMapPointerDown"
+      @pointermove="onMapPointerMove"
+      @pointerup="onMapPointerUp"
+      @pointercancel="onMapPointerUp"
+      @wheel.prevent="onMapWheel"
     >
-      <div class="pixel-world__map-box">
+      <div v-if="mapOpen" class="pixel-world__map-tools">
+        <button type="button" aria-label="Zoom in" @click.stop="zoomMap(1.5)">+</button>
+        <button type="button" aria-label="Zoom out" @click.stop="zoomMap(1 / 1.5)">−</button>
+        <button type="button" aria-label="Centre on me" @click.stop="centerMapOnPlayer">◎</button>
+        <button type="button" class="pixel-world__map-close" aria-label="Close the map" @click.stop="toggleMap(false)">✕</button>
+      </div>
+      <div class="pixel-world__map-stage">
+      <div ref="mapBoxEl" class="pixel-world__map-box" :style="mapBoxStyle">
         <canvas
           ref="minimapEl"
           class="pixel-world__minimap"
@@ -1361,12 +1482,13 @@ defineExpose({
             v-for="label in mapLabels"
             :key="label.id"
             class="pixel-world__map-label"
-            :style="{ left: label.left, top: label.top }"
+            :style="{ left: label.left, top: label.top, transform: mapLabelScale }"
           >{{ label.label }}</span>
         </template>
       </div>
+      </div>
       <p v-if="mapOpen" class="pixel-world__map-caption">
-        {{ discoveredCount }} / {{ worldMap.landmarks.length }} places found · tap or press M to close
+        {{ discoveredCount }} / {{ worldMap.landmarks.length }} places found · drag to look around · pinch or scroll to zoom
       </p>
     </div>
   </div>
@@ -1403,8 +1525,13 @@ defineExpose({
   width: 17%;
   min-width: 96px;
   max-width: 260px;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: zoom-in;
   z-index: 3;
+}
+
+.pixel-world__map-stage {
+  display: contents;
 }
 
 .pixel-world__map-box {
@@ -1443,14 +1570,62 @@ defineExpose({
   background: rgba(10, 14, 11, 0.72);
   backdrop-filter: blur(2px);
   pointer-events: auto;
-  cursor: zoom-out;
+  cursor: grab;
+  touch-action: none;
+  overflow: hidden;
   animation: pw-map-in 180ms cubic-bezier(0.22, 0.9, 0.32, 1) both;
+}
+
+.pixel-world__map--open .pixel-world__map-stage {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
 }
 
 .pixel-world__map--open .pixel-world__map-box {
   /* As tall as fits, but never wider than the screen (portrait phones). */
-  height: min(84%, calc(94vw * 300 / 256));
+  height: min(92%, calc(94vw * 300 / 256));
   border-width: 3px;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.pixel-world__map-tools {
+  position: absolute;
+  top: max(0.8rem, env(safe-area-inset-top, 0px));
+  right: max(0.8rem, env(safe-area-inset-right, 0px));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pixel-world__map-tools button {
+  width: 2.9rem;
+  height: 2.9rem;
+  font-family: 'Pixelify Sans', var(--pw-font-mono);
+  font-size: 1.35rem;
+  line-height: 1;
+  color: #2c2416;
+  background: #f4e8cf;
+  border: 2px solid #2c2416;
+  border-radius: 4px;
+  box-shadow: 0 3px 0 #2c2416;
+  cursor: pointer;
+}
+
+.pixel-world__map-tools button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #2c2416;
+}
+
+.pixel-world__map-tools .pixel-world__map-close {
+  margin-bottom: 0.4rem;
+  order: -1;
+  background: #e8b0a0;
 }
 
 .pixel-world__map-label {
@@ -1469,7 +1644,9 @@ defineExpose({
 }
 
 .pixel-world__map-caption {
-  margin: 0;
+  margin: 0 0 max(0.8rem, env(safe-area-inset-bottom, 0px));
+  padding: 0 1rem;
+  text-align: center;
   font-family: 'Pixelify Sans', var(--pw-font-mono);
   font-size: clamp(0.7rem, 1.2vmin, 1rem);
   letter-spacing: 0.06em;

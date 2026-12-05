@@ -11,8 +11,21 @@ export interface PlayerControls {
   axis: Readonly<Ref<ControlAxis>>
   /** True while the axis pushes past a tiny deadzone. */
   isMoving: ComputedRef<boolean>
+  /** The touch stick while a drag is held, in client pixels, for drawing it. */
+  stick: Readonly<Ref<TouchStick | null>>
+  /** Pin the on-screen joystick: a press inside this circle steers from its centre. */
+  setAnchor: (anchor: { x: number; y: number; r: number } | null) => void
   /** Detach every listener. Runs automatically on component unmount. */
   dispose: () => void
+}
+
+/** A held touch stick: where the drag began and where the finger is now. */
+export interface TouchStick {
+  originX: number
+  originY: number
+  x: number
+  y: number
+  radius: number
 }
 
 /** Physical key codes so WASD keeps working on non-QWERTY layouts. */
@@ -47,6 +60,8 @@ export function usePlayerControls(target: Readonly<Ref<HTMLElement | null | unde
   const axis = ref<ControlAxis>({ x: 0, y: 0 })
   const isMoving = computed(() => Math.hypot(axis.value.x, axis.value.y) > MOVING_EPSILON)
 
+  const stick = ref<TouchStick | null>(null)
+  let anchor: { x: number; y: number; r: number } | null = null
   const heldKeys = new Set<string>()
   let joystickId: number | null = null
   let joystickOrigin: ControlAxis = { x: 0, y: 0 }
@@ -109,9 +124,14 @@ export function usePlayerControls(target: Readonly<Ref<HTMLElement | null | unde
   function onPointerDown(event: PointerEvent): void {
     const element = target.value
     if (!element || joystickId !== null) return
+    // Overlays (the world map, HUD buttons) keep their own gestures.
+    if (event.target instanceof Element && event.target.closest('[data-no-stick]')) return
     joystickId = event.pointerId
-    joystickOrigin = { x: event.clientX, y: event.clientY }
+    const onAnchor = anchor !== null && Math.hypot(event.clientX - anchor.x, event.clientY - anchor.y) <= anchor.r * 1.4
+    joystickOrigin = onAnchor && anchor ? { x: anchor.x, y: anchor.y } : { x: event.clientX, y: event.clientY }
+    stick.value = { originX: joystickOrigin.x, originY: joystickOrigin.y, x: joystickOrigin.x, y: joystickOrigin.y, radius: JOYSTICK_RADIUS }
     element.setPointerCapture(event.pointerId)
+    if (onAnchor) onPointerMove(event)
     recomputeAxis()
   }
 
@@ -120,6 +140,14 @@ export function usePlayerControls(target: Readonly<Ref<HTMLElement | null | unde
     const dx = event.clientX - joystickOrigin.x
     const dy = event.clientY - joystickOrigin.y
     const distance = Math.hypot(dx, dy)
+    const reach = Math.min(distance, JOYSTICK_RADIUS)
+    stick.value = {
+      originX: joystickOrigin.x,
+      originY: joystickOrigin.y,
+      x: joystickOrigin.x + (distance > 0 ? (dx / distance) * reach : 0),
+      y: joystickOrigin.y + (distance > 0 ? (dy / distance) * reach : 0),
+      radius: JOYSTICK_RADIUS
+    }
     if (distance < JOYSTICK_DEADZONE) {
       joystickAxis = { x: 0, y: 0 }
     } else {
@@ -134,6 +162,7 @@ export function usePlayerControls(target: Readonly<Ref<HTMLElement | null | unde
     if (event.pointerId !== joystickId) return
     joystickId = null
     joystickAxis = { x: 0, y: 0 }
+    stick.value = null
     recomputeAxis()
   }
 
@@ -169,5 +198,5 @@ export function usePlayerControls(target: Readonly<Ref<HTMLElement | null | unde
   onMounted(attach)
   onBeforeUnmount(detach)
 
-  return { axis, isMoving, dispose: detach }
+  return { axis, isMoving, stick, setAnchor: (next) => { anchor = next }, dispose: detach }
 }

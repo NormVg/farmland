@@ -60,6 +60,8 @@ export interface WorldAction {
   y: number
   bornAt: number
   durationMs: number
+  /** How long the player holds the action pose. */
+  poseMs: number
 }
 
 /** Everything the world component hands to the interaction layer. */
@@ -103,6 +105,30 @@ const SPROUT_REGROW_MS = 25_000
 const EFFECT_DURATION_MS = 1400
 const TOAST_DURATION_MS = 4000
 const ACTION_DURATION_MS = 700
+/**
+ * How long each consequence plays out in the world. The player's own pose
+ * stays short (ACTION_DURATION_MS); the world's answer takes its time.
+ */
+const CONSEQUENCE_MS: Partial<Record<string, number>> = {
+  'window-appear': 6800,
+  'throw-player': 1600,
+  'cannon-fire': 2600,
+  eruption: 3200,
+  'den-smoke': 3000,
+  'ghost-explorer': 3200,
+  'witch-smoke': 2800,
+  'phoenix-scorch': 2800,
+  'serpent-surge': 2600,
+  'letter-fly': 2600,
+  portcullis: 3000,
+  'mine-cart': 2800,
+  'sail-turn': 2600,
+  'wheel-splash': 2400,
+  'sit': 900,
+  read: 900,
+  'grave-read': 900
+}
+const DEFAULT_CONSEQUENCE_MS = 1900
 const WOBBLE_DURATION_MS = 600
 const FALLBACK_RESPONSE = 'You spend a quiet moment there.'
 /** Animals beat scenery on a tie, but never beat the cat. */
@@ -309,7 +335,8 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
       x: target.worldX,
       y: target.worldY,
       bornAt: now,
-      durationMs: ACTION_DURATION_MS
+      durationMs: CONSEQUENCE_MS[spec.consequence] ?? DEFAULT_CONSEQUENCE_MS,
+      poseMs: ACTION_DURATION_MS
     }
 
     if (spec.knockback) {

@@ -8,7 +8,6 @@ import { getObjectFootprint, worldMap } from '~/utils/world-map'
 import { WORLD_ANIMATION_SCHEDULES, frameAt } from '~/utils/world-animation'
 import type { AnimationFrameSchedule, WorldAnimationId } from '~/utils/world-animation'
 import { CHUNK_TILES, GroundBaker, hashCoordinates, type Texels } from '~/utils/world-ground-baker'
-import { PRINCESS_WINDOW } from '~/utils/pixel-sprite-landmarks'
 import { PAD_TILES as BRIDGE_PAD_TILES, paintBridge, type BridgeBlock, type BridgeKind } from '~/utils/world-bridge-painter'
 import { Atmosphere, LIGHT_SPECS, skyAt, type SkyState, type WorldLight } from '~/utils/world-atmosphere'
 
@@ -75,6 +74,8 @@ export interface RenderAction {
   y: number
   bornAt: number
   durationMs: number
+  /** How long the player holds the action pose (defaults to durationMs). */
+  poseMs?: number
 }
 
 const TREE_AND_BUSH_TYPES: ReadonlySet<string> = new Set([
@@ -3114,7 +3115,7 @@ export class WorldRenderer {
 
   private drawPlayer(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
     const action = state.action
-    const actionLive = action && time >= action.bornAt && time < action.bornAt + action.durationMs
+    const actionLive = action && time >= action.bornAt && time < action.bornAt + (action.poseMs ?? action.durationMs)
       ? action
       : null
     const pose = state.player.actionPose === true && actionLive && !state.player.sitting
@@ -3362,6 +3363,144 @@ export class WorldRenderer {
   }
 
   /** Action-specific accents; target bodies react in their own draw pass. */
+  /**
+   * The princess answers: shutters swing open, she rises onto her balcony
+   * and waves, drops a rose that tumbles to the foot of the tower, hearts
+   * drift up, and at the end she withdraws and the shutters close.
+   */
+  private drawPrincessScene(
+    ctx: CanvasRenderingContext2D,
+    t: number,
+    total: number,
+    towerX: number,
+    towerTop: number,
+    towerH: number,
+    towerBase: number
+  ): void {
+    const ease = (v: number): number => {
+      const c = clampNumber(v, 0, 1)
+      return c * c * (3 - 2 * c)
+    }
+    const k = towerH / 96 // screen px per tower art px
+    const winX = towerX + 0.5 * k
+    const winTop = towerTop + 35 * k
+    const winH = 10 * k
+    const winW = 9 * k
+    const ledgeY = towerTop + 43 * k
+    const open = ease(t / 500) * (1 - ease((t - (total - 700)) / 450))
+    const rise = ease((t - 350) / 650) * (1 - ease((t - (total - 1300)) / 600))
+
+    // Warm light spilling from the room.
+    if (open > 0) {
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      const glow = ctx.createRadialGradient(winX, winTop + winH / 2, 0, winX, winTop + winH / 2, 26 * k)
+      glow.addColorStop(0, `rgba(255, 200, 110, ${0.42 * open})`)
+      glow.addColorStop(1, 'rgba(255, 200, 110, 0)')
+      ctx.fillStyle = glow
+      ctx.fillRect(winX - 26 * k, winTop - 20 * k, 52 * k, 52 * k)
+      ctx.restore()
+    }
+
+    // The princess rising from behind the balcony rail.
+    const figure = this.propSprite('princess')
+    const index = Math.floor(t / 380) % Math.max(1, figure.frames.length)
+    const frame = figure.frames[index] ?? figure.frames[0]
+    const canvas = this.frameCanvas('prop', 'princess', figure, index)
+    if (canvas && frame && rise > 0) {
+      const w = frame.width * this.spriteScale
+      const h = frame.height * this.spriteScale
+      const top = ledgeY + 2 * k - h * rise
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(winX - w, towerTop, w * 2, ledgeY + 1 * k - towerTop)
+      ctx.clip()
+      ctx.drawImage(canvas, Math.round(winX - w / 2), Math.round(top), w, h)
+      ctx.restore()
+      // The rail she leans on, drawn back over her.
+      ctx.fillStyle = '#bdb3b4'
+      ctx.fillRect(Math.round(winX - 7.5 * k), Math.round(ledgeY - 1 * k), Math.round(15 * k), Math.max(1, Math.round(k)))
+      ctx.fillStyle = '#8f8589'
+      for (let i = 0; i < 5; i++) ctx.fillRect(Math.round(winX - 6.5 * k + i * 3 * k), Math.round(ledgeY), Math.max(1, Math.round(k)), Math.round(2 * k))
+    }
+
+    // Shutters: two oak leaves swinging out from the window.
+    const shutterW = (winW / 2) * (1 - open)
+    if (shutterW > 0.5) {
+      ctx.fillStyle = '#6a3e20'
+      ctx.fillRect(Math.round(winX - winW / 2), Math.round(winTop), Math.round(shutterW), Math.round(winH))
+      ctx.fillRect(Math.round(winX + winW / 2 - shutterW), Math.round(winTop), Math.round(shutterW), Math.round(winH))
+      ctx.fillStyle = '#3a2112'
+      ctx.fillRect(Math.round(winX - winW / 2), Math.round(winTop + winH / 2), Math.round(winW), Math.max(1, Math.round(k / 2)))
+    }
+    if (open > 0.05) {
+      // Opened leaves fold flat against the wall either side.
+      const leaf = (winW / 2) * open
+      ctx.fillStyle = '#7a4a26'
+      ctx.fillRect(Math.round(winX - winW / 2 - leaf), Math.round(winTop), Math.round(leaf * 0.7), Math.round(winH))
+      ctx.fillRect(Math.round(winX + winW / 2 + leaf * 0.3), Math.round(winTop), Math.round(leaf * 0.7), Math.round(winH))
+    }
+
+    // Hearts drifting up from the balcony while she waves.
+    for (let i = 0; i < 6; i++) {
+      const born = 1300 + i * 620
+      const age = (t - born) / 1700
+      if (age < 0 || age > 1 || t > total - 900) continue
+      const hx = winX + Math.sin(i * 2.3 + age * 4) * 7 * k + (i % 2 ? 6 : -6) * k
+      const hy = winTop - age * 26 * k
+      ctx.globalAlpha = 1 - age
+      this.drawHeart(ctx, Math.round(hx), Math.round(hy), Math.max(1, Math.round(k)), i % 3 === 0 ? '#ff9ec4' : '#ef5a8a')
+    }
+    ctx.globalAlpha = 1
+
+    // The rose: dropped at 2.3s, tumbling down the shaft, then lying at its foot.
+    const drop = (t - 2300) / 1100
+    if (drop > 0) {
+      const fall = clampNumber(drop, 0, 1)
+      const groundY = towerBase + 6 * k
+      const rx = winX + 6 * k + Math.sin(fall * 9) * 4 * k * (1 - fall) + fall * 10 * k
+      const ry = ledgeY + (groundY - ledgeY) * fall * fall
+      const spin = fall < 1 ? Math.floor(fall * 8) % 2 : 0
+      const u = Math.max(1, Math.round(k))
+      ctx.fillStyle = '#3f7a3a'
+      if (spin) ctx.fillRect(Math.round(rx - 2 * u), Math.round(ry), 4 * u, u)
+      else ctx.fillRect(Math.round(rx), Math.round(ry), u, 4 * u)
+      ctx.fillStyle = '#d62a4a'
+      ctx.fillRect(Math.round(rx - u), Math.round(ry - 2 * u), 3 * u, 2 * u)
+      ctx.fillStyle = '#ff7a8f'
+      ctx.fillRect(Math.round(rx), Math.round(ry - 2 * u), u, u)
+      // Petals shed on the way down.
+      for (let i = 0; i < 5; i++) {
+        const pt = fall - i * 0.12
+        if (pt <= 0) continue
+        const px = winX + 6 * k + pt * 10 * k + Math.sin(i * 4 + t / 300) * 6 * k
+        const py = ledgeY + (groundY - ledgeY) * Math.min(1, pt * 0.9) - (1 - pt) * 2 * k
+        ctx.fillStyle = i % 2 ? '#ef5a8a' : '#ffb3c7'
+        ctx.fillRect(Math.round(px), Math.round(py), u, u)
+      }
+      if (drop >= 1 && drop < 1.6) {
+        // A tiny bounce of sparkle where it lands.
+        const s = drop - 1
+        ctx.fillStyle = `rgba(255, 240, 200, ${1 - s / 0.6})`
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2
+          ctx.fillRect(Math.round(rx + Math.cos(a) * s * 14 * k), Math.round(ry - 2 * u + Math.sin(a) * s * 6 * k), u, u)
+        }
+      }
+    }
+  }
+
+  /** A five-row pixel heart. */
+  private drawHeart(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, color: string): void {
+    ctx.fillStyle = color
+    ctx.fillRect(x - 2 * u, y, 2 * u, u)
+    ctx.fillRect(x + u, y, 2 * u, u)
+    ctx.fillRect(x - 3 * u, y + u, 7 * u, u)
+    ctx.fillRect(x - 2 * u, y + 2 * u, 5 * u, u)
+    ctx.fillRect(x - u, y + 3 * u, 3 * u, u)
+    ctx.fillRect(x, y + 4 * u, u, u)
+  }
+
   private drawAction(ctx: CanvasRenderingContext2D, action: RenderAction | null, camX: number, camY: number, time: number): void {
     if (!action || time < action.bornAt || time >= action.bornAt + action.durationMs) return
     const progress = clampNumber((time - action.bornAt) / Math.max(1, action.durationMs), 0, 1)
@@ -3370,7 +3509,8 @@ export class WorldRenderer {
     const cy = Math.round(this.projectY(action.y, camY))
     const unit = Math.max(1, Math.round(this.spriteScale))
     ctx.save()
-    ctx.globalAlpha = 1 - progress * 0.55
+    // Hold full strength, then fade over the last quarter.
+    ctx.globalAlpha = progress < 0.75 ? 1 : 1 - (progress - 0.75) * 2.4
 
     // Small consequence helpers so every case stays a few lines of real drawing.
     const specks = (color: string, count: number, spread: number, driftY: number): void => {
@@ -3409,44 +3549,8 @@ export class WorldRenderer {
      */
     switch (action.consequence) {
       case 'window-appear': {
-        // The princess leans out of her lit window and waves.
-        const figure = this.propSprite('princess')
-        const index = Math.floor((time - action.bornAt) / 420) % Math.max(1, figure.frames.length)
-        const frame = figure.frames[index] ?? figure.frames[0]
-        const canvas = this.frameCanvas('prop', 'princess', figure, index)
-        if (canvas && frame) {
-          const w = frame.width * this.spriteScale
-          const h = frame.height * this.spriteScale
-          // She stands in the tower's arched balcony window.
-          const windowTop = Math.round(targetHeight * PRINCESS_WINDOW.top)
-          const figY = targetTop + windowTop
-          ctx.globalAlpha = 1 - progress * 0.35
-          ctx.drawImage(canvas, Math.round(targetCenterX - w / 2), Math.round(figY), w, h)
-          // A warm glow answers from the window ledge.
-          ctx.fillStyle = '#ffe9a8'
-          ctx.fillRect(targetCenterX - 3 * unit, figY - unit, 6 * unit, unit)
-          ctx.globalAlpha = 1 - progress * 0.55
-        }
-        // The dragon answers too: flame tongues climb the shaft, a warning
-        // from below for anyone who calls at his prisoner's tower.
-        const flameY0 = targetTop + Math.round(targetHeight * 0.6)
-        const climb = Math.round(progress * (4 + punch * 6) * unit)
-        for (let i = 0; i < 3; i++) {
-          const fx = targetCenterX + (i - 1) * 4 * unit
-          const fh = Math.round((3 + punch * 3) * unit)
-          ctx.fillStyle = '#ff8b3d'
-          ctx.fillRect(fx - unit, flameY0 - climb - i * 2 * unit, 2 * unit, fh)
-          ctx.fillStyle = '#ffd36f'
-          ctx.fillRect(Math.round(fx - unit / 2), flameY0 - climb - i * 2 * unit - unit, unit, unit)
-        }
-        // Embers ride the same clock as the warning.
-        ctx.fillStyle = '#ffd36f'
-        for (let i = 0; i < 4; i++) {
-          const seed = ((i * 71) % 100) / 100
-          const ex = targetCenterX + Math.round((seed - 0.5) * 8 * unit)
-          const ey = flameY0 - Math.round(progress * (6 + seed * 8) * unit)
-          ctx.fillRect(ex, ey, unit, unit)
-        }
+        ctx.globalAlpha = 1
+        this.drawPrincessScene(ctx, time - action.bornAt, action.durationMs, targetCenterX, targetTop, targetHeight, targetBaseY)
         break
       }
       case 'throw-player': {
@@ -4034,7 +4138,11 @@ export class WorldRenderer {
     if (this.vignette === null || this.vignetteCtx !== ctx) {
       const cx = this.viewWidth / 2
       const cy = this.viewHeight / 2
-      const gradient = ctx.createRadialGradient(cx, cy, this.viewHeight * 0.28, cx, cy, this.viewWidth * 0.62)
+      // Radii from the short side and the diagonal, so a portrait view
+      // gets the same soft falloff instead of a hard ring.
+      const inner = Math.min(this.viewWidth, this.viewHeight) * 0.3
+      const outer = Math.hypot(this.viewWidth, this.viewHeight) * 0.56
+      const gradient = ctx.createRadialGradient(cx, cy, inner, cx, cy, outer)
       gradient.addColorStop(0, 'rgba(255, 214, 150, 0.07)')
       gradient.addColorStop(0.55, 'rgba(84, 56, 28, 0)')
       gradient.addColorStop(1, 'rgba(43, 26, 12, 0.32)')

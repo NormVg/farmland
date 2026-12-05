@@ -539,8 +539,6 @@ const STONE: Ramp = ['#3a3540', '#514a56', '#6a626c', '#857c84', '#a1979c', '#bd
 const SLATE: Ramp = ['#25233f', '#353362', '#47478a', '#5d63ad', '#7d86c8', '#a4addd']
 const IVY: Ramp = ['#1f3a22', '#2d5430', '#3f7040', '#58904f']
 
-/** Where the princess appears, as fractions of the tower sprite (for the renderer). */
-export const PRINCESS_WINDOW = { x: 0.5, top: 0.33 }
 
 function towerFrame(phase: number): Paint {
   const W = 48

@@ -935,7 +935,7 @@
     "verb": "Call",
     "label": "Call up to the princess",
     "effect": "open",
-    "cooldownMs": 900,
+    "cooldownMs": 6800,
     "sound": "interact",
     "particle": "sparkle",
     "response": "A voice like a small bell calls back down: not much longer now.",
