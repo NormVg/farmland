@@ -4,6 +4,7 @@ import type { PlayerActionPose } from '~/utils/pixel-sprite-player'
 import type { InteractionConsequence, InteractionEffect } from '~/utils/world-interactions'
 import { catSprites } from '~/utils/pixel-sprite-cat'
 import { castleWallByMask, castleWallMask } from '~/utils/pixel-sprite-castle'
+import { drystoneWallByMask } from '~/utils/pixel-sprite-drystone'
 import { getObjectFootprint, worldMap } from '~/utils/world-map'
 import { WORLD_ANIMATION_SCHEDULES, frameAt } from '~/utils/world-animation'
 import type { AnimationFrameSchedule, WorldAnimationId } from '~/utils/world-animation'
@@ -528,7 +529,7 @@ const BUG_TYPES: ReadonlySet<string> = new Set([
 ])
 
 /** Water-bound floaters: anchored like furniture, but never cast a shadow. */
-const FLOATER_TYPES: ReadonlySet<string> = new Set(['lily', 'lilyPad', 'railH', 'railV'])
+const FLOATER_TYPES: ReadonlySet<string> = new Set(['lily', 'lilyPad', 'railH', 'railV', 'stoneWall'])
 
 /** Flat ground pieces: drawn under anything standing on their tile. */
 const FLOOR_TYPES: ReadonlySet<string> = new Set(['railH', 'railV'])
@@ -1317,7 +1318,12 @@ function buildShoreStone(size: number, side: ShoreSide): RasterSprite {
 /* ------------------------------------------------------------------ */
 
 /** Offscreen canvases are shared across renderer instances and built once. */
-const canvasCache = new Map<string, HTMLCanvasElement>()
+/**
+ * Rasterized frames, keyed by the frame itself (not by type name), so two
+ * objects of one type drawn with different sprites, like joined wall
+ * pieces, never share a canvas.
+ */
+const canvasCache = new WeakMap<RasterFrame, Map<string, HTMLCanvasElement>>()
 
 export class WorldRenderer {
   private viewWidth: number
@@ -1415,6 +1421,24 @@ export class WorldRenderer {
     const stoneWallKeys = new Set(
       worldMap.objects.filter((item) => item.type === 'stoneWall').map((item) => `${item.x},${item.y}`)
     )
+    // Walls also join to the gates hung in them.
+    const stoneWallJoinKeys = new Set(stoneWallKeys)
+    // A post standing at a wall's corner or end is drawn as part of the wall.
+    const joinedPostKeys = new Set<string>()
+    for (const item of worldMap.objects) {
+      if (item.type !== 'stonePost') continue
+      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => stoneWallKeys.has(`${item.x + dx!},${item.y + dy!}`))
+      if (near) {
+        joinedPostKeys.add(`${item.x},${item.y}`)
+        stoneWallJoinKeys.add(`${item.x},${item.y}`)
+      }
+    }
+    for (const item of worldMap.objects) {
+      if (item.type !== 'farmGate' && item.type !== 'gate') continue
+      for (let dy = 0; dy < Math.max(1, item.height ?? 1); dy++) {
+        for (let dx = 0; dx < Math.max(1, item.width ?? 1); dx++) stoneWallJoinKeys.add(`${item.x + dx},${item.y + dy}`)
+      }
+    }
     // Curtain walls join to one another and to the full footprints of the
     // structures that punctuate their runs, including the open gatehouse.
     const castleWallAnchorKeys = new Set<string>()
@@ -1454,7 +1478,15 @@ export class WorldRenderer {
           !stoneWallKeys.has(`${object.x + 1},${object.y}`) &&
           (stoneWallKeys.has(`${object.x},${object.y - 1}`) ||
             stoneWallKeys.has(`${object.x},${object.y + 1}`)))
-      const sprite = object.type === 'castleWall'
+      const joinedWall = object.type === 'stoneWall' || (object.type === 'stonePost' && joinedPostKeys.has(`${object.x},${object.y}`))
+      const sprite = joinedWall
+        ? this.wallSprite(drystoneWallByMask, castleWallMask({
+            n: stoneWallJoinKeys.has(`${object.x},${object.y - 1}`),
+            e: stoneWallJoinKeys.has(`${object.x + 1},${object.y}`),
+            s: stoneWallJoinKeys.has(`${object.x},${object.y + 1}`),
+            w: stoneWallJoinKeys.has(`${object.x - 1},${object.y}`)
+          })) ?? this.propSprite('stoneWall')
+        : object.type === 'castleWall'
         ? normalizeSprite(castleWallByMask[castleWallMask({
             n: castleWallAnchorKeys.has(`${object.x},${object.y - 1}`),
             e: castleWallAnchorKeys.has(`${object.x + 1},${object.y}`),
@@ -1465,7 +1497,8 @@ export class WorldRenderer {
       const base = sprite.frames[0]
       const width = (base?.width ?? this.tileSize) * this.spriteScale
       const height = (base?.height ?? this.tileSize) * this.spriteScale
-      const basePad = base ? frameBottomPad(base) * this.spriteScale : 0
+      // Joined walls are laid out on the tile grid: no bottom-pad shift.
+      const basePad = base && !joinedWall ? frameBottomPad(base) * this.spriteScale : 0
       // Buildings read as buildings: a cottage or barn sprite is scaled up
       // (a whole-number factor, drawn nearest-neighbour) so its walls fill
       // most of the footprint the player actually collides with.
@@ -1521,7 +1554,7 @@ export class WorldRenderer {
         height: drawHeight,
         depth: FLOOR_TYPES.has(object.type) ? object.y * this.tileSize - 1 : baseY,
         phase: hash % 1600,
-        castsShadow: !FLOATER_TYPES.has(object.type),
+        castsShadow: !FLOATER_TYPES.has(object.type) && !joinedWall,
         basePad: drawBasePad
       })
     }
@@ -2368,6 +2401,15 @@ export class WorldRenderer {
   }
 
   /** Rasterize a frame into a cached, scaled offscreen canvas; the only per-pixel path. */
+  private wallSprites = new Map<unknown, RasterSprite | null>()
+
+  /** One normalized sprite per wall mask, so each rasterizes only once. */
+  private wallSprite(bank: Readonly<Record<number, unknown>>, mask: number): RasterSprite | null {
+    const source = bank[mask]
+    if (!this.wallSprites.has(source)) this.wallSprites.set(source, normalizeSprite(source))
+    return this.wallSprites.get(source) ?? null
+  }
+
   private frameCanvas(
     bank: string,
     key: string,
@@ -2377,8 +2419,12 @@ export class WorldRenderer {
   ): HTMLCanvasElement | null {
     const frame = sprite.frames[index] ?? sprite.frames[0]
     if (!frame) return null
-    const cacheKey = `${bank}:${key}:${index}:${this.spriteScale}:${mirror ? 'm' : 's'}`
-    const cached = canvasCache.get(cacheKey)
+    void bank
+    void key
+    const cacheKey = `${this.spriteScale}:${mirror ? 'm' : 's'}`
+    let perFrame = canvasCache.get(frame)
+    if (!perFrame) canvasCache.set(frame, (perFrame = new Map()))
+    const cached = perFrame.get(cacheKey)
     if (cached) return cached
 
     const source = document.createElement('canvas')
@@ -2410,7 +2456,7 @@ export class WorldRenderer {
       }
       outCtx.drawImage(source, 0, 0, out.width, out.height)
     }
-    canvasCache.set(cacheKey, out)
+    perFrame.set(cacheKey, out)
     return out
   }
 
