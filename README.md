@@ -245,6 +245,10 @@ Open `http://localhost:3000` (dev) or the port Nitro prints (production). The wo
 
 `pnpm test` runs the world contract suite with `node --test`: dimensions and charset, thirty-five regions tiling the map exactly, one connected waterway from the highland tarn to the rim ocean, the three strait arches as whole crossings, all 107 landmarks reachable from spawn, the southern fantasy floors, and object footprint hygiene (nothing sits on water, cliffs, decks, or lanes). The engine tests cover A* correctness (no corner cutting), multi-goal search, line-of-sight smoothing, a full-world flood time budget, and the procedural floor painters.
 
+## License
+
+[MIT](LICENSE). Made by [taohq](https://taohq.org).
+
 ---
 
 <div align="center">
