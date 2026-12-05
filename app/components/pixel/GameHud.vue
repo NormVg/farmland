@@ -247,6 +247,9 @@ function track (id: string): void { state.tracked = id }
       </button>
     </nav>
 
+    <!-- A quiet nudge to star the project. -->
+    <a class="gh-starchip" href="https://github.com/NormVg/farmland" target="_blank" rel="noopener" title="Star Farmland on GitHub">★ Star on GitHub</a>
+
     <!-- Touch action buttons (phones and tablets) -->
     <div class="gh-touch">
       <button type="button" class="gh-tbtn gh-tbtn--atk" aria-label="Attack" @pointerdown.prevent="touchAct('attack')"><img :src="icons[swordIcon]" alt="" /></button>
@@ -578,6 +581,25 @@ function track (id: string): void { state.tracked = id }
 .gh-tip, .gh-empty { margin: 0; font-size: 0.66rem; line-height: 1.45; color: var(--ink-soft); }
 .gh-keys { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; padding-top: 0.45rem; border-top: 1px dashed var(--paper-3); font-size: 0.62rem; color: var(--ink-soft); }
 .gh-star { justify-self: center; padding: 0.3rem 0.7rem; font-size: 0.68rem; font-weight: 700; color: var(--ink); text-decoration: none; background: #f6e2a4; border: 2px solid var(--ink); border-radius: 2px; box-shadow: 0 2px 0 0 var(--ink); }
+.gh-starchip {
+  position: absolute;
+  right: var(--inset);
+  bottom: calc(var(--inset) + 5.15rem + env(safe-area-inset-bottom, 0px));
+  padding: 0.28rem 0.6rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+  background: #f6e2a4;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(255, 252, 240, 0.55), 0 2px 0 0 var(--ink);
+  pointer-events: auto;
+}
+.gh-starchip:hover { background: #fbeec0; }
+.gh-starchip:active { transform: translateY(2px); box-shadow: inset 0 0 0 1px rgba(255, 252, 240, 0.55); }
 .gh-star:hover { background: #fbeec0; }
 .gh-keys span { display: inline-flex; align-items: center; gap: 0.25rem; }
 
@@ -606,6 +628,7 @@ function track (id: string): void { state.tracked = id }
   .gh-slot--menu { width: auto; min-width: 0; padding: 0 0.3rem; }
   .gh-slot--menu .gh-slot__label { font-size: 0.56rem; }
   .gh-dialog { bottom: calc(var(--inset) + 11rem); }
+  .gh-starchip { right: auto; left: var(--inset); bottom: calc(var(--inset) + 2.5rem + env(safe-area-inset-bottom, 0px)); font-size: 0.56rem; }
   .gh-vitals { min-width: 0; }
   .gh-objectives { min-width: 0; width: 42vw; }
 }
