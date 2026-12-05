@@ -529,10 +529,10 @@ const BUG_TYPES: ReadonlySet<string> = new Set([
 ])
 
 /** Water-bound floaters: anchored like furniture, but never cast a shadow. */
-const FLOATER_TYPES: ReadonlySet<string> = new Set(['lily', 'lilyPad', 'railH', 'railV', 'stoneWall'])
+const FLOATER_TYPES: ReadonlySet<string> = new Set(['lily', 'lilyPad', 'railH', 'railV', 'stoneWall', 'skatingPond'])
 
 /** Flat ground pieces: drawn under anything standing on their tile. */
-const FLOOR_TYPES: ReadonlySet<string> = new Set(['railH', 'railV'])
+const FLOOR_TYPES: ReadonlySet<string> = new Set(['railH', 'railV', 'skatingPond'])
 
 /** Contact-shadow geometry for one prop class. */
 interface ShadowProfile {
@@ -3494,17 +3494,38 @@ export class WorldRenderer {
         break
       }
       case 'eruption': {
-        // The crater flares, embers climb, and the whole cone shakes.
-        ctx.fillStyle = '#ff8b3d'
-        const flare = Math.max(2, Math.round((3 + 5 * punch) * unit))
-        ctx.fillRect(cx - flare, targetTop, flare * 2, unit)
-        ctx.fillRect(cx - unit, targetTop - flare, unit, flare * 2)
-        ctx.fillStyle = '#ffd36f'
+        // A real eruption: a lava fountain from the crater, glowing bombs
+        // arcing out, an ash column rolling up, and the sky blushing red.
+        const crater = targetTop + Math.round(targetHeight * 0.08)
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        const glow = ctx.createRadialGradient(targetCenterX, crater, 0, targetCenterX, crater, 70 * unit)
+        glow.addColorStop(0, `rgba(255, 120, 40, ${0.45 * punch})`)
+        glow.addColorStop(1, 'rgba(255, 60, 20, 0)')
+        ctx.fillStyle = glow
+        ctx.fillRect(targetCenterX - 70 * unit, crater - 70 * unit, 140 * unit, 140 * unit)
+        ctx.restore()
         for (let i = 0; i < 6; i++) {
-          const seed = (i * 71 % 100) / 100
-          const ex = cx + Math.round((seed - 0.5) * 10 * unit)
-          const ey = targetTop - Math.round(progress * (8 + seed * 10) * unit)
-          ctx.fillRect(ex, ey, unit, unit)
+          const k = clampNumber(progress * 1.3 - i * 0.08, 0, 1)
+          const r = (6 + k * 18) * unit
+          ctx.fillStyle = `rgba(70, 60, 62, ${0.6 * (1 - k)})`
+          ctx.beginPath()
+          ctx.arc(targetCenterX + Math.sin(i * 1.7) * 8 * unit, crater - k * 60 * unit - i * 4 * unit, r, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        const jet = Math.round((10 + 30 * punch) * unit)
+        ctx.fillStyle = '#ff6a1c'
+        ctx.fillRect(targetCenterX - 2 * unit, crater - jet, 4 * unit, jet)
+        ctx.fillStyle = '#ffd36f'
+        ctx.fillRect(targetCenterX - unit, crater - jet, 2 * unit, jet)
+        for (let i = 0; i < 14; i++) {
+          const seed = ((i * 53) % 100) / 100
+          const t = (progress * 1.6 + seed) % 1
+          const dir = i % 2 ? 1 : -1
+          const x = targetCenterX + dir * (6 + seed * 40) * unit * t
+          const y = crater - Math.sin(t * Math.PI) * (24 + seed * 30) * unit + t * 20 * unit
+          ctx.fillStyle = t < 0.5 ? '#ffe08a' : '#ff6a1c'
+          ctx.fillRect(Math.round(x), Math.round(y), 2 * unit, 2 * unit)
         }
         break
       }
@@ -3984,11 +4005,51 @@ export class WorldRenderer {
         break
       }
       case 'temple-light': {
-        ctx.fillStyle = '#fff6c8'
-        ctx.fillRect(cx - unit, targetTop + Math.round(targetHeight * 0.2), 2 * unit, Math.round(targetHeight * 0.4))
+        // The old temple wakes: god-rays fan down through the ruins and a
+        // ring of runes turns slowly around it.
+        const ty = targetTop + targetHeight * 0.4
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        for (let i = 0; i < 5; i++) {
+          const a = -Math.PI / 2 + (i - 2) * 0.28
+          ctx.fillStyle = `rgba(255, 240, 180, ${0.18 * punch})`
+          ctx.beginPath()
+          ctx.moveTo(targetCenterX, ty - 60 * unit)
+          ctx.lineTo(targetCenterX + Math.cos(a + 0.08) * -90 * unit, ty + 30 * unit)
+          ctx.lineTo(targetCenterX + Math.cos(a - 0.08) * -90 * unit, ty + 30 * unit)
+          ctx.fill()
+        }
+        ctx.restore()
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2 + progress * 2
+          const rx = 30 * unit
+          const x = targetCenterX + Math.cos(a) * rx
+          const y = ty + Math.sin(a) * rx * 0.4
+          ctx.fillStyle = `rgba(255, 220, 120, ${Math.min(1, progress * 3) * (1 - progress * 0.5)})`
+          ctx.fillRect(Math.round(x - unit), Math.round(y - 2 * unit), 2 * unit, unit)
+          ctx.fillRect(Math.round(x - unit / 2), Math.round(y - 3 * unit), unit, 3 * unit)
+        }
         break
       }
-      case 'statue-eyes':
+      case 'statue-eyes': {
+        // The statue's eyes kindle, and two beams sweep the ground.
+        const ey = targetTop + targetHeight * 0.25
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        for (const dx of [-3, 3]) {
+          ctx.fillStyle = `rgba(140, 220, 255, ${0.9 * punch})`
+          ctx.fillRect(Math.round(targetCenterX + dx * unit - unit), Math.round(ey), 2 * unit, unit)
+          const sweep = Math.sin(progress * Math.PI * 2) * 30 * unit
+          ctx.fillStyle = `rgba(140, 220, 255, ${0.15 * punch})`
+          ctx.beginPath()
+          ctx.moveTo(targetCenterX + dx * unit, ey)
+          ctx.lineTo(targetCenterX + sweep - 8 * unit, targetBaseY + 20 * unit)
+          ctx.lineTo(targetCenterX + sweep + 8 * unit, targetBaseY + 20 * unit)
+          ctx.fill()
+        }
+        ctx.restore()
+        break
+      }
       case 'crystal-glow':
       case 'lantern-glow': {
         ctx.fillStyle = '#ffe9a8'
@@ -4005,9 +4066,32 @@ export class WorldRenderer {
         break
       }
       case 'den-smoke': {
+        // Something stirs inside: two eyes glow, then a roaring jet of
+        // dragon fire bursts out of the mouth of the den.
+        const mouthY = targetTop + Math.round(targetHeight * 0.6)
+        if (progress < 0.3) {
+          ctx.fillStyle = '#ffcf4a'
+          ctx.fillRect(targetCenterX - 5 * unit, mouthY - 2 * unit, 2 * unit, unit)
+          ctx.fillRect(targetCenterX + 3 * unit, mouthY - 2 * unit, 2 * unit, unit)
+        } else {
+          const k = (progress - 0.3) / 0.7
+          const reach = Math.min(1, k * 2.5) * 70 * unit
+          for (let i = 0; i < 24; i++) {
+            const t = ((i / 24) + k * 3) % 1
+            const d = t * reach
+            const spread = 3 + t * 12
+            const x = targetCenterX + Math.sin(i * 2.1) * spread * unit * 0.6
+            const y = mouthY + d * 0.35
+            const r = (2 + t * 5) * unit
+            ctx.fillStyle = t < 0.25 ? '#fff2a8' : t < 0.55 ? '#ffb03a' : t < 0.8 ? '#ff5a1c' : 'rgba(80, 60, 60, 0.6)'
+            ctx.globalAlpha = 1 - k * 0.6
+            ctx.beginPath()
+            ctx.arc(x, y + Math.sin(i + k * 20) * unit, r, 0, Math.PI * 2)
+            ctx.fill()
+          }
+          ctx.globalAlpha = 1
+        }
         specks('#b8b09c', 7, 9, -5)
-        ctx.fillStyle = '#ff8b3d'
-        ctx.fillRect(cx - unit, targetTop + Math.round(targetHeight * 0.45), 2 * unit, unit)
         break
       }
       case 'croc-snap': {
@@ -4285,6 +4369,186 @@ export class WorldRenderer {
           const a = progress * 8 + i * 2.1
           ctx.fillStyle = '#efe6d0'
           ctx.fillRect(Math.round(targetCenterX + Math.cos(a) * 10 * unit), Math.round(ly + Math.sin(a * 1.3) * 6 * unit), unit, unit)
+        }
+        break
+      }
+      case 'aurora-burst': {
+        // Ribbons of green and violet light ripple across the sky above.
+        const sky = targetTop - 30 * unit
+        const fade = progress < 0.2 ? progress / 0.2 : progress > 0.8 ? (1 - progress) / 0.2 : 1
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        const bands: Array<[string, number]> = [['90, 255, 170', 0], ['150, 110, 255', 1.4], ['80, 220, 255', 2.6]]
+        for (const [rgb, off] of bands) {
+          for (let i = -40; i <= 40; i++) {
+            const x = targetCenterX + i * 3 * unit
+            const wave = Math.sin(i * 0.18 + progress * 6 + off) * 8 * unit
+            const h = (14 + Math.sin(i * 0.3 + off + progress * 4) * 6) * unit
+            const g = ctx.createLinearGradient(0, sky + wave - h, 0, sky + wave + h)
+            g.addColorStop(0, `rgba(${rgb}, 0)`)
+            g.addColorStop(0.5, `rgba(${rgb}, ${0.32 * fade * (1 - Math.abs(i) / 44)})`)
+            g.addColorStop(1, `rgba(${rgb}, 0)`)
+            ctx.fillStyle = g
+            ctx.fillRect(Math.round(x), Math.round(sky + wave - h), 3 * unit, Math.round(h * 2))
+          }
+        }
+        ctx.restore()
+        for (let i = 0; i < 8; i++) {
+          const t = (progress * 1.3 + i / 8) % 1
+          ctx.fillStyle = `rgba(220, 255, 240, ${1 - t})`
+          ctx.fillRect(Math.round(targetCenterX + Math.sin(i * 2.3) * 24 * unit), Math.round(targetBaseY - targetHeight * 0.4 - t * 40 * unit), unit, unit)
+        }
+        break
+      }
+      case 'fish-catch': {
+        // The line goes taut, and a silver fish flips out of the ice hole.
+        const hx = targetCenterX + 10 * unit
+        const hy = targetBaseY - 2 * unit
+        const t = clampNumber((progress - 0.15) / 0.6, 0, 1)
+        const fx2 = hx - t * 14 * unit
+        const fy2 = hy - Math.sin(t * Math.PI) * 26 * unit
+        ctx.strokeStyle = 'rgba(240, 240, 240, 0.8)'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(targetCenterX, targetTop + targetHeight * 0.4)
+        ctx.lineTo(progress < 0.15 ? hx : fx2, progress < 0.15 ? hy : fy2)
+        ctx.stroke()
+        if (progress >= 0.15) {
+          ctx.save()
+          ctx.translate(Math.round(fx2), Math.round(fy2))
+          ctx.rotate(Math.sin(progress * 30) * 0.5)
+          ctx.fillStyle = '#9ab8c8'
+          ctx.fillRect(-3 * unit, -unit, 6 * unit, 2 * unit)
+          ctx.fillStyle = '#d8eef8'
+          ctx.fillRect(-2 * unit, -unit, 4 * unit, unit)
+          ctx.fillStyle = '#6a8898'
+          ctx.fillRect(3 * unit, -2 * unit, unit, 4 * unit)
+          ctx.restore()
+        }
+        if (progress < 0.35) {
+          ctx.strokeStyle = `rgba(220, 240, 255, ${1 - progress / 0.35})`
+          ctx.beginPath()
+          ctx.ellipse(hx, hy, (2 + progress * 30) * unit, (1 + progress * 12) * unit, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        break
+      }
+      case 'mammoth-trumpet': {
+        // Trunk up, a great trumpet: sound rings roll out and snow shakes
+        // off the shaggy back.
+        const mx = targetCenterX - targetHeight * 0.35
+        const my = targetTop + targetHeight * 0.25
+        ctx.strokeStyle = `rgba(255, 250, 235, ${0.8 * (1 - progress)})`
+        ctx.lineWidth = unit
+        for (let i = 0; i < 3; i++) {
+          const k = (progress * 2 + i / 3) % 1
+          ctx.beginPath()
+          ctx.arc(mx, my, k * 30 * unit, Math.PI * 0.9, Math.PI * 1.6)
+          ctx.stroke()
+        }
+        for (let i = 0; i < 10; i++) {
+          const t = (progress * 1.5 + i / 10) % 1
+          ctx.fillStyle = `rgba(250, 252, 255, ${1 - t})`
+          ctx.fillRect(Math.round(targetCenterX + (i - 5) * 4 * unit), Math.round(targetTop + targetHeight * 0.2 + t * t * targetHeight * 0.7), unit, unit)
+        }
+        this.drawNote(ctx, Math.round(mx - 10 * unit), Math.round(my - progress * 20 * unit), unit, '#fff1c8')
+        break
+      }
+      case 'yeti-snowball': {
+        // The yeti scoops snow and lobs a fat snowball that bursts at your feet.
+        const sx = targetCenterX
+        const sy = targetTop + targetHeight * 0.3
+        const t = clampNumber(progress / 0.55, 0, 1)
+        const ex = sx - 30 * unit
+        const ey = targetBaseY
+        if (t < 1) {
+          const x = sx + (ex - sx) * t
+          const y = sy + (ey - sy) * t - Math.sin(t * Math.PI) * 24 * unit
+          ctx.fillStyle = '#ffffff'
+          ctx.beginPath()
+          ctx.arc(x, y, 3 * unit, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.fillStyle = '#cfe0ec'
+          ctx.fillRect(Math.round(x), Math.round(y), 2 * unit, 2 * unit)
+        } else {
+          const k = (progress - 0.55) / 0.45
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2
+            ctx.fillStyle = `rgba(255, 255, 255, ${1 - k})`
+            ctx.fillRect(Math.round(ex + Math.cos(a) * k * 16 * unit), Math.round(ey + Math.sin(a) * k * 8 * unit - k * 6 * unit), 2 * unit, 2 * unit)
+          }
+        }
+        break
+      }
+      case 'harvest-pop': {
+        // The crop pops out of the soil with a bounce, sparkles and a heart.
+        const t = clampNumber(progress / 0.5, 0, 1)
+        const y = targetBaseY - targetHeight * 0.5 - Math.sin(t * Math.PI) * 20 * unit
+        ctx.fillStyle = '#ffb030'
+        ctx.beginPath()
+        ctx.ellipse(targetCenterX, y, 4 * unit, 3 * unit, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#4f9a3a'
+        ctx.fillRect(Math.round(targetCenterX - unit), Math.round(y - 5 * unit), 2 * unit, 3 * unit)
+        ctx.fillStyle = '#fff4c0'
+        ctx.fillRect(Math.round(targetCenterX - 2 * unit), Math.round(y - 2 * unit), unit, unit)
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + progress * 3
+          const r = (6 + progress * 12) * unit
+          ctx.fillStyle = `rgba(255, 240, 150, ${1 - progress})`
+          ctx.fillRect(Math.round(targetCenterX + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.6), unit, unit)
+        }
+        specks('#7a5a3a', 6, 8, 2)
+        if (progress > 0.5) this.drawHeart(ctx, Math.round(targetCenterX), Math.round(y - 10 * unit - (progress - 0.5) * 20 * unit), unit, '#ff7aa8')
+        break
+      }
+      case 'water-sprinkle': {
+        // A watering can tips: drops patter down and the leaves perk up.
+        const cx2 = targetCenterX + 8 * unit
+        const cy2 = targetTop + targetHeight * 0.1 - 6 * unit
+        ctx.fillStyle = '#6a9ab8'
+        ctx.fillRect(Math.round(cx2), Math.round(cy2), 6 * unit, 4 * unit)
+        ctx.fillRect(Math.round(cx2 - 4 * unit), Math.round(cy2 + unit), 4 * unit, unit)
+        for (let i = 0; i < 10; i++) {
+          const t = (progress * 3 + i / 10) % 1
+          ctx.fillStyle = '#9ad8ff'
+          ctx.fillRect(Math.round(cx2 - 5 * unit - (i % 4) * 2 * unit), Math.round(cy2 + 2 * unit + t * (targetBaseY - cy2)), unit, 2 * unit)
+        }
+        ctx.strokeStyle = `rgba(160, 216, 255, ${0.7 * (1 - progress)})`
+        ctx.beginPath()
+        ctx.ellipse(targetCenterX, targetBaseY - unit, (4 + progress * 10) * unit, (1 + progress * 3) * unit, 0, 0, Math.PI * 2)
+        ctx.stroke()
+        break
+      }
+      case 'hen-egg': {
+        // A cluck, a flap, and a fresh egg rolls out of the nesting box.
+        const t = clampNumber((progress - 0.2) / 0.5, 0, 1)
+        const ex = targetCenterX + t * 14 * unit
+        const ey = targetBaseY - 3 * unit - Math.abs(Math.sin(t * Math.PI * 2)) * (1 - t) * 6 * unit
+        ctx.fillStyle = '#f6efe0'
+        ctx.beginPath()
+        ctx.ellipse(ex, ey, 2 * unit, 2.6 * unit, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(Math.round(ex - unit), Math.round(ey - 2 * unit), unit, unit)
+        for (let i = 0; i < 4; i++) {
+          const k = (progress * 2 + i / 4) % 1
+          ctx.fillStyle = `rgba(255, 255, 255, ${1 - k})`
+          ctx.fillRect(Math.round(targetCenterX + (i - 2) * 5 * unit), Math.round(targetTop + targetHeight * 0.3 - k * 10 * unit), 2 * unit, unit)
+        }
+        break
+      }
+      case 'ship-coins': {
+        // The bin lid slams, and coins fountain up as the day's sale lands.
+        for (let i = 0; i < 10; i++) {
+          const seed = ((i * 37) % 100) / 100
+          const t = clampNumber(progress * 1.4 - seed * 0.3, 0, 1)
+          const x = targetCenterX + (seed - 0.5) * 24 * unit * t
+          const y = targetTop - Math.sin(t * Math.PI) * 26 * unit + t * 10 * unit
+          ctx.fillStyle = '#ffd24a'
+          ctx.fillRect(Math.round(x), Math.round(y), 2 * unit, 2 * unit)
+          ctx.fillStyle = '#fff6c8'
+          ctx.fillRect(Math.round(x), Math.round(y), unit, unit)
         }
         break
       }

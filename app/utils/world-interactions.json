@@ -2118,5 +2118,335 @@
     "sound": "interact",
     "particle": "sparkle",
     "response": "Hard hats on in the drifts, mind. And no whistling near the gold seam."
+  },
+  "farmhouse": {
+    "verb": "Rest",
+    "label": "Rest on the porch",
+    "effect": "warm",
+    "consequence": "chimney-puff",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You sit a while in the rocking chair. The kettle whistles inside."
+  },
+  "bigBarn": {
+    "verb": "Open",
+    "label": "Open the loft",
+    "effect": "watch",
+    "consequence": "shutter-open",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The loft door swings wide. Hay tumbles out and a barn owl blinks at you."
+  },
+  "silo": {
+    "verb": "Knock",
+    "label": "Knock on the silo",
+    "effect": "watch",
+    "consequence": "bell-ring",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "BONG. The silo rings full of grain."
+  },
+  "coop": {
+    "verb": "Collect",
+    "label": "Collect eggs",
+    "effect": "watch",
+    "consequence": "hen-egg",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A hen fusses, flaps, and leaves you a warm fresh egg."
+  },
+  "appleTree": {
+    "verb": "Pick",
+    "label": "Pick an apple",
+    "effect": "watch",
+    "consequence": "harvest-pop",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A ripe red apple drops right into your hand."
+  },
+  "beehive": {
+    "verb": "Listen",
+    "label": "Listen to the bees",
+    "effect": "watch",
+    "consequence": "bee-swarm",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The hive hums. A bee inspects your nose and decides you're fine."
+  },
+  "farmWell": {
+    "verb": "Draw",
+    "label": "Draw water",
+    "effect": "watch",
+    "consequence": "bucket-raise",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The bucket comes up brimming with cold, clear water."
+  },
+  "shippingBin": {
+    "verb": "Ship",
+    "label": "Ship the harvest",
+    "effect": "watch",
+    "consequence": "ship-coins",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You drop in a basket of produce. The coins will come by morning!"
+  },
+  "toolShed": {
+    "verb": "Water",
+    "label": "Fetch the watering can",
+    "effect": "watch",
+    "consequence": "water-sprinkle",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You fill the dented can and give the nearest bed a good soak."
+  },
+  "farmMailbox": {
+    "verb": "Check",
+    "label": "Check the mail",
+    "effect": "watch",
+    "consequence": "letter-fly",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A letter from the village: 'Your pumpkins are the talk of the market!'"
+  },
+  "compost": {
+    "verb": "Turn",
+    "label": "Turn the compost",
+    "effect": "watch",
+    "consequence": "sprout-pop",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Rich dark compost. A worm waves hello."
+  },
+  "woodenSign": {
+    "verb": "Read",
+    "label": "Read the sign",
+    "effect": "watch",
+    "consequence": "read",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "YOUR HOMESTEAD. Est. this very season."
+  },
+  "flowerBed": {
+    "verb": "Smell",
+    "label": "Smell the flowers",
+    "effect": "watch",
+    "consequence": "petal-fall",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Marigolds and cornflowers. Petals drift up on the breeze."
+  },
+  "wheatCrop": {
+    "verb": "Water",
+    "label": "Water the wheat",
+    "effect": "watch",
+    "consequence": "water-sprinkle",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You water the wheat rows. The ears stand up golden and proud."
+  },
+  "cornCrop": {
+    "verb": "Harvest",
+    "label": "Harvest the corn",
+    "effect": "watch",
+    "consequence": "harvest-pop",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You twist off a sweet ear of corn. Another ripens in its place."
+  },
+  "pumpkinCrop": {
+    "verb": "Harvest",
+    "label": "Harvest the pumpkin",
+    "effect": "watch",
+    "consequence": "harvest-pop",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A fat pumpkin, nearly ready... harvested! It grows right back."
+  },
+  "carrotCrop": {
+    "verb": "Harvest",
+    "label": "Harvest the carrot",
+    "effect": "watch",
+    "consequence": "harvest-pop",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Carrot tops, bright and feathery... harvested! It grows right back."
+  },
+  "sunflowerCrop": {
+    "verb": "Harvest",
+    "label": "Harvest the sunflower",
+    "effect": "watch",
+    "consequence": "harvest-pop",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A sunflower turning to the sun... harvested! It grows right back."
+  },
+  "cabbageCrop": {
+    "verb": "Harvest",
+    "label": "Harvest the cabbage",
+    "effect": "watch",
+    "consequence": "harvest-pop",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A round green cabbage... harvested! It grows right back."
+  },
+  "frostPalace": {
+    "verb": "Ring",
+    "label": "Ring the ice bell",
+    "effect": "watch",
+    "consequence": "aurora-burst",
+    "cooldownMs": 3000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The palace rings like a glass bell, and the aurora pours across the sky."
+  },
+  "igloo": {
+    "verb": "Knock",
+    "label": "Knock on the igloo",
+    "effect": "watch",
+    "consequence": "chimney-puff",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A voice calls 'Come in, it's warm!' and a puff of stove smoke escapes."
+  },
+  "iceFishingHut": {
+    "verb": "Fish",
+    "label": "Tug the line",
+    "effect": "watch",
+    "consequence": "fish-catch",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The line goes taut, and a silver fish flips out of the hole!"
+  },
+  "frozenShipwreck": {
+    "verb": "Search",
+    "label": "Search the wreck",
+    "effect": "watch",
+    "consequence": "ice-crack",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The ice groans. Inside, a frozen sea chest rattles but will not open."
+  },
+  "hotSpring": {
+    "verb": "Soak",
+    "label": "Soak your hands",
+    "effect": "warm",
+    "consequence": "tea-steam",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Hot water in the middle of the snow. Pure bliss."
+  },
+  "mammoth": {
+    "verb": "Greet",
+    "label": "Greet the mammoth",
+    "effect": "watch",
+    "consequence": "mammoth-trumpet",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The mammoth raises its trunk and trumpets a hello that shakes the snow loose."
+  },
+  "yeti": {
+    "verb": "Wave",
+    "label": "Wave at the yeti",
+    "effect": "watch",
+    "consequence": "yeti-snowball",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The yeti grins, scoops up snow, and lobs a snowball at your feet. Splat!"
+  },
+  "sledDogs": {
+    "verb": "Pet",
+    "label": "Pet the huskies",
+    "effect": "watch",
+    "consequence": "animal-squash",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Three huskies pile in for pats, tails going like windmills."
+  },
+  "iceSpire": {
+    "verb": "Tap",
+    "label": "Tap the spire",
+    "effect": "watch",
+    "consequence": "crystal-chime",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The ice sings a clear high note."
+  },
+  "auroraStone": {
+    "verb": "Touch",
+    "label": "Touch the runes",
+    "effect": "watch",
+    "consequence": "aurora-burst",
+    "cooldownMs": 3000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The runes flare, and ribbons of green and violet light ripple overhead."
+  },
+  "frostGiantRuin": {
+    "verb": "Study",
+    "label": "Study the giant",
+    "effect": "watch",
+    "consequence": "statue-eyes",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The giant's eyes flicker blue for a heartbeat. Did it just... blink?"
+  },
+  "snowLantern": {
+    "verb": "Light",
+    "label": "Trim the lantern",
+    "effect": "warm",
+    "consequence": "lamp-lit",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The flame leaps up, warm against the snow."
+  },
+  "iceBear": {
+    "verb": "Watch",
+    "label": "Watch the bear",
+    "effect": "watch",
+    "consequence": "animal-squash",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The polar bear sniffs the air, yawns enormously, and goes back to padding along."
+  },
+  "snowVillager": {
+    "verb": "Chat",
+    "label": "Chat with the villager",
+    "effect": "watch",
+    "consequence": "villager-chat",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Welcome to Snowhollow! Try the hot springs, and mind the yeti's snowballs."
   }
 }

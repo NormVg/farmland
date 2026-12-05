@@ -681,7 +681,7 @@ cat.aimY = cat.y
 /** Object types that walk around instead of standing on their placed tile. */
 const ROAMER_TYPES = new Set([
   'knight', 'witch', 'soldier', 'archer', 'spearman', 'captain',
-  'villagerMan', 'villagerWoman', 'villagerChild', 'farmerNpc', 'merchantNpc', 'elderNpc', 'smithNpc', 'minerNpc', 'foremanNpc'
+  'villagerMan', 'villagerWoman', 'villagerChild', 'farmerNpc', 'merchantNpc', 'elderNpc', 'smithNpc', 'minerNpc', 'foremanNpc', 'snowVillager'
 ])
 
 const interactions = useWorldInteractions({
