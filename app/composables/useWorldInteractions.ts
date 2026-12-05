@@ -9,6 +9,7 @@ import {
   type InteractionSpec
 } from '~/utils/world-interactions'
 import type { WorldObject } from '~/utils/world-map'
+import { houseIdentity } from '~/utils/house-identity'
 
 /** A nearby object the player can act on, with everything the UI needs. */
 export interface InteractionTarget {
@@ -260,9 +261,14 @@ export function useWorldInteractions(options: UseWorldInteractionsOptions): Worl
     const consider = (object: WorldObject): void => {
       if (seen.has(object)) return
       seen.add(object)
-      const spec = interactionFor(object.type)
-      if (!spec) return
+      const baseSpec = interactionFor(object.type)
+      if (!baseSpec) return
       const key = objectKey(object)
+      // A home names its owner and says their own line.
+      const home = houseIdentity(key)
+      const spec = home
+        ? { ...baseSpec, label: object.type === 'tent' ? `Rest in ${home.home}` : `Knock at ${home.home}`, response: home.line }
+        : baseSpec
       if (harvestedSprouts.has(key)) return
       if (options.isGone?.(key)) return
       const distance = footprintDistance(object, tileX, tileY)

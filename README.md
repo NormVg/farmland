@@ -57,6 +57,7 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 - **Hunger and energy**: gentle bars that drain while you play. Stay well fed to heal slowly; when energy runs low you get sleepy and slow.
 - **Farming**: buy seeds at the market, plant them on your homestead's soil, and harvest carrots a few minutes later.
 - **Riding**: win over a horse with a carrot, then press `R` anywhere to whistle and ride at double speed.
+- **Homes with owners**: every village house, cottage, hut and tent belongs to someone. Each has its own roof colour, facing and yard (mailboxes, woodpiles, flower boxes, lanterns). Knock and the owner answers in their own words; quest givers live near their posts.
 - **Sleeping**: sleep in any cottage or tent at night. The moon rises into the sun and you wake on a new day, rested and healed, with a new respawn point. Nap in the day to top up.
 - **Trading**: sell fish, carrots and glowcaps to the merchant.
 - **18 trophies** to collect.

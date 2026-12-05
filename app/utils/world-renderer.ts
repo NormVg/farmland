@@ -6,6 +6,7 @@ import { catSprites } from '~/utils/pixel-sprite-cat'
 import { castleWallByMask, castleWallMask } from '~/utils/pixel-sprite-castle'
 import { drystoneWallByMask } from '~/utils/pixel-sprite-drystone'
 import { getObjectFootprint, worldMap } from '~/utils/world-map'
+import { ROOF_MASKS, ROOF_STYLES, STYLED_HOUSE_TYPES, houseIdentity, roofColour, type HouseIdentity } from '~/utils/house-identity'
 import { WORLD_ANIMATION_SCHEDULES, frameAt } from '~/utils/world-animation'
 import type { AnimationFrameSchedule, WorldAnimationId } from '~/utils/world-animation'
 import { CHUNK_TILES, GroundBaker, hashCoordinates, type Texels } from '~/utils/world-ground-baker'
@@ -1555,6 +1556,8 @@ export class WorldRenderer {
             s: castleWallAnchorKeys.has(`${object.x},${object.y + 1}`),
             w: castleWallAnchorKeys.has(`${object.x - 1},${object.y}`)
           })]) ?? this.propSprite('castleWallPillar')
+        : STYLED_HOUSE_TYPES.has(object.type)
+        ? this.styledHouse(object.type, houseIdentity(`${object.type}:${object.x}:${object.y}`))
         : this.propSprite(isVerticalRun ? `${object.type}Vertical` : object.type)
       const base = sprite.frames[0]
       const width = (base?.width ?? this.tileSize) * this.spriteScale
@@ -1602,6 +1605,31 @@ export class WorldRenderer {
           }
         }
         continue
+      }
+      // A home's little yard: a mailbox, a woodpile, flower boxes...
+      const identity = STYLED_HOUSE_TYPES.has(object.type) ? houseIdentity(`${object.type}:${object.x}:${object.y}`) : undefined
+      if (identity) {
+        identity.yard.forEach((spot, i) => {
+          const prop = this.propSprite(spot.prop)
+          const frame = prop.frames[0]
+          if (!frame) return
+          const pw = frame.width * this.spriteScale
+          const ph = frame.height * this.spriteScale
+          const yardBase = (spot.y + 1) * this.tileSize
+          entries.push({
+            type: spot.prop,
+            key: `yard:${identity.key}:${i}`,
+            sprite: prop,
+            x: spot.x * this.tileSize + (this.tileSize - pw) / 2,
+            baseY: yardBase,
+            width: pw,
+            height: ph,
+            depth: yardBase,
+            phase: hash % 1600,
+            castsShadow: true,
+            basePad: frameBottomPad(frame) * this.spriteScale
+          })
+        })
       }
       // Feet sit on the footprint's bottom edge; the sprite centers over it.
       const cx = object.x * this.tileSize + (footW * this.tileSize) / 2
@@ -2426,6 +2454,38 @@ export class WorldRenderer {
   /* ---------------------------------------------------------------- */
   /* Sprites and raster caches                                         */
   /* ---------------------------------------------------------------- */
+
+  /** A house in its owner's colours: a recoloured roof, maybe mirrored. */
+  private styledHouse(type: string, identity: HouseIdentity | undefined): RasterSprite {
+    const base = this.propSprite(type)
+    const mask = ROOF_MASKS[type]
+    if (!identity || !mask) return base
+    const style = ROOF_STYLES[identity.roof] ?? ROOF_STYLES[0]!
+    const cacheKey = `house:${type}:${identity.roof}:${identity.mirror ? 1 : 0}`
+    const cached = this.propCache.get(cacheKey)
+    if (cached) return cached
+    const frames = base.frames.map((frame) => {
+      const palette: Record<string, string> = { ...frame.palette }
+      const swap = new Map<string, string>()
+      let next = 0x100
+      for (const [k, hex] of Object.entries(frame.palette)) {
+        const colour = roofColour(hex, mask, style, k)
+        if (!colour) continue
+        const ch = String.fromCharCode(next++)
+        palette[ch] = colour
+        swap.set(k, ch)
+      }
+      const cutoff = Math.round(frame.height * mask.cutoff)
+      let rows = frame.rows.map((row, y) => y >= cutoff || swap.size === 0
+        ? row
+        : [...row].map((c) => swap.get(c) ?? c).join(''))
+      if (identity.mirror) rows = rows.map((row) => [...row].reverse().join(''))
+      return { ...frame, rows, palette }
+    })
+    const sprite: RasterSprite = { frames, frameMs: base.frameMs }
+    this.propCache.set(cacheKey, sprite)
+    return sprite
+  }
 
   private propSprite(type: string): RasterSprite {
     const cached = this.propCache.get(type)
