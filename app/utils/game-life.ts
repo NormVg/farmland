@@ -31,17 +31,59 @@ export const STRIKE_MS = 750
 
 /* ------------------------------ cooking ------------------------------ */
 
-export const RECIPES: readonly { from: ItemId; to: ItemId }[] = [
-  { from: 'fish', to: 'cookedFish' },
-  { from: 'bigFish', to: 'feast' }
+export interface Recipe {
+  id: string
+  /** Ingredients consumed per meal. */
+  needs: Partial<Record<ItemId, number>>
+  makes: ItemId
+}
+
+export const RECIPES: readonly Recipe[] = [
+  { id: 'grill', needs: { fish: 1 }, makes: 'cookedFish' },
+  { id: 'soup', needs: { carrot: 2 }, makes: 'carrotSoup' },
+  { id: 'stew', needs: { fish: 1, carrot: 1, glowcap: 1 }, makes: 'heartyStew' },
+  { id: 'feast', needs: { bigFish: 1 }, makes: 'feast' },
+  { id: 'sushi', needs: { goldenFish: 1 }, makes: 'goldenSushi' }
 ]
 
-/** Food Q eats before potions, and the half-hearts each heals. */
-export const FOOD: readonly { item: ItemId; heal: number }[] = [
-  { item: 'carrot', heal: 1 },
-  { item: 'cookedFish', heal: 4 },
-  { item: 'feast', heal: 10 }
+/** How long a meal takes over the fire. */
+export const COOK_MS = 1600
+
+export type BuffId = 'mending' | 'lucky'
+
+export interface FoodDef {
+  item: ItemId
+  /** Half-hearts restored at once. */
+  heal: number
+  /** Hunger restored, out of 100. */
+  fill: number
+  buff?: { id: BuffId; ms: number }
+}
+
+/** Everything edible, smallest first: Q picks the smallest that does the job. */
+export const FOOD: readonly FoodDef[] = [
+  { item: 'carrot', heal: 1, fill: 12 },
+  { item: 'cookedFish', heal: 4, fill: 35 },
+  { item: 'carrotSoup', heal: 4, fill: 45, buff: { id: 'mending', ms: 45000 } },
+  { item: 'heartyStew', heal: 8, fill: 80, buff: { id: 'mending', ms: 120000 } },
+  { item: 'feast', heal: 10, fill: 100 },
+  { item: 'goldenSushi', heal: 24, fill: 100, buff: { id: 'lucky', ms: 120000 } }
 ]
+
+export const BUFFS: Readonly<Record<BuffId, { name: string; text: string }>> = {
+  mending: { name: 'Mending', text: 'Slowly healing' },
+  lucky: { name: 'Lucky', text: 'Coins drop double' }
+}
+
+/* ------------------------------ needs -------------------------------- */
+
+/** Hunger and energy drain per second of active play (out of 100). */
+export const HUNGER_PER_S = 100 / (14 * 60)
+export const ENERGY_PER_S = 100 / (22 * 60)
+/** Well fed: slow healing above this; starving at zero. */
+export const WELL_FED = 70
+/** Tired below this: you walk slower until you sleep. */
+export const TIRED = 15
 
 /* ------------------------------ farming ------------------------------ */
 

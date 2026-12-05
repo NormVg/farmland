@@ -6,7 +6,7 @@
 
 export type SfxName =
   | 'swing' | 'hit' | 'kill' | 'hurt' | 'throw' | 'tink' | 'coin' | 'heart'
-  | 'chest' | 'relic' | 'quest' | 'ability' | 'faint' | 'dash' | 'potion' | 'unseal'
+  | 'chest' | 'relic' | 'quest' | 'ability' | 'faint' | 'dash' | 'potion' | 'unseal' | 'eat' | 'sizzle'
 
 let bus: GainNode | null = null
 let noiseBuf: AudioBuffer | null = null
@@ -128,6 +128,15 @@ export function playSfx(ctx: AudioContext, name: SfxName): void {
       break
     case 'faint':
       arp(ctx, [523, 466, 392, 311, 262], t, 0.14, 0.06, 'triangle')
+      break
+    case 'eat':
+      // Three crunchy bites.
+      for (let i = 0; i < 3; i++) noise(ctx, 'bandpass', 1400 * jitter, 700, 1.6, t + i * 0.16, 0.07, 0.28)
+      tone(ctx, 'triangle', 660, 880, t + 0.52, 0.12, 0.05)
+      break
+    case 'sizzle':
+      noise(ctx, 'highpass', 4200, 6000, 0.6, t, 1.5, 0.08)
+      noise(ctx, 'bandpass', 2600, 3400, 0.8, t + 0.2, 1.2, 0.06)
       break
     case 'dash':
       noise(ctx, 'highpass', 1200, 5000, 0.7, t, 0.18, 0.16)

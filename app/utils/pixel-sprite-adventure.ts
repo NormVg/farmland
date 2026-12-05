@@ -666,6 +666,57 @@ function bountyBoardFrame(): Paint {
 }
 export const bountyBoardSprite: PixelSprite = spriteFrom([bountyBoardFrame()], 150)
 
+
+function bowl(p: Paint, soup: Ramp): void {
+  p.ellipse(8, 9, 6.5, 2.4, (x, y, u, v) => rampDither(soup, 0.62 - u * 0.15 - v * 0.2, x, y))
+  p.poly([[1.5, 9], [14.5, 9], [12.5, 13.5], [3.5, 13.5]], (x, y, u, v) => rampDither(['#5a2a14', '#8a4a24', '#b8703a', '#dc9a5a'], 0.6 - u * 0.2 - v * 0.15, x, y))
+  p.rect(5, 13.5, 6, 1.2, '#5a2a14')
+}
+
+export const iconSoupSprite = icon((p) => {
+  bowl(p, ['#8a3a0c', '#c85a14', '#ee8a2a', '#ffc070'])
+  for (const [x, y] of [[6, 8.6], [9.6, 9.2]] as const) p.set(x, y, '#6ac04a')
+  p.line(5, 6, 6, 2, '#e8e8f0', 1)
+  p.line(10, 6, 11, 3, '#e8e8f0', 1)
+  p.outline(0.45, '#2a1408')
+})
+
+export const iconStewSprite = icon((p) => {
+  bowl(p, ['#4a2410', '#7a4220', '#a86a38', '#d8a060'])
+  p.ellipse(6, 8.8, 1.4, 0.9, '#ee8a2a')
+  p.ellipse(10, 9.2, 1.6, 1, '#e8dcc8')
+  p.set(8, 8.4, '#5ee0c8')
+  p.line(7, 6, 8, 2, '#e8e8f0', 1)
+  p.outline(0.45, '#2a1408')
+})
+
+export const iconSushiSprite = icon((p) => {
+  p.ellipse(8, 12.6, 6.5, 1.8, '#3a2a1a')
+  for (const cx of [4.6, 11.4]) {
+    p.ellipse(cx, 9.4, 3, 3, '#1e3a24')
+    p.ellipse(cx, 9.2, 2.2, 2.2, '#f4f0e6')
+    p.ellipse(cx, 9, 1.1, 1.1, (x, y) => rampDither(FISHG, 0.7, x, y))
+  }
+  p.set(8, 3.5, '#fff8c8')
+  p.outline(0.45, '#14100a')
+})
+
+export const iconHungerSprite = icon((p) => {
+  p.ellipse(9.5, 6.5, 4.5, 4, (x, y, u, v) => rampDither(['#6a2e10', '#a4501c', '#d47a32', '#f0a860'], 0.66 - u * 0.2 - v * 0.25, x, y))
+  p.line(6.5, 9.5, 3.5, 12.5, '#efe8d2', 1.8)
+  p.ellipse(3, 13, 1.3, 1.3, '#efe8d2')
+  p.ellipse(4.3, 13.6, 1.1, 1.1, '#efe8d2')
+  p.outline(0.45, '#2a1408')
+})
+
+export const iconEnergySprite = icon((p) => {
+  p.ellipse(8, 8, 5.5, 5.5, (x, y, u, v) => rampDither(['#a87a1c', '#dca830', '#f8d85c', '#fff3a8'], 0.68 - u * 0.2 - v * 0.2, x, y))
+  p.ellipse(10.5, 6.5, 4.5, 4.5, null)
+  p.set(12, 11, '#fff3a8')
+  p.set(13.5, 4, '#fff3a8')
+  p.outline(0.45, '#3a2208')
+})
+
 export const adventureSprites = {
   slime: slimeSprite,
   fireSlime: fireSlimeSprite,
@@ -685,6 +736,11 @@ export const adventureSprites = {
   iconHorseshoe: iconHorseshoeSprite,
   iconArmor: iconArmorSprite,
   iconSteelSword: iconSteelSwordSprite,
+  iconSoup: iconSoupSprite,
+  iconStew: iconStewSprite,
+  iconSushi: iconSushiSprite,
+  iconHunger: iconHungerSprite,
+  iconEnergy: iconEnergySprite,
   chestOpen: chestOpenSprite,
   relic: relicSprite,
   runeBarrier: runeBarrierSprite,

@@ -52,6 +52,8 @@ export interface RenderPlayerState {
   swimming?: boolean
   /** In the saddle: a horse is drawn under the player. */
   riding?: boolean
+  /** Low on energy: little z's drift up. */
+  tired?: boolean
 }
 
 /** One enemy for a frame (feet position in world pixels). */
@@ -196,6 +198,8 @@ export interface RenderState {
   dash?: RenderDash | null
   projectiles?: readonly RenderProjectile[] | null
   crops?: readonly RenderCrop[] | null
+  cooking?: { x: number; y: number; bornAt: number; durationMs: number } | null
+  eating?: { bornAt: number } | null
   fishing?: RenderFishing | null
   /** Quest markers over characters' heads. */
   markers?: readonly { x: number; y: number; kind: '!' | '?' }[] | null
@@ -3345,6 +3349,66 @@ export class WorldRenderer {
         ctx.stroke()
         ctx.restore()
       }
+    }
+    const s0 = this.spriteScale
+    const cook = state.cooking
+    if (cook) {
+      // A pan over the fire: sizzling food, sparks and rising steam, and a progress bar.
+      const k = Math.min(1, (time - cook.bornAt) / cook.durationMs)
+      const x = Math.round(this.projectX(cook.x, cook.y, camX, camY))
+      const y = Math.round(this.projectY(cook.y, camY) - 14 * s0)
+      ctx.fillStyle = '#1e1a22'
+      ctx.beginPath()
+      ctx.ellipse(x, y, 8 * s0, 3 * s0, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillRect(x + 7 * s0, y - s0, 7 * s0, 2 * s0)
+      ctx.fillStyle = k < 0.5 ? '#c8a070' : '#a8642c'
+      ctx.beginPath()
+      ctx.ellipse(x - s0, y - s0, 5 * s0, 1.8 * s0, 0, 0, Math.PI * 2)
+      ctx.fill()
+      for (let i = 0; i < 6; i++) {
+        const t = ((time / 500 + i / 6) % 1)
+        const sx = x + Math.sin(i * 2.3 + time / 300) * 6 * s0
+        ctx.fillStyle = `rgba(235, 235, 245, ${0.55 * (1 - t)})`
+        ctx.beginPath()
+        ctx.arc(sx, y - 4 * s0 - t * 18 * s0, (1.5 + t * 2.5) * s0, 0, Math.PI * 2)
+        ctx.fill()
+        if (i % 2 === 0) {
+          ctx.fillStyle = '#ffd86a'
+          ctx.fillRect(Math.round(x + Math.cos(time / 90 + i) * 5 * s0), Math.round(y - 2 * s0 - Math.abs(Math.sin(time / 120 + i)) * 4 * s0), s0, s0)
+        }
+      }
+      const bw = 22 * s0
+      ctx.fillStyle = '#1a1020'
+      ctx.fillRect(x - bw / 2 - 1, y - 30 * s0 - 1, bw + 2, 3 * s0 + 2)
+      ctx.fillStyle = '#ffb24a'
+      ctx.fillRect(x - bw / 2, y - 30 * s0, Math.round(bw * k), 3 * s0)
+    }
+    const eatFx = state.eating
+    if (eatFx) {
+      // Crumbs tumbling from the hero's mouth.
+      const k = (time - eatFx.bornAt) / 700
+      const px = this.projectX(state.player.x, state.player.y, camX, camY)
+      const py = this.projectY(state.player.y, camY) - 20 * s0
+      for (let i = 0; i < 7; i++) {
+        const a = i * 1.7
+        ctx.fillStyle = i % 2 ? '#e8b060' : '#c07a34'
+        ctx.globalAlpha = Math.max(0, 1 - k)
+        ctx.fillRect(Math.round(px + Math.cos(a) * (3 + k * 8) * s0), Math.round(py + k * k * 14 * s0 + Math.sin(a) * 2 * s0), s0, s0)
+      }
+      ctx.globalAlpha = 1
+    }
+    if (state.player.tired && !state.player.riding) {
+      // Sleepy z's drifting off the head.
+      const t = (time % 2400) / 2400
+      const px = this.projectX(state.player.x, state.player.y, camX, camY) + 6 * s0 + t * 8 * s0
+      const py = this.projectY(state.player.y, camY) - 34 * s0 - t * 14 * s0
+      ctx.globalAlpha = Math.sin(t * Math.PI)
+      ctx.font = `bold ${8 + Math.round(t * 4)}px monospace`
+      ctx.fillStyle = '#c8d4ff'
+      ctx.textAlign = 'center'
+      ctx.fillText('z', px, py)
+      ctx.globalAlpha = 1
     }
     const fishing = state.fishing
     if (fishing) {

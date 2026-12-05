@@ -7,7 +7,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useGameState } from '~/composables/useGameState'
 import { ITEMS, QUESTS, type ItemId } from '~/utils/game-data'
-import { ARMOR_TIERS, BOUNTIES, SWORD_TIERS, TROPHIES } from '~/utils/game-life'
+import { ARMOR_TIERS, BOUNTIES, BUFFS, FOOD, RECIPES, SWORD_TIERS, TIRED, TROPHIES, WELL_FED, type BuffId } from '~/utils/game-life'
 import { propSprites } from '~/utils/pixel-sprite-bank'
 import type { PixelSprite } from '~/utils/pixel-sprite-types'
 
@@ -37,7 +37,7 @@ function spriteUrl(sprite: PixelSprite | undefined): string {
   }
   return canvas.toDataURL()
 }
-const ICON_KEYS = ['iconHeart', 'iconHeartHalf', 'iconHeartEmpty', 'iconCoin', 'iconSword', 'iconSilverSword', 'iconSteelSword', 'iconArmor',
+const ICON_KEYS = ['iconHunger', 'iconEnergy', 'iconHeart', 'iconHeartHalf', 'iconHeartEmpty', 'iconCoin', 'iconSword', 'iconSilverSword', 'iconSteelSword', 'iconArmor',
   ...Object.values(ITEMS).map((item) => item.icon)]
 onMounted(() => {
   const bank = propSprites as unknown as Record<string, PixelSprite>
@@ -45,6 +45,43 @@ onMounted(() => {
   for (const key of ICON_KEYS) out[key] = spriteUrl(bank[key])
   icons.value = out
 })
+
+/* Needs and buffs, refreshed on a light timer so countdowns tick. */
+const nowTick = ref(Date.now())
+let tickTimer: ReturnType<typeof setInterval> | null = null
+onMounted(() => { tickTimer = setInterval(() => { nowTick.value = Date.now() }, 1000) })
+onBeforeUnmount(() => { if (tickTimer) clearInterval(tickTimer) })
+const needs = computed(() => ({
+  hunger: Math.round(state.hunger),
+  energy: Math.round(state.energy),
+  fed: state.hunger >= WELL_FED,
+  starving: state.hunger <= 0,
+  tired: state.energy < TIRED
+}))
+const buffs = computed(() => (Object.keys(BUFFS) as BuffId[])
+  .filter((id) => (state.buffs[id] ?? 0) > nowTick.value)
+  .map((id) => ({ id, name: BUFFS[id].name, left: Math.ceil(((state.buffs[id] ?? 0) - nowTick.value) / 1000) })))
+
+/* The cooking menu. */
+const recipes = computed(() => RECIPES.map((r) => ({
+  id: r.id,
+  name: ITEMS[r.makes].name,
+  icon: ITEMS[r.makes].icon,
+  text: ITEMS[r.makes].description,
+  needs: (Object.entries(r.needs) as [ItemId, number][]).map(([item, n]) => ({ icon: ITEMS[item].icon, name: ITEMS[item].name, n, have: state.items[item] ?? 0 })),
+  can: game.cookable(r)
+})))
+function cookRecipe (id: string): void { window.dispatchEvent(new CustomEvent('pw:cook', { detail: id })) }
+const edible = new Set(FOOD.map((f) => f.item as string))
+function useItem (id: string): void { if (edible.has(id)) window.dispatchEvent(new CustomEvent('pw:eat', { detail: id })) }
+function onCookKey (event: KeyboardEvent): void {
+  if (ui.panel !== 'cook') return
+  const n = Number(event.key)
+  const r = recipes.value[n - 1]
+  if (r && r.can > 0) { event.preventDefault(); cookRecipe(r.id) }
+}
+onMounted(() => window.addEventListener('keydown', onCookKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onCookKey))
 
 const hearts = computed(() => {
   const list: string[] = []
@@ -118,6 +155,18 @@ function track (id: string): void { state.tracked = id }
         <img v-for="(h, i) in hearts" :key="i" :src="icons[h]" alt="" class="gh-heart" />
       </div>
       <div class="gh-coins"><img :src="icons.iconCoin" alt="" />{{ state.coins }}</div>
+      <div class="gh-need" :class="{ 'gh-need--warn': needs.hunger < 25, 'gh-need--good': needs.fed }" :title="needs.fed ? 'Well fed: slowly healing' : 'Hunger'">
+        <img :src="icons.iconHunger" alt="" /><i><b class="gh-need__food" :style="{ width: needs.hunger + '%' }" /></i>
+      </div>
+      <div class="gh-need" :class="{ 'gh-need--warn': needs.tired }" :title="needs.tired ? 'Tired: sleep in a cottage or tent' : 'Energy'">
+        <img :src="icons.iconEnergy" alt="" /><i><b class="gh-need__energy" :style="{ width: needs.energy + '%' }" /></i>
+      </div>
+      <div v-if="buffs.length || needs.fed || needs.starving || needs.tired" class="gh-chips">
+        <span v-if="needs.fed" class="gh-chip gh-chip--good">Well fed</span>
+        <span v-if="needs.starving" class="gh-chip gh-chip--bad">Starving</span>
+        <span v-if="needs.tired" class="gh-chip gh-chip--bad">Sleepy</span>
+        <span v-for="b in buffs" :key="b.id" class="gh-chip gh-chip--buff">{{ b.name }} {{ b.left }}s</span>
+      </div>
     </div>
 
     <!-- Hotbar -->
@@ -181,11 +230,12 @@ function track (id: string): void { state.tracked = id }
     </Transition>
 
     <!-- Panels -->
-    <div v-if="ui.panel" class="gh-panel" role="dialog">
+    <div v-if="ui.panel" class="gh-panel" :class="{ 'gh-panel--cook': ui.panel === 'cook' }" role="dialog">
       <div class="gh-panel__head">
         <button type="button" :class="{ on: ui.panel === 'bag' }" @click="ui.panel = 'bag'">Bag</button>
         <button type="button" :class="{ on: ui.panel === 'journal' }" @click="ui.panel = 'journal'">Quests</button>
         <button type="button" :class="{ on: ui.panel === 'trophies' }" @click="ui.panel = 'trophies'">Trophies {{ state.trophies.length }}/{{ trophies.length }}</button>
+        <button v-if="ui.panel === 'cook'" type="button" class="on">Cooking</button>
         <button type="button" class="gh-panel__x" aria-label="Close" @click="ui.panel = null">✕</button>
       </div>
       <div v-if="ui.panel === 'bag'" class="gh-panel__body">
@@ -200,11 +250,28 @@ function track (id: string): void { state.tracked = id }
           <span><img :src="icons.iconArmor" alt="" /> {{ armorName }}</span>
         </div>
         <div v-if="bag.length === 0" class="gh-empty">Your bag is empty. Open chests and talk to people!</div>
-        <div v-for="item in bag" :key="item.id" class="gh-item">
+        <div v-for="item in bag" :key="item.id" class="gh-item" :class="{ 'gh-item--food': edible.has(item.id) }" @click="useItem(item.id)">
           <img :src="icons[item.icon]" alt="" />
           <div><b>{{ item.name }}<template v-if="item.stack"> ×{{ item.count }}</template></b><span>{{ item.description }}</span></div>
+          <button v-if="edible.has(item.id)" type="button" class="gh-eat">Eat</button>
         </div>
         <div class="gh-help">F attack · Shift dash · Q eat / potion · R ride · E talk, open, fish, plant · I bag · J quests</div>
+      </div>
+      <div v-else-if="ui.panel === 'cook'" class="gh-panel__body">
+        <div class="gh-cook__intro">The fire crackles. What will you cook? <span>(press 1–{{ recipes.length }})</span></div>
+        <div v-for="(r, i) in recipes" :key="r.id" class="gh-recipe" :class="{ off: r.can <= 0, busy: ui.cooking === r.id }">
+          <kbd>{{ i + 1 }}</kbd>
+          <img :src="icons[r.icon]" alt="" class="gh-recipe__dish" />
+          <div class="gh-recipe__info">
+            <b>{{ r.name }}</b>
+            <span>{{ r.text }}</span>
+            <span class="gh-recipe__needs">
+              <template v-for="n in r.needs" :key="n.name"><img :src="icons[n.icon]" :alt="n.name" :title="n.name" />{{ n.have }}/{{ n.n }} </template>
+            </span>
+          </div>
+          <button type="button" class="gh-eat" :disabled="r.can <= 0 || !!ui.cooking" @click="cookRecipe(r.id)">{{ ui.cooking === r.id ? 'Sizzling…' : 'Cook' }}</button>
+        </div>
+        <div class="gh-help">Catch fish at any water (E facing it). Grow carrots at the homestead. Glowcaps glow in the Haunted Deep.</div>
       </div>
       <div v-else-if="ui.panel === 'trophies'" class="gh-panel__body">
         <div v-for="t in trophies" :key="t.id" class="gh-jq" :class="{ done: t.got, locked: !t.got }">
@@ -272,7 +339,37 @@ function track (id: string): void { state.tracked = id }
 .gh-quest--bounty { top: calc(clamp(0.85rem, 1rem + 1.5vmin, 1.6rem) + 22.5rem); border-right-color: #8ef07a; }
 .gh-quest--bounty .gh-quest__title { color: #8ef07a; }
 .gh-hint { position: absolute; left: 50%; bottom: calc(clamp(0.85rem, 1rem + 1.5vmin, 1.6rem) + 3.4rem); transform: translateX(-50%); padding: 0.4rem 0.8rem; background: #f6ead0; color: #2a1c0c; border: 2px solid #2a1c0c; font-size: 0.72rem; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.gh-panel--cook { left: auto; right: clamp(0.85rem, 1rem + 1.5vmin, 1.6rem); transform: translateY(-50%); width: min(25rem, 44vw); }
 .gh-jq.locked { opacity: 0.5; cursor: default; }
+.gh-need { display: flex; align-items: center; gap: 0.3rem; }
+.gh-need img { width: 0.95rem; height: 0.95rem; }
+.gh-need i { display: block; width: 6.5rem; height: 6px; background: #2a2236; border: 1px solid #120c18; }
+.gh-need b { display: block; height: 100%; transition: width .5s; }
+.gh-need__food { background: linear-gradient(#ffb24a, #d47a32); }
+.gh-need__energy { background: linear-gradient(#ffe070, #c8a030); }
+.gh-need--good i { box-shadow: 0 0 0 1px #6ee05a; }
+.gh-need--warn i { box-shadow: 0 0 0 1px #f2554a; animation: gh-blink 1s steps(2) infinite; }
+.gh-chips { display: flex; flex-wrap: wrap; gap: 0.2rem; max-width: 13rem; }
+.gh-chip { font-size: 0.56rem; padding: 0.05rem 0.3rem; border: 1px solid; }
+.gh-chip--good { color: #8ef07a; border-color: #4a8a3a; }
+.gh-chip--bad { color: #ff8a7a; border-color: #8a3a32; }
+.gh-chip--buff { color: #ffd27a; border-color: #8a6a2a; }
+.gh-item--food { cursor: pointer; }
+.gh-item--food:hover { background: #2a2236; }
+.gh-eat { margin-left: auto; padding: 0.2rem 0.6rem; background: #3a2a18; color: #ffd27a; border: 2px solid #8a6a2a; font: inherit; font-size: 0.68rem; cursor: pointer; }
+.gh-eat:disabled { opacity: 0.4; cursor: default; }
+.gh-cook__intro { font-size: 0.78rem; }
+.gh-cook__intro span { opacity: 0.6; font-size: 0.65rem; }
+.gh-recipe { display: flex; align-items: center; gap: 0.55rem; padding: 0.4rem 0.5rem; background: #2a2236; border-left: 3px solid #ffb24a; }
+.gh-recipe.off { opacity: 0.5; border-left-color: #4a3a5a; }
+.gh-recipe.busy { border-left-color: #8ef07a; }
+.gh-recipe kbd { font-size: 0.6rem; color: #ffd27a; }
+.gh-recipe__dish { width: 2rem; height: 2rem; }
+.gh-recipe__info { display: flex; flex-direction: column; gap: 0.1rem; }
+.gh-recipe__info span { opacity: 0.8; font-size: 0.64rem; }
+.gh-recipe__needs { display: flex; align-items: center; gap: 0.15rem; }
+.gh-recipe__needs img { width: 0.9rem; height: 0.9rem; }
+@keyframes gh-blink { 50% { box-shadow: 0 0 0 1px transparent; } }
 .gh-help { margin-top: 0.4rem; opacity: 0.6; font-size: 0.65rem; }
 .gh-jq { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.45rem 0.55rem; background: #2a2236; border-left: 3px solid #6a5a88; cursor: pointer; }
 .gh-jq.pinned { border-left-color: #ffd27a; }

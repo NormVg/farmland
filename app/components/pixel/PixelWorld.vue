@@ -7,7 +7,7 @@ import { objectKey } from '~/utils/world-interactions'
 import { useGameState } from '~/composables/useGameState'
 import { createCombat } from '~/utils/game-combat'
 import { ENEMIES } from '~/utils/game-data'
-import { ARMOR_TIERS, BITE_MAX_MS, BITE_MIN_MS, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, cropStage, rollCatch } from '~/utils/game-life'
+import { ARMOR_TIERS, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, ENERGY_PER_S, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollCatch } from '~/utils/game-life'
 import GameHud from '~/components/pixel/GameHud.vue'
 import { useWorldRoamers } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
@@ -1166,6 +1166,8 @@ function applyTaken(): void {
 
 type AdvTarget = { key: string; type: string; x: number; y: number; width: number; height: number }
 function adventureInteract(target: AdvTarget, now: number): boolean {
+  // The idle show keeps its own story: no menus or shops while it drives.
+  if (autopilot.status.value.active) return false
   game.noteAction(target.type)
   if (game.talkTo(target.type)) return true
   const life = lifeInteract(target, now)
@@ -1243,7 +1245,6 @@ const crops: RenderCrop[] = []
 let cropsAt = 0
 let lastTrophyCheck = 0
 let pendingOffer: { kind: 'sword' | 'armor'; until: number } | null = null
-const sleepFade = ref(false)
 const HOUSE_TYPES = new Set(['cottage', 'house', 'hut', 'tent', 'farmhouse', 'villageHouseA', 'villageHouseB', 'villageHouseC', 'teaHouse', 'armyTent', 'commandTent'])
 
 function say(text: string): void {
@@ -1396,21 +1397,104 @@ function toggleRide(now: number): void {
   autopilot.noteUserInput(now)
 }
 
+let dayCount = 1
 function sleep(now: number, target: AdvTarget): void {
   const night = isNightHour(now)
-  sleepFade.value = true
-  warpUntil = now + 1800
+  sleepScene.value = { night, text: night ? 'Zzz...' : 'A little nap...' }
+  warpUntil = now + (night ? 3400 : 2200)
+  sfx('faint')
   window.setTimeout(() => {
-    if (night) clock.setHour(performance.now(), 7)
-    else clock.setHour(performance.now(), (clock.hourAt(performance.now()) + 2) % 24)
+    if (night) {
+      clock.setHour(performance.now(), 7)
+      dayCount += 1
+    } else {
+      clock.setHour(performance.now(), (clock.hourAt(performance.now()) + 2) % 24)
+    }
     game.state.health = game.state.maxHearts * 2
+    game.state.energy = night ? 100 : Math.min(100, game.state.energy + 40)
+    game.state.hunger = Math.max(0, game.state.hunger - (night ? 20 : 8))
     game.state.respawn = { x: target.x + Math.floor(target.width / 2), y: target.y + target.height }
-  }, 800)
+    if (sleepScene.value) sleepScene.value = { night, text: night ? `Day ${dayCount} · 7:00 am` : 'Feeling better!' }
+  }, night ? 1700 : 1100)
   window.setTimeout(() => {
-    sleepFade.value = false
-    game.banner(night ? 'Good morning!' : 'What a nice nap', night ? 'Rested and healed. You will wake here if you faint.' : 'Hearts restored')
+    sleepScene.value = null
+    game.banner(night ? 'Good morning!' : 'What a nice nap', night ? 'Rested and healed. Grab some breakfast!' : 'Hearts restored, a little more energy')
     sfx('heart')
-  }, 1800)
+  }, night ? 3400 : 2200)
+}
+
+/* Cooking, eating and needs. */
+let cookFire: { x: number; y: number } | null = null
+let cooking: { recipe: string; x: number; y: number; bornAt: number; durationMs: number } | null = null
+let eating: { bornAt: number } | null = null
+let regenAt = 0
+let starveAt = 0
+let warned = { hungry: false, starving: false, tired: false }
+const sleepScene = ref<{ night: boolean; text: string } | null>(null)
+
+function startCooking(recipe: string): void {
+  const now = performance.now()
+  if (cooking || !cookFire) return
+  const def = RECIPES.find((r) => r.id === recipe)
+  if (!def || game.cookable(def) <= 0) return
+  cooking = { recipe, x: cookFire.x, y: cookFire.y, bornAt: now, durationMs: COOK_MS }
+  game.ui.cooking = recipe
+  sfx('sizzle')
+}
+
+function eatItem(item: string): void {
+  const now = performance.now()
+  const food = game.eat(item as never)
+  if (!food) return
+  afterEat(now, item, food.buff?.id)
+}
+
+function afterEat(now: number, item: string, buff?: string): void {
+  eating = { bornAt: now }
+  sfx(item === 'potion' ? 'potion' : 'eat')
+  combat.floaters.push({ x: player.x, y: player.y - tileSize, text: item === 'potion' ? '+\u2665' : 'nom!', color: item === 'potion' ? '#ff5a6a' : '#ffd27a', bornAt: now })
+  if (buff === 'mending') combat.floaters.push({ x: player.x, y: player.y - tileSize * 1.5, text: 'Mending', color: '#8ef07a', bornAt: now + 200 })
+  if (buff === 'lucky') game.banner('Lucky!', 'Coins drop double for two minutes')
+}
+
+function updateNeeds(now: number, dt: number): void {
+  if (cooking && now - cooking.bornAt >= cooking.durationMs) {
+    const made = game.cook(cooking.recipe)
+    cooking = null
+    game.ui.cooking = null
+    if (made) {
+      sfx('chest')
+      combat.floaters.push({ x: player.x, y: player.y - tileSize, text: 'Cooked!', color: '#ffd27a', bornAt: now })
+    }
+  }
+  if (eating && now - eating.bornAt > 700) eating = null
+  const active = !autopilot.status.value.active && !fallen && !sleepScene.value && !game.ui.dialog && !game.ui.panel
+  if (active) {
+    const drain = riding ? 0.8 : 1
+    game.state.hunger = Math.max(0, game.state.hunger - HUNGER_PER_S * dt)
+    game.state.energy = Math.max(0, game.state.energy - ENERGY_PER_S * dt * drain)
+  }
+  const hp = game.state.health
+  const full = game.state.maxHearts * 2
+  // Mending food heals fast; simply being well fed heals slowly.
+  const every = game.buffActive('mending') ? 3500 : game.state.hunger >= WELL_FED ? 12000 : 0
+  if (every && hp < full && hp > 0 && now - regenAt > every) {
+    regenAt = now
+    game.heal(1)
+  }
+  if (game.state.hunger < 25 && !warned.hungry) { warned.hungry = true; say('Your tummy rumbles. Time for a snack (Q).') }
+  if (game.state.hunger >= 30) warned.hungry = false
+  if (game.state.hunger <= 0 && active) {
+    if (!warned.starving) { warned.starving = true; game.banner('Starving!', 'Eat something, or you will slowly weaken') }
+    if (now - starveAt > 30000 && hp > 1) { starveAt = now; game.state.health = hp - 1; game.ui.hurtAt = Date.now() }
+  } else warned.starving = false
+  if (game.state.energy < TIRED && !warned.tired) { warned.tired = true; game.banner('Getting sleepy...', 'You walk slower. Sleep in a cottage or tent.') }
+  if (game.state.energy >= TIRED + 10) warned.tired = false
+}
+
+function speedFactor(): number {
+  const e = game.state.energy
+  return e <= 0 ? 0.65 : e < TIRED ? 0.82 : 1
 }
 
 /** Life interactions on objects. True when handled. */
@@ -1431,18 +1515,9 @@ function lifeInteract(target: AdvTarget, now: number): boolean {
   }
   if (t === 'bountyBoard') { game.visitBoard(); sfx('chest'); return true }
   if (t === 'campfire') {
-    let cooked = 0
-    for (const r of RECIPES) {
-      const n = game.count(r.from)
-      if (n <= 0) continue
-      game.state.items[r.from] = 0
-      game.addItem(r.to, n)
-      cooked += n
-    }
-    if (!cooked) return false
-    game.state.life.cooked += cooked
-    sfx('potion')
-    interactions.arrive(target, `You cook ${cooked} meal${cooked > 1 ? 's' : ''} over the fire. Mmm! Press Q to eat.`, 'harvest-pop')
+    // The cooking menu: pick a recipe, and it sizzles over this fire.
+    cookFire = { x: (target.x + target.width / 2) * tileSize, y: (target.y + target.height) * tileSize - tileSize * 0.5 }
+    game.ui.panel = 'cook'
     return true
   }
   if (t === 'horse') {
@@ -1456,7 +1531,7 @@ function lifeInteract(target: AdvTarget, now: number): boolean {
     interactions.arrive(target, 'The horse munches the carrot and nuzzles you. It will come when you whistle.', 'harvest-pop')
     return true
   }
-  if (HOUSE_TYPES.has(t) && (isNightHour(now) || game.state.health < game.state.maxHearts * 2)) {
+  if (HOUSE_TYPES.has(t) && (isNightHour(now) || game.state.health < game.state.maxHearts * 2 || game.state.energy < 70)) {
     sleep(now, target)
     interactions.arrive(target, isNightHour(now) ? 'You curl up in a warm bed and sleep till morning...' : 'You lie down for a quick nap...', 'harvest-pop')
     return true
@@ -1496,12 +1571,15 @@ function lifeInteract(target: AdvTarget, now: number): boolean {
   return false
 }
 
+function onCookEvent(event: Event): void { startCooking((event as CustomEvent<string>).detail) }
+function onEatEvent(event: Event): void { eatItem((event as CustomEvent<string>).detail) }
+
 function onTouchAct(event: Event): void {
   const name = (event as CustomEvent<string>).detail
   const now = performance.now()
   if (name === 'attack') attack(now)
   else if (name === 'dash') dash(now)
-  else if (name === 'potion') { const used = game.eatOrDrink(); if (used) sfx(used === 'potion' ? 'potion' : 'heart') }
+  else if (name === 'potion') { const used = game.eatOrDrink(); if (used) afterEat(now, used) }
   else if (name === 'interact') {
     if (game.ui.dialog) game.ui.dialog = null
     else if ((fishing || farmTile() || !interactions.prompt.value) && freeAction(now)) return
@@ -1640,7 +1718,7 @@ function updateAdventure(now: number, dt: number): void {
   const hostile = !autopilot.status.value.active && !fallen && now >= warpUntil && !game.ui.dialog
   const events = combat.update(now, now < hitStopUntil ? 0 : dt * 1000, player.x, player.y, hostile)
   for (const p of events.picked) {
-    if (p.kind === 'coin') game.addItem('coin', p.value)
+    if (p.kind === 'coin') game.addItem('coin', p.value * (game.buffActive('lucky') ? 2 : 1))
     else game.heal(p.value)
     sfx(p.kind)
   }
@@ -1726,7 +1804,7 @@ function tick(now: number): void {
     player.moving = moveX !== 0 || moveY !== 0
     if (player.moving) {
       player.direction = directionFrom(moveX, moveY)
-      const speed = riding ? MOVE_SPEED * 1.9 : MOVE_SPEED
+      const speed = (riding ? MOVE_SPEED * 1.9 : MOVE_SPEED) * speedFactor()
       tryMove(moveX * speed * dt, moveY * speed * dt)
       if (fishing) stopFishing('You reel in your line.')
 
@@ -1749,6 +1827,7 @@ function tick(now: number): void {
   updateRoamers(now, dt, player.x, player.y)
   updateAdventure(now, dt)
   updateLife(now)
+  updateNeeds(now, dt)
 
   const target = cameraTarget()
   const follow = 1 - Math.exp(-CAMERA_LERP * dt)
@@ -1770,6 +1849,9 @@ function tick(now: number): void {
     renderState.player.hurt = combat.invulnerable(now) && Date.now() - game.ui.hurtAt < 1000
     renderState.player.swimming = swimming
     renderState.player.riding = riding
+    renderState.player.tired = game.state.energy < TIRED
+    renderState.cooking = cooking
+    renderState.eating = eating
     renderState.crops = crops
     renderState.fishing = fishing
     renderState.enemies = enemyStates
@@ -2347,7 +2429,8 @@ function onInteractionKey(event: KeyboardEvent): void {
   if (event.code === 'KeyQ') {
     event.preventDefault()
     const used = game.eatOrDrink()
-    if (used) { sfx(used === 'potion' ? 'potion' : 'heart'); combat.floaters.push({ x: player.x, y: player.y - tileSize, text: '+\u2665', color: '#ff5a6a', bornAt: now }) }
+    if (used) afterEat(now, used, used === 'goldenSushi' ? 'lucky' : used === 'carrotSoup' || used === 'heartyStew' ? 'mending' : undefined)
+    else say('You are full, and your hearts are full too.')
     return
   }
   if (event.code === 'KeyI' || event.code === 'KeyB') { event.preventDefault(); game.ui.panel = game.ui.panel === 'bag' ? null : 'bag'; return }
@@ -2400,6 +2483,8 @@ onMounted(() => {
   if (import.meta.dev) Object.assign(window, { __pw: { autopilot, player, cat, roamers, controls, clock, renderer, combat, game, interactions } })
   window.addEventListener('keydown', onInteractionKey)
   window.addEventListener('pw:act', onTouchAct)
+  window.addEventListener('pw:cook', onCookEvent)
+  window.addEventListener('pw:eat', onEatEvent)
   const canvas = canvasEl.value
   if (!canvas) return
   applyViewport()
@@ -2449,6 +2534,8 @@ onBeforeUnmount(() => {
   if (resizeTimer) clearTimeout(resizeTimer)
   window.removeEventListener('keydown', onInteractionKey)
   window.removeEventListener('pw:act', onTouchAct)
+  window.removeEventListener('pw:cook', onCookEvent)
+  window.removeEventListener('pw:eat', onEatEvent)
   interactions.dispose()
   autopilot.dispose()
   cancelAnimationFrame(rafId)
@@ -2477,7 +2564,11 @@ defineExpose({
 <template>
   <div ref="rootEl" class="pixel-world" :style="frameStyle">
     <div v-if="warpFlash" class="pixel-world__warp" aria-hidden="true"></div>
-    <div v-if="sleepFade" class="pixel-world__sleep" aria-hidden="true"></div>
+    <div v-if="sleepScene" class="pixel-world__sleep" :class="{ 'pixel-world__sleep--day': !sleepScene.night }" aria-hidden="true">
+      <div class="pixel-world__sleep-moon"></div>
+      <div class="pixel-world__sleep-z"><span>z</span><span>z</span><span>Z</span></div>
+      <div class="pixel-world__sleep-text">{{ sleepScene.text }}</div>
+    </div>
     <ClientOnly><GameHud /></ClientOnly>
     <canvas
       ref="canvasEl"
@@ -2735,9 +2826,25 @@ defineExpose({
   z-index: 30;
   pointer-events: none;
   background: #05040c;
-  animation: pw-sleep 1.8s ease-in-out forwards;
+  animation: pw-sleep 3.4s ease-in-out forwards;
+  display: grid;
+  place-items: center;
+  color: #f6ead0;
 }
-@keyframes pw-sleep { 0% { opacity: 0; } 35%, 60% { opacity: 1; } 100% { opacity: 0; } }
+.pixel-world__sleep--day { animation-duration: 2.2s; background: #1a1424; }
+.pixel-world__sleep-moon {
+  position: absolute; top: 28%; left: 50%; width: 3.2rem; height: 3.2rem; margin-left: -1.6rem; border-radius: 50%;
+  box-shadow: inset -0.9rem -0.3rem 0 0 #f8e6a0; animation: pw-moon 3.4s ease-in-out forwards;
+}
+.pixel-world__sleep-z { position: absolute; top: 40%; left: 54%; font-size: 1.4rem; color: #c8d4ff; }
+.pixel-world__sleep-z span { display: inline-block; opacity: 0; animation: pw-z 1.5s ease-out infinite; }
+.pixel-world__sleep-z span:nth-child(2) { animation-delay: 0.4s; font-size: 1.1em; }
+.pixel-world__sleep-z span:nth-child(3) { animation-delay: 0.8s; font-size: 1.3em; }
+.pixel-world__sleep-text { position: absolute; top: 56%; width: 100%; text-align: center; font-size: 1.2rem; letter-spacing: 0.06em; text-shadow: 0 2px 0 #000; }
+@keyframes pw-sleep { 0% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pw-moon { 0% { transform: translateY(0); box-shadow: inset -0.9rem -0.3rem 0 0 #f8e6a0; } 55% { transform: translateY(-1rem); } 100% { transform: translateY(-1.5rem); box-shadow: inset 0 0 0 2rem #ffd86a; } }
+@keyframes pw-z { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(0.8rem, -1.6rem); } }
+@media (prefers-reduced-motion: reduce) { .pixel-world__sleep-z span, .pixel-world__sleep-moon { animation: none; } }
 .pixel-world__warp {
   position: absolute;
   inset: 0;
