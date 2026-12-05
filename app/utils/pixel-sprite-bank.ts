@@ -50,6 +50,7 @@ import { armySprites } from '~/utils/pixel-sprite-army'
 import { hamletSprites } from '~/utils/pixel-sprite-hamlet'
 import { peopleSprites } from '~/utils/pixel-sprite-people'
 import { phoenixSprite } from '~/utils/pixel-sprite-phoenix'
+import { dragonRoostSprite, mothSprite } from '~/utils/pixel-sprite-roost'
 import { miningSprites } from '~/utils/pixel-sprite-mining'
 import {
   dragonDenSprite,
@@ -227,6 +228,8 @@ export const propSprites = {
   beetle: bugSprites.beetle,
   dragonfly: bugSprites.dragonfly,
   firefly: bugSprites.firefly,
+  moth: mothSprite,
+  dragonRoost: dragonRoostSprite,
 
   // Birds.
   bird: birdSprites.sparrow,
