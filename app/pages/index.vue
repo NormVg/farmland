@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isTouchDevice } from '~/utils/touch-device'
 import type { AutopilotStatus } from '~/composables/useAutopilot'
 import { loadJournal } from '~/utils/world-save'
 import type { TouchStick } from '~/composables/usePlayerControls'
@@ -306,8 +307,7 @@ const minimapChipLabel = computed<string>(() => (
 ))
 
 onMounted(() => {
-  isTouch.value = window.matchMedia?.('(pointer: coarse)').matches === true || navigator.maxTouchPoints > 0 ||
-    new URLSearchParams(window.location.search).has('touch')
+  isTouch.value = isTouchDevice()
   document.documentElement.classList.toggle('pw-touch', isTouch.value)
   // Deep links (?at=x,y) go straight into the world.
   if (!loadJournal()?.started && !new URLSearchParams(window.location.search).has('at')) {
@@ -461,7 +461,7 @@ onBeforeUnmount(() => {
 
       <!-- What just happened, just above the prompt. -->
       <p
-        v-if="interactionToast"
+        v-if="interactionToast && !mapOpen"
         class="pw-hud__toast"
         role="status"
         aria-live="polite"
@@ -471,7 +471,7 @@ onBeforeUnmount(() => {
 
       <!-- What is within reach: press E, or press this. -->
       <button
-        v-if="interactionPrompt && !isTouch"
+        v-if="interactionPrompt && !isTouch && !mapOpen"
         type="button"
         class="pw-hud__prompt"
         :aria-label="interactionPrompt.label"
