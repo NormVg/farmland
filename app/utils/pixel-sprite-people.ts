@@ -1324,6 +1324,34 @@ const mycologistSpec: PersonSpec = {
   },
 }
 
+/** Port Saltmere's shipwright: a leather apron, rolled sleeves, a mallet. */
+const shipwrightSpec: PersonSpec = {
+  skin: SKIN.ruddy!,
+  torso: DENIM,
+  sleeve: LINEN,
+  hands: SKIN.ruddy!,
+  legs: GREY_CLOTH,
+  boots: LEATHER,
+  belt: LEATHER[1]!,
+  deco: (p, c) => {
+    // a leather apron over the shirt
+    for (let y = c.tt + 1; y <= c.tb + 2; y++) for (let x = 5; x <= 10; x++) if (p.get(x, y)) p.set(x, y, LEATHER[2 + ((x + y) % 3 === 0 ? 1 : 0)]!)
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.ruddy!)
+    hairCap(p, c, HAIR.grey!, -0.5, 0.2)
+    eyes(p, c, SKIN.ruddy!, { mouth: true })
+    // a red knit cap
+    for (let x = 4; x <= 11; x++) for (let y = c.ht - 2; y <= c.ht; y++) p.set(x, y, RED[y === c.ht ? 1 : 2]!)
+  },
+  propR: (p, c) => {
+    // a wooden mallet
+    const [hx, hy] = c.handR
+    p.rect(hx, hy - 4, 1, 6, WOOD[2]!)
+    p.rect(hx - 1, hy - 6, 3, 2, WOOD[3]!)
+  },
+}
+
 /* ------------------------------ exports ------------------------------ */
 
 export const knightSprite: PixelSprite = walker(knightSpec)
@@ -1345,6 +1373,7 @@ export const beachcomberNpcSprite: PixelSprite = walker(beachcomberSpec)
 export const shepherdNpcSprite: PixelSprite = walker(shepherdSpec)
 export const perfumerNpcSprite: PixelSprite = walker(perfumerSpec)
 export const mycologistNpcSprite: PixelSprite = walker(mycologistSpec)
+export const shipwrightNpcSprite: PixelSprite = walker(shipwrightSpec)
 
 export const peopleSprites = {
   knight: knightSprite,
@@ -1366,4 +1395,5 @@ export const peopleSprites = {
   shepherdNpc: shepherdNpcSprite,
   perfumerNpc: perfumerNpcSprite,
   mycologistNpc: mycologistNpcSprite,
+  shipwrightNpc: shipwrightNpcSprite,
 }
