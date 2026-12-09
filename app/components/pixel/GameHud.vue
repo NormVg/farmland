@@ -11,6 +11,7 @@ import { ARMOR_TIERS, BOUNTIES, BUFFS, FOOD, RECIPES, SWORD_TIERS, TIRED, TROPHI
 import { BOND_LEVELS, GRUMPY_BELOW, bondLevel, bondProgress } from '~/utils/game-willow'
 import { propSprites } from '~/utils/pixel-sprite-bank'
 import type { PixelSprite } from '~/utils/pixel-sprite-types'
+import { worldMap } from '~/utils/world-map'
 
 const props = defineProps<{ minimap?: boolean }>()
 const game = useGameState()
@@ -188,6 +189,8 @@ const bounty = computed(() => {
   const b = state.bounty ? BOUNTIES[state.bounty.index] : null
   return p && b ? { text: b.text, have: p[0], need: p[1], reward: b.reward } : null
 })
+/** Every portal gate in the world: one in each region. */
+const gateTotal = worldMap.objects.filter((o) => o.type === 'portalGate').length
 const trophies = computed(() => TROPHIES.map((t) => ({ ...t, got: state.trophies.includes(t.id) })))
 
 const tracked = computed(() => {
@@ -418,7 +421,7 @@ function track (id: string): void { state.tracked = id }
             <span><img :src="icons.iconArmor" alt="" />{{ armorName }}</span>
             <span><img :src="icons.iconRelic" alt="" />{{ state.items.relic ?? 0 }}/12 relics</span>
             <span>⚔ {{ state.totalKills }} foes</span>
-            <span>✦ {{ state.gatesUsed.length }}/12 gates</span>
+            <span>✦ {{ state.gatesUsed.length }}/{{ gateTotal }} gates</span>
             <span>🗝 {{ state.chestsOpened }} chests</span>
           </div>
           <div v-if="bag.length === 0" class="gh-empty">Your bag is empty. Open chests, fish, and talk to people!</div>

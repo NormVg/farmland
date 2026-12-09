@@ -87,6 +87,26 @@ let warpUntil = 0
 const portalPoints = worldMap.objects
   .filter((object) => object.type === 'portalGate')
   .map((object) => ({ x: object.x + (object.width ?? 1) / 2, y: object.y + (object.height ?? 1) / 2 }))
+/** The last few gates a jump landed at, newest first, so the next jump goes somewhere fresh. */
+const recentGates: string[] = []
+/**
+ * Where a gate sends you: never back where you stood, never one of your last
+ * few landings, and gates you have never seen before win while any are left.
+ * Across a run that walks you through every corner of the world.
+ */
+function pickGate<T extends { x: number; y: number; type: string }>(gates: readonly T[], fromKey: string): T | null {
+  const used = new Set(game.state.gatesUsed)
+  const others = gates.filter((gate) => objectKey(gate) !== fromKey)
+  if (others.length === 0) return null
+  const fresh = others.filter((gate) => !recentGates.includes(objectKey(gate)))
+  const pool = fresh.length > 0 ? fresh : others
+  const unseen = pool.filter((gate) => !used.has(objectKey(gate)))
+  const from = unseen.length > 0 ? unseen : pool
+  const dest = from[Math.floor(Math.random() * from.length)]!
+  recentGates.unshift(objectKey(dest))
+  recentGates.length = Math.min(recentGates.length, Math.max(1, Math.min(8, Math.floor(gates.length / 3))))
+  return dest
+}
 /** The streak of light across the maps for the latest jump. */
 const warpTrail = { active: false, fromX: 0, fromY: 0, toX: 0, toY: 0, bornAt: 0 }
 const WARP_TRAIL_MS = 2600
@@ -748,9 +768,8 @@ const interactions = useWorldInteractions({
   onBeforeInteract: (target, now) => adventureInteract(target, now),
   onTeleport: (fromKey: string) => {
     const gates = worldMap.objects.filter((object) => object.type === 'portalGate')
-    const others = gates.filter((gate) => objectKey(gate) !== fromKey)
-    if (others.length === 0) return
-    const dest = others[Math.floor(Math.random() * others.length)]!
+    const dest = pickGate(gates, fromKey)
+    if (!dest) return
     const name = (dest.message ?? 'a far gate').split('.')[0]!
     const from = gates.find((gate) => objectKey(gate) === fromKey)
     if (from) {

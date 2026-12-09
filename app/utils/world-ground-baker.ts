@@ -293,13 +293,17 @@ const PAD = 5
 /** How far (px) the shore pass looks for the other medium. */
 const SHORE_REACH = 4
 /** Deepest water tile distance that still darkens further. */
-const DEPTH_CAP = 6
+const DEPTH_CAP = 12
 /** Spread (in tiles) of the floor vote: rounds corners, keeps 1-tile lanes. */
 const VOTE_SIGMA = 0.55
 
 const FOAM = { r: 226, g: 240, b: 236 }
-const WATER_SHALLOW = { r: 86, g: 168, b: 196 }
-const WATER_DEEP = { r: 34, g: 82, b: 140 }
+/** Three stops: clear turquoise shallows, a blue middle, deep navy far out. */
+const WATER_SHALLOW = { r: 96, g: 196, b: 200 }
+const WATER_MID = { r: 50, g: 128, b: 184 }
+const WATER_DEEP = { r: 24, g: 62, b: 122 }
+/** Tiles of shallows before the water turns properly blue. */
+const SHALLOW_TILES = 2.6
 
 /** Running bake timings, for profiling the floor pass. */
 export const bakeStats = { count: 0, totalMs: 0, maxMs: 0 }
@@ -773,24 +777,49 @@ export class GroundBaker {
           // Open water is painted, not tiled: a depth ramp from bright
           // shallows to deep blue, with sparse pixel ripple dashes that
           // stretch along the current. Crossings keep their own tile art.
-          const depth = Math.min(DEPTH_CAP, this.depthAt(wx, wy)) / DEPTH_CAP
-          const t = Math.sqrt(depth)
-          r = WATER_SHALLOW.r + (WATER_DEEP.r - WATER_SHALLOW.r) * t
-          g = WATER_SHALLOW.g + (WATER_DEEP.g - WATER_SHALLOW.g) * t
-          b = WATER_SHALLOW.b + (WATER_DEEP.b - WATER_SHALLOW.b) * t
+          const tiles = Math.min(DEPTH_CAP, this.depthAt(wx, wy))
+          if (tiles < SHALLOW_TILES) {
+            const t = tiles / SHALLOW_TILES
+            const e = t * t * (3 - 2 * t)
+            r = WATER_SHALLOW.r + (WATER_MID.r - WATER_SHALLOW.r) * e
+            g = WATER_SHALLOW.g + (WATER_MID.g - WATER_SHALLOW.g) * e
+            b = WATER_SHALLOW.b + (WATER_MID.b - WATER_SHALLOW.b) * e
+            // Sunlight netting on the sandy floor, fading as it deepens.
+            const net = Math.abs(valueNoise(wx / 5.5, wy / 4.2, 41)) + Math.abs(valueNoise(wx / 3.1, wy / 2.6, 43)) * 0.5
+            if (net < 0.09) {
+              const glow = (1 - t) * 26
+              r += glow
+              g += glow
+              b += glow * 0.8
+            }
+          } else {
+            const t = Math.min(1, (tiles - SHALLOW_TILES) / (DEPTH_CAP - SHALLOW_TILES))
+            const e = Math.sqrt(t)
+            r = WATER_MID.r + (WATER_DEEP.r - WATER_MID.r) * e
+            g = WATER_MID.g + (WATER_DEEP.g - WATER_MID.g) * e
+            b = WATER_MID.b + (WATER_DEEP.b - WATER_MID.b) * e
+          }
           const swirl = lattice(broadField, x + PAD, y + PAD)
-          r += swirl * 7
-          g += swirl * 9
-          b += swirl * 10
-          const ripple = valueNoise(wx / 6.5, wy / 1.6, 97)
-          if (ripple > 0.62) {
-            r += 38
-            g += 42
-            b += 36
-          } else if (ripple < -0.7) {
-            r -= 10
-            g -= 10
-            b -= 6
+          r += swirl * 6
+          g += swirl * 8
+          b += swirl * 9
+          // Broad swells: slow light and dark bands across open water.
+          const swell = valueNoise(wx / 150, wy / 70, 7) * Math.min(1, tiles / 4)
+          r += swell * 9
+          g += swell * 12
+          b += swell * 14
+          // Ripple dashes along the current, sparser and softer out deep.
+          const ripple = valueNoise(wx / 8, wy / 1.5, 97)
+          const lift = tiles > 6 ? 0.76 : 0.68
+          if (ripple > lift) {
+            const k = tiles > 6 ? 0.55 : 0.8
+            r += 34 * k
+            g += 40 * k
+            b += 36 * k
+          } else if (ripple < -0.72) {
+            r -= 9
+            g -= 8
+            b -= 4
           }
         }
         if (water) {
