@@ -11,6 +11,7 @@ export type ItemId =
   | 'carrotSoup' | 'heartyStew' | 'goldenSushi'
   | 'pumpkinSeeds' | 'pumpkin' | 'pumpkinPie'
   | 'apple' | 'seashell' | 'moonPetal'
+  | 'icefish' | 'parrotfish' | 'mudEel' | 'frostChowder' | 'reefSkewer' | 'eelPie'
 
 export interface ItemDef {
   name: string
@@ -47,10 +48,30 @@ export const ITEMS: Readonly<Record<ItemId, ItemDef>> = {
   pumpkinPie: { name: 'Pumpkin Pie', icon: 'iconPie', description: 'Heals 3 hearts, fills you up, and mends you for a long while.', stack: true },
   seeds: { name: 'Carrot Seeds', icon: 'iconSeeds', description: 'Plant them on soil at your homestead (E on bare soil).', stack: true },
   carrot: { name: 'Carrot', icon: 'iconCarrot', description: 'Horses love them. Sell, or eat for half a heart.', stack: true },
-  horseshoe: { name: 'Horse Whistle', icon: 'iconHorseshoe', description: 'Your horse comes when called. Press R to ride.', stack: false }
+  horseshoe: { name: 'Horse Whistle', icon: 'iconHorseshoe', description: 'Your horse comes when called. Press R to ride.', stack: false },
+  icefish: { name: 'Icefish', icon: 'iconIcefish', description: 'A glassy fish from the cold north. Cook it into chowder with a carrot.', stack: true },
+  parrotfish: { name: 'Parrotfish', icon: 'iconParrotfish', description: 'A bright reef fish from the coral seas. Grill it on a skewer.', stack: true },
+  mudEel: { name: 'Mud Eel', icon: 'iconEel', description: 'A slippery marsh eel. Bake it in a pie with a pumpkin.', stack: true },
+  frostChowder: { name: 'Frost Chowder', icon: 'iconChowder', description: 'Heals 3 hearts, fills you up, and mends you for a long while.', stack: true },
+  reefSkewer: { name: 'Reef Skewer', icon: 'iconSkewer', description: 'A big heal: 3 hearts at once.', stack: true },
+  eelPie: { name: 'Eel Pie', icon: 'iconEelPie', description: 'Heals 2 hearts, fills you right up, and brings luck for a minute.', stack: true }
 }
 
 export type AbilityId = 'dash' | 'swim' | 'unseal' | 'ride'
+
+/** Everything you can ride. The horse comes with the 'ride' ability; the rest are won out in the world. */
+export type MountId = 'horse' | 'yak' | 'camel' | 'turtle' | 'boat'
+
+/** What each mount is, how you win it and what it is good at. */
+export const MOUNTS: Readonly<Record<MountId, { name: string; sprite: string; water: boolean; how: string; perk: string }>> = {
+  horse: { name: 'Horse', sprite: 'horse', water: false, how: 'Bring a horse a carrot.', perk: 'Fastest on grass and lanes.' },
+  yak: { name: 'Woolly Yak', sprite: 'yak', water: false, how: 'Bring a yak an apple, up in the snow.', perk: 'Sure-footed on snow and ice; you tire slower in the cold.' },
+  camel: { name: 'Camel', sprite: 'camel', water: false, how: 'Bring a camel a pumpkin, out on the sand.', perk: 'Quick on sand; hunger barely drains in the desert.' },
+  turtle: { name: 'Giant Sea Turtle', sprite: 'giantTurtle', water: true, how: 'Feed a sea turtle three fish.', perk: 'Carries you across the sea.' },
+  boat: { name: 'Sailboat', sprite: 'sailboat', water: true, how: 'Buy one from the shipwright in Port Saltmere.', perk: 'The fastest way across open water.' }
+}
+/** What the shipwright asks for a boat. */
+export const BOAT_PRICE = 120
 
 export interface EnemyDef {
   name: string

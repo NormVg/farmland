@@ -52,8 +52,12 @@ export interface RenderPlayerState {
   hurt?: boolean
   /** Waist-deep in water: the legs are hidden under a ripple. */
   swimming?: boolean
-  /** In the saddle: a horse is drawn under the player. */
+  /** In the saddle: a mount is drawn under the player. */
   riding?: boolean
+  /** Which mount: horse, yak, camel, turtle or boat. */
+  mount?: string
+  /** Carried across open water by that mount (a boat on the sand is not). */
+  afloat?: boolean
   /** Low on energy: little z's drift up. */
   tired?: boolean
 }
@@ -171,6 +175,8 @@ export interface RenderCompanionState {
   /** Pose frame index, chosen by the gameplay layer. */
   frame: number
   direction: PlayerDirection
+  /** Tucked aboard the player's boat or turtle: not drawn on her own. */
+  aboard?: boolean
 }
 
 /** Everything the renderer needs to draw one frame. */
@@ -584,6 +590,19 @@ const BUG_TYPES: ReadonlySet<string> = new Set([
   'gull',
   'bird'
 ])
+
+/**
+ * How each mount is drawn under the rider: its sprite, which way the art
+ * faces, how high the saddle sits (share of the sprite's height), and for
+ * water mounts how deep the hull or shell rides in the water.
+ */
+const RIDE_STYLES: Readonly<Record<string, { sprite: string; facesRight: boolean; saddle: number; water: boolean; sink: number }>> = {
+  horse: { sprite: 'horse', facesRight: false, saddle: 0.33, water: false, sink: 0 },
+  yak: { sprite: 'yak', facesRight: true, saddle: 0.3, water: false, sink: 0 },
+  camel: { sprite: 'camel', facesRight: true, saddle: 0.42, water: false, sink: 0 },
+  turtle: { sprite: 'giantTurtle', facesRight: true, saddle: 0.3, water: true, sink: 3 },
+  boat: { sprite: 'sailboat', facesRight: true, saddle: 0.06, water: true, sink: 2 }
+}
 
 /** Water-bound floaters: anchored like furniture, but never cast a shadow. */
 const FLOATER_TYPES: ReadonlySet<string> = new Set(['lily', 'lilyPad', 'railH', 'railV', 'stoneWall', 'skatingPond', 'spellCircle', 'ghost', 'floatingCandles'])
@@ -1464,6 +1483,10 @@ export class WorldRenderer {
       (frame) => {
         const sprite = this.propSprite('hotAirBalloon')
         return sprite.frames.length ? this.frameCanvas('prop', 'hotAirBalloon', sprite, frame % sprite.frames.length) : null
+      },
+      (frame, mirror) => {
+        const sprite = this.propSprite('galleon')
+        return sprite.frames.length ? this.frameCanvas('prop', 'galleon', sprite, frame % sprite.frames.length, mirror) : null
       }
     )
 
@@ -2735,13 +2758,15 @@ export class WorldRenderer {
     const px = this.projectX(state.player.x, state.player.y, camX, camY)
     const py =
       this.projectY(state.player.y, camY)
-    if (px >= -this.cullMargin && px <= this.viewWidth + this.cullMargin && py >= -this.cullMargin && py <= this.viewHeight + this.cullMargin) {
+    // Afloat, the hull or shell casts no ground shadow: its wake ring stands in.
+    const atSea = state.player.riding === true && state.player.afloat === true
+    if (!atSea && px >= -this.cullMargin && px <= this.viewWidth + this.cullMargin && py >= -this.cullMargin && py <= this.viewHeight + this.cullMargin) {
       const sprite = this.playerSprite(state.player.direction)
       const base = sprite.frames[0]
       this.drawStructureShadow(ctx, px, py, (base?.width ?? this.tileSize) * this.spriteScale, 'player')
     }
     const companion = state.companion
-    if (companion) {
+    if (companion && !companion.aboard) {
       const cx = this.projectX(companion.x, companion.y, camX, camY)
       const cy =
         this.projectY(companion.y, camY)
@@ -3203,21 +3228,46 @@ export class WorldRenderer {
     const sitDrop = sitting ? 6 * this.spriteScale : 0
     if (state.player.hurt && Math.floor(time / 70) % 2 === 0) return
     if (mounted) {
-      const horse = this.propSprite('horse')
-      const hc = horse ? this.frameCanvas('prop', 'horse', horse, 0, this.rideSide === 'right') : null
-      const hf = horse?.frames[0]
+      const style = RIDE_STYLES[state.player.mount ?? 'horse'] ?? RIDE_STYLES.horse!
+      // A water mount hauled over land sits on the ground like any other.
+      const ride = style.water && state.player.afloat === false ? { ...style, water: false, sink: 0 } : style
+      const horse = this.propSprite(ride.sprite)
+      // The horse is painted facing left; the others face right.
+      const mirror = ride.facesRight ? this.rideSide === 'left' : this.rideSide === 'right'
+      const mountFrame = ride.water || state.player.moving ? Math.floor(time / (ride.water ? 420 : 160)) % Math.max(1, horse?.frames.length ?? 1) : 0
+      const hc = horse ? this.frameCanvas('prop', ride.sprite, horse, mountFrame, mirror) : null
+      const hf = horse?.frames[mountFrame]
       if (hc && hf) {
-        const trot = state.player.moving ? Math.round(Math.abs(Math.sin(time / 90)) * 2 * this.spriteScale) : 0
+        const trot = ride.water
+          ? Math.round(Math.sin(time / 380) * this.spriteScale)
+          : state.player.moving ? Math.round(Math.abs(Math.sin(time / 90)) * 2 * this.spriteScale) : 0
         const hp = frameBottomPad(hf) * this.spriteScale
         const hx = Math.round(feetX - hc.width / 2)
-        const hy = Math.round(feetY - hc.height + hp - trot)
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'
-        ctx.beginPath()
-        ctx.ellipse(feetX, feetY, hc.width * 0.36, 3 * this.spriteScale, 0, 0, Math.PI * 2)
-        ctx.fill()
+        const hy = Math.round(feetY - hc.height + hp - trot + (ride.water ? ride.sink * this.spriteScale : 0))
+        if (ride.water) {
+          // A wake ring spreads on the water instead of a shadow.
+          ctx.strokeStyle = 'rgba(224, 246, 255, 0.7)'
+          ctx.lineWidth = this.spriteScale
+          ctx.beginPath()
+          ctx.ellipse(feetX, feetY + this.spriteScale, hc.width * (0.42 + Math.sin(time / 260) * 0.03), 3.5 * this.spriteScale, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        } else {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'
+          ctx.beginPath()
+          ctx.ellipse(feetX, feetY, hc.width * 0.36, 3 * this.spriteScale, 0, 0, Math.PI * 2)
+          ctx.fill()
+          if (state.player.moving && Math.floor(time / 120) % 3 === 0) {
+            // A puff of dust kicked up behind the hooves.
+            const back = this.rideSide === 'left' ? 1 : -1
+            ctx.fillStyle = 'rgba(214, 196, 160, 0.38)'
+            ctx.beginPath()
+            ctx.ellipse(feetX + back * hc.width * 0.42, feetY - this.spriteScale, 3 * this.spriteScale, 2 * this.spriteScale, 0, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        }
         ctx.drawImage(hc, hx, hy)
-        // Sit in the saddle: the rider's legs hang behind the horse's back.
-        const saddle = Math.round(hc.height * 0.33) + trot
+        // Sit in the saddle: the rider's legs hang behind the mount's back.
+        const saddle = Math.round(hc.height * ride.saddle) + trot - (ride.water ? ride.sink * this.spriteScale : 0)
         const sx = Math.round(feetX - width / 2 + (this.rideSide === 'left' ? 3 : -3) * this.spriteScale)
         const sy = Math.round(feetY - height + basePad - saddle)
         const legs = Math.round(height * 0.3)
@@ -3757,7 +3807,7 @@ export class WorldRenderer {
 
   private drawCompanion(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
     const companion = state.companion
-    if (!companion) return
+    if (!companion || companion.aboard) return
     const kind = this.catKind(companion)
     const sprite = this.catSprite(kind)
     const count = sprite.frames.length
