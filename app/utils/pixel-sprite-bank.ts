@@ -15,6 +15,7 @@ import { adventureSprites } from '~/utils/pixel-sprite-adventure'
 import { homeSprites } from '~/utils/pixel-sprite-home'
 import { frontierSprites } from '~/utils/pixel-sprite-frontier'
 import { wildlandSprites } from '~/utils/pixel-sprite-wildlands'
+import { harborSprites } from '~/utils/pixel-sprite-harbor'
 import { terrainSpriteSet as baseTerrainSprites } from '~/utils/pixel-sprite-terrain'
 import { waterSprites } from '~/utils/pixel-sprite-water'
 import { cliffSprites } from '~/utils/pixel-sprite-cliff'
@@ -360,6 +361,7 @@ export const propSprites = {
   ...homeSprites,
   ...frontierSprites,
   ...wildlandSprites,
+  ...harborSprites,
   ...hamletSprites,
   ...peopleSprites,
   cannon: garrisonSprites.cannon,
