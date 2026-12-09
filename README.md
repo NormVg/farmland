@@ -45,7 +45,7 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 - **Grow stronger** with heart containers, from 3 hearts up to 12.
 
 ### 🗺️ Exploration
-- **35 regions, 107 landmarks.** Snowy peaks, a dragon's gorge, a haunted jungle, a walled castle, volcanoes, a fae forest, a coral coast, a gothic night realm, desert temple ruins and a Roman city. Beyond the old edges lie the gentle far country: alpine highlands, sheep downs, a lantern marsh, apple orchards, cherry-blossom terraces, a fishing coast and a chain of sandy isles.
+- **40 regions, 127 landmarks.** Snowy peaks, a dragon's gorge, a haunted jungle, a walled castle, volcanoes, a fae forest, a coral coast, a gothic night realm, desert temple ruins and a Roman city. Beyond the old edges lie the gentle far country: alpine highlands, sheep downs, a lantern marsh, apple orchards, cherry-blossom terraces, a fishing coast and a chain of sandy isles. Further still, across the channel and the southern sea, lie the wildlands: autumn maple woods, lavender fields, a misty bamboo vale, a giant-mushroom hollow and a turquoise lagoon.
 - **33 treasure chests, 12 golden relics, 3 sealed vaults.** Your collection is tracked in your bag.
 - **12 portal gates** link the corners of the world. Step in and wake up somewhere new, and watch the jump streak across your minimap.
 - **A journal of discoveries.** Every place you find is pinned on the world map (`M`).
@@ -105,6 +105,7 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 | **The Far North** | **Starfall Highlands** (an observatory, a mirror tarn, moon petals, a hot spring) and the **Cloudwool Downs** (sheep, a shepherd, the Balloon Field) |
 | **The Far West** | **Mistwillow Marsh** round Lantern Lake, with its boardwalk and ferryman, and the **Applewood Orchards** with a cider barn and honey meadow |
 | **The Far Shore** | The **Sakura Terraces** (teahouse, koi pond, raked garden), the **Gullwing Coast** lighthouse and harbour, and the **Seashell Isles**, reached by a long causeway from Hearthwick |
+| **The Wildlands** | Over the eastern channel: **Emberleaf Hollow** (red and gold maples, a mill, Ember Falls), **Lavendale** (lavender rows, windmills, the perfumery) and **Mistbamboo Vale** (a moon pond, a shrine, a tea pavilion). Over the southern sea from the isles: **Glowcap Hollow** (toadstool houses, a wisp pond) and **The Turquoise Lagoon** (a stilt village, sea turtles, a pearl reef, the Coral Causeway) |
 
 ## 🎮 How to play
 
@@ -154,7 +155,7 @@ Farmland uses **no game engine.** Everything is built from scratch: a custom can
 - **Atmosphere** (`app/utils/world-atmosphere.ts`): the clock, the light map (ambient multiply plus additive glows), cloud shadows, weather and pooled particles; it adds about 1–2 ms per frame.
 - **Collision rules** live in one file, `app/utils/world-rules.json`, read by the game, the assembler and the tests.
 - **Sprites**: pure data — equal-width row strings plus palettes. Large buildings are composed programmatically from stone and timber runs; small critters are hand-authored.
-- **Map**: `app/utils/world-map.json` — 444 rows of 416 ground characters, ~7,100 objects, 107 landmarks, assembled from twenty region fragments by `scripts/assemble-world.mjs`, then grown east and south with eight more regions, the portal gates and the adventure placements, and finally grown on every side by the far country (the old map now sits at offset 48,40; `app/utils/world-shift.ts` migrates older saves). Deck characters (`B` bridge, `D` dam, `A` arch) are walkable water crossings drawn as whole spans; `n` is snow, `v` is blocked lava.
+- **Map**: `app/utils/world-map.json` — 540 rows of 512 ground characters, ~12,400 objects, 127 landmarks, assembled from twenty region fragments by `scripts/assemble-world.mjs`, then grown east and south with eight more regions, the portal gates and the adventure placements, and finally grown on every side by the far country (the old map now sits at offset 48,40; `app/utils/world-shift.ts` migrates older saves), then grown east and south once more by the wildlands, without moving anything already there. Deck characters (`B` bridge, `D` dam, `A` arch) are walkable water crossings drawn as whole spans; `n` is snow, `v` is blocked lava.
 - **Audio**: a Web Audio graph built after the first user gesture (`app/composables/useWorldSounds.ts`), with distance-gated ambience bands for the river, sea, and landmarks.
 
 ### Project structure
@@ -243,7 +244,7 @@ Open `http://localhost:3000` (dev) or the port Nitro prints (production). The wo
 
 ### Testing
 
-`pnpm test` runs the world contract suite with `node --test`: dimensions and charset, thirty-five regions tiling the map exactly, one connected waterway from the highland tarn to the rim ocean, the three strait arches as whole crossings, all 107 landmarks reachable from spawn, the southern fantasy floors, and object footprint hygiene (nothing sits on water, cliffs, decks, or lanes). The engine tests cover A* correctness (no corner cutting), multi-goal search, line-of-sight smoothing, a full-world flood time budget, and the procedural floor painters.
+`pnpm test` runs the world contract suite with `node --test`: dimensions and charset, forty regions tiling the map exactly, one connected waterway from the highland tarn to the rim ocean, the three strait arches as whole crossings, all 127 landmarks reachable from spawn, the southern fantasy floors, and object footprint hygiene (nothing sits on water, cliffs, decks, or lanes). The engine tests cover A* correctness (no corner cutting), multi-goal search, line-of-sight smoothing, a full-world flood time budget, and the procedural floor painters.
 
 ## License
 

@@ -529,6 +529,28 @@ export const QUESTS: readonly QuestDef[] = [
     goal: { kind: 'interact', types: ['hotAirBalloon'], count: 1, what: 'balloon rides' },
     reward: { coins: 50 },
     after: ['woolly-wanderers']
+  },
+  {
+    id: 'lavender-rows',
+    title: 'A Walk Through the Rows',
+    giver: 'perfumerNpc',
+    giverName: 'Perfumer Violette',
+    offer: 'The bees and I cannot agree which row smells sweetest. Brush eight lavender bushes for me and tell me what you think.',
+    nudge: 'Lavender grows in long purple rows all over Lavendale.',
+    done: 'You smell like a summer afternoon! Take a bottle of my best. It mends more than moods.',
+    goal: { kind: 'interact', types: ['lavender'], count: 8, what: 'lavender brushed' },
+    reward: { coins: 35, item: 'potion', count: 1 }
+  },
+  {
+    id: 'glowcap-supper',
+    title: 'Supper Under the Toadstools',
+    giver: 'mycologistNpc',
+    giverName: 'Forager Pip Tuck',
+    offer: 'The toadstool folk are throwing a supper and I promised glowcaps. Five, please. Pick the plain ones, never the glowing kind!',
+    nudge: 'Glowcaps hide among the giant mushrooms of Glowcap Hollow.',
+    done: 'Perfect, and not one of them is glowing. The toadstool folk will be thrilled. This is from their purse.',
+    goal: { kind: 'collect', item: 'glowcap', count: 5 },
+    reward: { coins: 45 }
   }
 ]
 

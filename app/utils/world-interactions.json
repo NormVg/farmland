@@ -2847,5 +2847,95 @@
     "particle": "leaf",
     "response": "A coconut thumps the sand.",
     "consequence": "coconut-fall"
+  },
+  "mapleTree": {
+    "verb": "Shake",
+    "label": "Shake the maple",
+    "effect": "shake",
+    "cooldownMs": 1200,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "Red leaves spin down around you like slow confetti.",
+    "consequence": "tree-sway"
+  },
+  "mapleTreeGold": {
+    "verb": "Shake",
+    "label": "Shake the golden maple",
+    "effect": "shake",
+    "cooldownMs": 1200,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "Gold leaves flutter down and settle in your hair.",
+    "consequence": "tree-sway"
+  },
+  "bamboo": {
+    "verb": "Knock",
+    "label": "Knock on the bamboo",
+    "effect": "shake",
+    "cooldownMs": 1200,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "Tok, tok. The canes answer with a hollow little song.",
+    "consequence": "tree-sway"
+  },
+  "lavender": {
+    "verb": "Brush",
+    "label": "Brush the lavender",
+    "effect": "forage",
+    "cooldownMs": 900,
+    "sound": "rustle",
+    "particle": "sparkle",
+    "response": "You run your hand through it. The air smells of summer.",
+    "consequence": "harvest-pop"
+  },
+  "giantMushroom": {
+    "verb": "Knock",
+    "label": "Knock on the toadstool door",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A tiny voice: \"Not today, thank you! Come back with cake.\"",
+    "consequence": "villager-chat"
+  },
+  "giantMushroomBlue": {
+    "verb": "Knock",
+    "label": "Knock on the blue toadstool",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The window glows brighter. Someone is humming inside.",
+    "consequence": "villager-chat"
+  },
+  "seaTurtle": {
+    "verb": "Pet",
+    "label": "Pet the sea turtle",
+    "effect": "pet",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The turtle blinks slowly at you. Very wise. Very sleepy.",
+    "consequence": "bunny-hop"
+  },
+  "perfumerNpc": {
+    "verb": "Talk",
+    "label": "Talk to the perfumer",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Every row smells a little different. Walk slowly.\"",
+    "consequence": "villager-chat"
+  },
+  "mycologistNpc": {
+    "verb": "Talk",
+    "label": "Talk to the forager",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Never eat a mushroom that glows. Admire it instead.\"",
+    "consequence": "villager-chat"
   }
 }

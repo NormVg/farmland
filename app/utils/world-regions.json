@@ -1,6 +1,6 @@
 {
-  "width": 416,
-  "height": 444,
+  "width": 512,
+  "height": 540,
   "spawn": {
     "x": 192,
     "y": 112
@@ -526,6 +526,86 @@
         "beachBonfire",
         "turtleCove",
         "sunsetPoint"
+      ]
+    },
+    {
+      "id": "emberleaf-hollow",
+      "label": "Emberleaf Hollow",
+      "x0": 416,
+      "y0": 0,
+      "x1": 511,
+      "y1": 147,
+      "biome": "autumn maple woods",
+      "focal": "a mill on the river, a harvest barn, Ember Falls",
+      "landmarks": [
+        "emberleaf",
+        "mapleMill",
+        "emberFalls",
+        "harvestBarn"
+      ]
+    },
+    {
+      "id": "lavendale",
+      "label": "Lavendale",
+      "x0": 416,
+      "y0": 148,
+      "x1": 511,
+      "y1": 295,
+      "biome": "rolling lavender fields",
+      "focal": "lavender rows, windmills, honey hives, a perfumery",
+      "landmarks": [
+        "lavenderRows",
+        "perfumery",
+        "lavendaleMill",
+        "honeyHives"
+      ]
+    },
+    {
+      "id": "mistbamboo-vale",
+      "label": "Mistbamboo Vale",
+      "x0": 416,
+      "y0": 296,
+      "x1": 511,
+      "y1": 443,
+      "biome": "a misty bamboo valley",
+      "focal": "a moon pond, a shrine, a tea pavilion",
+      "landmarks": [
+        "bambooShrine",
+        "moonPond",
+        "mistFalls",
+        "teaPavilion"
+      ]
+    },
+    {
+      "id": "glowcap-hollow",
+      "label": "Glowcap Hollow",
+      "x0": 0,
+      "y0": 444,
+      "x1": 255,
+      "y1": 539,
+      "biome": "a giant-mushroom wood",
+      "focal": "toadstool houses, a wisp pond, fae rings",
+      "landmarks": [
+        "toadstoolVillage",
+        "wispPond",
+        "glowcapGrove",
+        "faeCircle"
+      ]
+    },
+    {
+      "id": "turquoise-lagoon",
+      "label": "The Turquoise Lagoon",
+      "x0": 256,
+      "y0": 444,
+      "x1": 511,
+      "y1": 539,
+      "biome": "a turquoise lagoon of atolls",
+      "focal": "a stilt village, sea turtles, a pearl reef",
+      "landmarks": [
+        "lagoonVillage",
+        "turtleAtoll",
+        "pearlReef",
+        "coralCauseway"
       ]
     }
   ]
