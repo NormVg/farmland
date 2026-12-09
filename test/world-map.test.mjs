@@ -497,3 +497,21 @@ test('every bridge connects walkable banks and keeps its approaches clear', () =
     }
   }
 })
+
+test('every region with land and places to see has its own portal gate', () => {
+  const gates = objectsOf('portalGate')
+  for (const region of regionData.regions) {
+    if (region.landmarks.length === 0) continue
+    let land = 0
+    for (let y = region.y0; y <= region.y1; y++) {
+      for (let x = region.x0; x <= region.x1; x++) {
+        const ch = world.ground[y][x]
+        if (walkableGround.has(ch) && !fluidChars.has(ch)) land++
+      }
+    }
+    // A sea strip with a rock or two in it has nowhere to stand a gate.
+    if (land < 200) continue
+    const inside = gates.filter((g) => g.x >= region.x0 && g.x <= region.x1 && g.y >= region.y0 && g.y <= region.y1)
+    assert.ok(inside.length >= 1, `${region.id} needs a portal gate`)
+  }
+})

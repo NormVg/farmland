@@ -566,7 +566,9 @@ const FLYER_DRAW_SCALE: Readonly<Record<string, { w: number; h: number }>> = {
 }
 
 /** Object types that swim and so follow pond loops, not the prop scene. */
-const FISH_TYPES: ReadonlySet<string> = new Set(['fish', 'koi', 'bass', 'crocodile'])
+const FISH_TYPES: ReadonlySet<string> = new Set(['fish', 'koi', 'bass', 'minnow', 'crocodile'])
+/** Swimmers that ride the surface rather than gliding under it. */
+const SURFACE_SWIMMERS: ReadonlySet<string> = new Set(['crocodile'])
 
 /** Object types that fly and so wander freely above the scene. */
 const BUG_TYPES: ReadonlySet<string> = new Set([
@@ -1923,7 +1925,10 @@ export class WorldRenderer {
             // static, so the ground plane never moves.
             // Open water is baked; only a few glints twinkle on top, each
             // fading in and out on its own slow clock.
-            if (char === WATER_CHAR && !this.isCoastTile(tx, ty)) this.drawWaterGlints(ctx, sx, sy, hash, time)
+            if (char === WATER_CHAR && !this.isCoastTile(tx, ty)) {
+              this.drawWaterGlints(ctx, sx, sy, hash, time)
+              if (hash % 7 === 0) this.drawWaveCrest(ctx, sx, sy, hash, time)
+            }
             if (this.seaRows.has(ty) && this.isMouthTile(tx, ty)) {
               const variant = this.mouthVariant(tx, ty)
               const key = `mouthDelta:${variant}`
@@ -2023,6 +2028,23 @@ export class WorldRenderer {
       ctx.fillStyle = `rgba(235, 248, 255, ${alpha.toFixed(2)})`
       ctx.fillRect(Math.round(gx), Math.round(gy), length, px)
     }
+  }
+
+  /** A small crest that drifts with the wind across open water, swells and fades. */
+  private drawWaveCrest(ctx: CanvasRenderingContext2D, sx: number, sy: number, hash: number, time: number): void {
+    const ts = this.tileSize
+    const px = this.spriteScale
+    const period = 5200 + (hash % 2600)
+    const cycle = (time / period + ((hash >>> 8) % 1000) / 1000) % 1
+    const alpha = Math.sin(cycle * Math.PI) * 0.42
+    if (alpha < 0.04) return
+    const x = Math.round(sx + cycle * ts * 0.9)
+    const y = Math.round(sy + ((hash >>> 16) % (ts - px * 4)) + px * 2)
+    ctx.fillStyle = `rgba(232, 246, 255, ${alpha.toFixed(2)})`
+    ctx.fillRect(x, y, px * 3, px)
+    ctx.fillRect(x + px * 3, y - px, px * 3, px)
+    ctx.fillStyle = `rgba(16, 44, 92, ${(alpha * 0.5).toFixed(2)})`
+    ctx.fillRect(x + px, y + px, px * 4, px)
   }
 
   /** A water tile with land on any of its eight sides. */
@@ -2773,6 +2795,72 @@ export class WorldRenderer {
     }
   }
 
+  /** Water-tinted copies of fish frames, made once per frame canvas. */
+  private readonly submergedCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()
+
+  private submergedCanvas(canvas: HTMLCanvasElement): HTMLCanvasElement {
+    const hit = this.submergedCache.get(canvas)
+    if (hit) return hit
+    const out = document.createElement('canvas')
+    out.width = canvas.width
+    out.height = canvas.height
+    const c = out.getContext('2d')
+    if (c) {
+      c.imageSmoothingEnabled = false
+      c.drawImage(canvas, 0, 0)
+      // Seen through water: colours sink toward the water's own blue-green.
+      c.globalCompositeOperation = 'source-atop'
+      c.fillStyle = 'rgba(28, 92, 128, 0.58)'
+      c.fillRect(0, 0, out.width, out.height)
+    }
+    this.submergedCache.set(canvas, out)
+    return out
+  }
+
+  /**
+   * A fish under the surface: a soft, water-tinted shape that drifts deep most
+   * of the time, rises now and then until its colours show, and breaks the
+   * surface with a widening ring before sinking again.
+   */
+  private drawSubmergedFish(
+    ctx: CanvasRenderingContext2D,
+    canvas: HTMLCanvasElement,
+    motion: FishMotion,
+    cx: number,
+    cy: number,
+    sx: number,
+    sy: number,
+    width: number,
+    time: number
+  ): void {
+    // 0 is deep, 1 is just under the skin of the water.
+    const swing = 0.5 + 0.5 * Math.sin(time / (motion.loopMs * 0.23) + motion.phase * 3.1)
+    const rise = swing * swing * swing
+    const sink = Math.round((1 - rise) * 3 * this.spriteScale)
+    ctx.save()
+    ctx.globalAlpha = 0.34 + rise * 0.3
+    ctx.drawImage(this.submergedCanvas(canvas), sx, sy + sink)
+    if (rise > 0.45) {
+      // Near the top its true colours come through.
+      ctx.globalAlpha = (rise - 0.45) * 1.3
+      ctx.drawImage(canvas, sx, sy + sink)
+    }
+    ctx.restore()
+    if (rise > 0.82) {
+      // It kisses the surface: a ring opens and fades.
+      const k = (rise - 0.82) / 0.18
+      const ry = Math.max(2, this.tileSize * 0.12 * ROW_COMPRESS) * (0.6 + k)
+      ctx.save()
+      ctx.globalAlpha = 0.5 * (1 - k * 0.6)
+      ctx.strokeStyle = '#e8f8ff'
+      ctx.lineWidth = Math.max(1, this.spriteScale * 0.6)
+      ctx.beginPath()
+      ctx.ellipse(cx, cy - 2, width * (0.22 + k * 0.28), ry, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+    }
+  }
+
   /** The fish's position and depth for this frame, as a sortable draw item. */
   private fishItem(
     ctx: CanvasRenderingContext2D,
@@ -2822,6 +2910,10 @@ export class WorldRenderer {
         if (sy < -this.cullMargin || sy > this.viewHeight + this.cullMargin) return
         const canvas = this.frameCanvas('prop', motion.key, motion.sprite, frame, mirror)
         if (!canvas) return
+        if (!SURFACE_SWIMMERS.has(motion.key.slice(0, motion.key.indexOf(':')))) {
+          this.drawSubmergedFish(ctx, canvas, motion, cx, cy, sx, sy, width, time)
+          return
+        }
         // A faint ripple under the koi ties it to the pond surface.
         ctx.save()
         ctx.globalAlpha = 0.13
