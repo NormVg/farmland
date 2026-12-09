@@ -1266,6 +1266,64 @@ const shepherdSpec: PersonSpec = {
   },
 }
 
+/** Lavendale's perfumer: a lavender smock, a straw hat and a basket of sprigs. */
+const perfumerSpec: PersonSpec = {
+  skin: SKIN.olive!,
+  torso: PURPLE,
+  sleeve: LINEN,
+  hands: SKIN.olive!,
+  legs: PLUM,
+  boots: LEATHER,
+  belt: LINEN[2]!,
+  deco: (p, c) => {
+    // an apron bib
+    for (let y = c.tt + 2; y <= c.tb; y++) for (let x = 6; x <= 9; x++) if (p.get(x, y)) p.set(x, y, LINEN[3 - ((x + y) % 2)]!)
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.olive!)
+    hairCap(p, c, HAIR.brown!, -0.3, 0.2)
+    eyes(p, c, SKIN.olive!, { mouth: true })
+    brimHat(p, c, WHEAT, PURPLE[3]!, 5)
+  },
+  propR: (p, c) => {
+    // a basket of lavender sprigs
+    const [hx, hy] = c.handR
+    p.rect(hx - 2, hy + 1, 5, 3, WOOD[2]!)
+    p.rect(hx - 2, hy + 1, 5, 1, WOOD[3]!)
+    for (let i = 0; i < 4; i++) { p.set(hx - 1 + i, hy - 1 - (i % 2), PURPLE[3]!); p.set(hx - 1 + i, hy, PURPLE[2]!) }
+  },
+}
+
+/** Glowcap Hollow's forager: a moss cloak, a red toadstool hat, a little lantern. */
+const mycologistSpec: PersonSpec = {
+  skin: SKIN.pale!,
+  torso: GREEN,
+  sleeve: GREEN,
+  hands: SKIN.pale!,
+  legs: LEATHER,
+  boots: LEATHER,
+  belt: LEATHER[1]!,
+  back: (p, c) => fillRows(p, 3, 12, c.tt, c.tb + 3, lit(GREEN, 0.45, 0.3, 0.1)),
+  head: (p, c) => {
+    faceBase(p, c, SKIN.pale!)
+    hairCap(p, c, HAIR.red!, -0.4, 0.1)
+    eyes(p, c, SKIN.pale!, { mouth: true })
+    // a wide red toadstool cap with white spots
+    for (let x = 2; x <= 13; x++) for (let y = c.ht - 3; y <= c.ht; y++) {
+      const edge = Math.abs(x - 7.5) > 5 - (c.ht - y) * 1.2
+      if (!edge) p.set(x, y, y === c.ht ? RED[1]! : RED[2 + ((x * 3 + y) % 5 === 0 ? 1 : 0)]!)
+    }
+    for (const [x, y] of [[5, c.ht - 2], [9, c.ht - 1], [11, c.ht - 2], [7, c.ht - 3]] as const) p.set(x, y, '#fff6e8')
+  },
+  propL: (p, c) => {
+    // a little lantern with a green glow
+    const [hx, hy] = c.handL
+    p.set(hx, hy + 1, WOOD[1]!)
+    p.rect(hx - 1, hy + 2, 3, 3, '#9cf0a0')
+    p.set(hx, hy + 3, '#e8ffe0')
+  },
+}
+
 /* ------------------------------ exports ------------------------------ */
 
 export const knightSprite: PixelSprite = walker(knightSpec)
@@ -1285,6 +1343,8 @@ export const teaMasterNpcSprite: PixelSprite = walker(teaMasterSpec)
 export const ferrymanNpcSprite: PixelSprite = walker(ferrymanSpec)
 export const beachcomberNpcSprite: PixelSprite = walker(beachcomberSpec)
 export const shepherdNpcSprite: PixelSprite = walker(shepherdSpec)
+export const perfumerNpcSprite: PixelSprite = walker(perfumerSpec)
+export const mycologistNpcSprite: PixelSprite = walker(mycologistSpec)
 
 export const peopleSprites = {
   knight: knightSprite,
@@ -1304,4 +1364,6 @@ export const peopleSprites = {
   ferrymanNpc: ferrymanNpcSprite,
   beachcomberNpc: beachcomberNpcSprite,
   shepherdNpc: shepherdNpcSprite,
+  perfumerNpc: perfumerNpcSprite,
+  mycologistNpc: mycologistNpcSprite,
 }

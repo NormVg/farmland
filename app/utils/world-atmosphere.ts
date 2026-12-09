@@ -217,14 +217,20 @@ const REGION_AIR: Readonly<Record<string, ReadonlyArray<readonly [ParticleKind, 
   applewood: [['leaf', 0.3], ['petal', 0.25], ['firefly', 0.3]],
   'sakura-terraces': [['petal', 1.1], ['firefly', 0.3]],
   'gullwing-coast': [['mote', 0.1]],
-  'seashell-isles': [['mote', 0.12]]
+  'seashell-isles': [['mote', 0.12]],
+  'emberleaf-hollow': [['leaf', 1.2]],
+  'lavendale': [['petal', 0.35], ['mote', 0.15]],
+  'mistbamboo-vale': [['leaf', 0.3], ['firefly', 0.35]],
+  'glowcap-hollow': [['firefly', 1], ['mote', 0.3]],
+  'turquoise-lagoon': [['mote', 0.12]]
 }
 
 /** Regions where showers can fall (the desert and volcanoes stay dry). */
 const RAINY: ReadonlySet<string> = new Set([
   'old-forest', 'high-vale', 'castle-hill', 'haunted-deep', 'blossom-grove',
   'sunken-ruins', 'windward-cliffs', 'elderwood', 'coral-coast', 'sea', 'serpent-deep', 'rim-ocean',
-  'cloudwool-downs', 'mistwillow-marsh', 'applewood', 'sakura-terraces', 'gullwing-coast'
+  'cloudwool-downs', 'mistwillow-marsh', 'applewood', 'sakura-terraces', 'gullwing-coast',
+  'emberleaf-hollow', 'lavendale', 'mistbamboo-vale', 'glowcap-hollow'
 ])
 
 /* ------------------------------------------------------------------ */

@@ -718,7 +718,8 @@ const ROAMER_TYPES = new Set([
   'knight', 'witch', 'soldier', 'archer', 'spearman', 'captain',
   'villagerMan', 'villagerWoman', 'villagerChild', 'farmerNpc', 'merchantNpc', 'elderNpc', 'smithNpc', 'minerNpc', 'foremanNpc', 'snowVillager',
   'vampireLord', 'nightHunter', 'ghoul', 'legionary', 'senator',
-  'astronomerNpc', 'teaMasterNpc', 'ferrymanNpc', 'beachcomberNpc', 'shepherdNpc'
+  'astronomerNpc', 'teaMasterNpc', 'ferrymanNpc', 'beachcomberNpc', 'shepherdNpc',
+  'perfumerNpc', 'mycologistNpc'
 ])
 
 const interactions = useWorldInteractions({
