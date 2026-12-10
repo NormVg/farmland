@@ -59,6 +59,8 @@ const emit = defineEmits<{
   'discovery': [found: { id: string | null; label: string | null; count: number; total: number }]
   /** The full-screen world map opened or closed. */
   'map-open': [open: boolean]
+  /** The first frame of the world is on screen: the loading card can go. */
+  'ready': []
 }>()
 
 const rootEl = ref<HTMLElement | null>(null)
@@ -2541,9 +2543,16 @@ function tick(now: number): void {
     companionState.aboard = afloat
     renderer.render(ctx2d, renderState, now)
     placeWillowOverlays()
+    if (!firstFrameDrawn) {
+      firstFrameDrawn = true
+      performance.mark('pw:first-frame')
+      emit('ready')
+    }
   }
   drawMinimap(now)
 }
+/** Set once the first world frame is drawn. */
+let firstFrameDrawn = false
 
 /* ------------------------------------------------------------------ */
 /* Minimap                                                             */
