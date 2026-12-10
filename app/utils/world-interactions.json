@@ -3067,5 +3067,85 @@
     "particle": "sparkle",
     "response": "You lean on the bollard and watch the ships come in.",
     "consequence": "sit"
+  },
+  "jarlNpc": {
+    "verb": "Talk",
+    "label": "Talk to the jarl",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Mind the ice and feed the yaks. That is the whole of fjord law.\"",
+    "consequence": "villager-chat"
+  },
+  "nomadNpc": {
+    "verb": "Talk",
+    "label": "Talk to the nomad",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"The grass tells you where the water is, if you walk slowly enough to hear it.\"",
+    "consequence": "villager-chat"
+  },
+  "prospectorNpc": {
+    "verb": "Talk",
+    "label": "Talk to the prospector",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Forty years of digging and I have found more stories than gold. Not a bad trade.\"",
+    "consequence": "villager-chat"
+  },
+  "pirateCaptainNpc": {
+    "verb": "Talk",
+    "label": "Talk to the captain",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Retired? Me? I am merely between voyages, matey.\"",
+    "consequence": "villager-chat"
+  },
+  "harbormasterNpc": {
+    "verb": "Talk",
+    "label": "Talk to the harbourmaster",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Every ship that comes in has a story. Every ship that leaves takes one with it.\"",
+    "consequence": "villager-chat"
+  },
+  "herbalistNpc": {
+    "verb": "Talk",
+    "label": "Talk to the herbalist",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Every root in this bayou cures something. The trick is knowing what.\"",
+    "consequence": "villager-chat"
+  },
+  "pearlDiverNpc": {
+    "verb": "Talk",
+    "label": "Talk to the pearl diver",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Hold your breath, count to sixty, and the sea shows you its treasures.\"",
+    "consequence": "villager-chat"
+  },
+  "crystalSageNpc": {
+    "verb": "Talk",
+    "label": "Talk to the sage",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"Listen. Can you hear them humming? The crystals never stop singing.\"",
+    "consequence": "villager-chat"
   }
 }
