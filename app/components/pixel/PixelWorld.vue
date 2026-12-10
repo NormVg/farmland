@@ -8,8 +8,8 @@ import { MAP_REV } from '~/utils/world-shift'
 import { propSprites } from '~/utils/pixel-sprite-bank'
 import { useGameState } from '~/composables/useGameState'
 import { createCombat } from '~/utils/game-combat'
-import { ENEMIES } from '~/utils/game-data'
-import { ARMOR_TIERS, AUTOPLAY_REWARD, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, CROPS, ENERGY_PER_S, FOOD, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollCatch, type CropKind } from '~/utils/game-life'
+import { BOAT_PRICE, ENEMIES, ITEMS, MOUNTS, type MountId } from '~/utils/game-data'
+import { ARMOR_TIERS, AUTOPLAY_REWARD, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, CROPS, ENERGY_PER_S, FOOD, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollRegionalCatch, type CropKind } from '~/utils/game-life'
 import { BOND_LEVELS, FISH_TREATS, GIFT_EVERY_MS, GRUMPY_BELOW, HISS_EVERY_MS, HISS_RANGE_TILES, MOOD_PER_S, PET_BOND, PET_BOND_COOLDOWN_MS, PET_MOOD, PURR_COOLDOWN_MS, SNIFF_EVERY_MS, SNIFF_RANGE_TILES, TRAVEL_ENERGY_COST, TRAVEL_MOOD_COST, TRAVEL_MOOD_NEEDED, WANT_BELOW, bondLevel, rollGift } from '~/utils/game-willow'
 import type { RenderCatBubble } from '~/utils/world-renderer'
 import GameHud from '~/components/pixel/GameHud.vue'
@@ -468,11 +468,13 @@ function dispatchCatMeow(): void {
 function dispatchPlayerMoveCue(now: number): void {
   if (typeof window === 'undefined') return
   if (player.moving) {
-    if (!moveCueMoving || now - lastMoveCueAt >= MOVE_CUE_MS) {
+    // Hooves beat quicker than feet; a boat or turtle glides in silence.
+    const ridingCue = riding ? (afloat ? 'water' : 'land') : undefined
+    if (!moveCueMoving || now - lastMoveCueAt >= (ridingCue === 'land' ? 170 : MOVE_CUE_MS)) {
       moveCueMoving = true
       lastMoveCueAt = now
       window.dispatchEvent(
-        new CustomEvent('pw:player-move', { detail: { x: player.x, y: player.y, moving: true } })
+        new CustomEvent('pw:player-move', { detail: { x: player.x, y: player.y, moving: true, riding: ridingCue } })
       )
     }
   } else if (moveCueMoving) {
@@ -1250,6 +1252,29 @@ function adventureInteract(target: AdvTarget, now: number): boolean {
       scene('A golden relic from a lost age. Old Inga in the Frozen Crags collects these.', 'temple-light')
       return true
     }
+    case 'digSpot': {
+      if (!game.take(target.key)) return true
+      renderer.setObjectHidden(target.key, true)
+      game.state.life.dug += 1
+      sfx('chest')
+      const roll = keyRoll(target.key, 11)
+      let text: string
+      if (roll < 0.06 && game.state.maxHearts < 12) {
+        game.addItem('heartContainer')
+        text = 'You dig up an iron box... a Heart Container! Your life grows.'
+        game.banner('Buried treasure!', 'A Heart Container')
+      } else if (roll < 0.31) {
+        game.addItem('potion')
+        text = 'Under the X: a stoppered bottle, still good. A healing potion!'
+      } else {
+        const coins = 15 + Math.floor(keyRoll(target.key, 13) * 31)
+        game.addItem('coin', coins)
+        text = `You dig and dig... clunk! A sea chest with ${coins} gold coins.`
+        if (coins >= 38) game.banner('Buried treasure!', `${coins} gold coins`)
+      }
+      scene(text, 'ship-coins')
+      return true
+    }
     case 'glowcap': {
       if (!game.take(target.key)) return true
       renderer.setObjectHidden(target.key, true)
@@ -1280,6 +1305,50 @@ function adventureInteract(target: AdvTarget, now: number): boolean {
 /* ------------------------------------------------------------------ */
 
 let riding = false
+/** The mount drawn under you right now, picked by the ground underfoot. */
+let mount: MountId = 'horse'
+/** Riding a turtle or a boat across open water. */
+let afloat = false
+
+function hasMount(m: MountId): boolean {
+  return m === 'horse' ? game.hasAbility('ride') : game.state.mounts.includes(m)
+}
+function anyMount(): boolean {
+  return (Object.keys(MOUNTS) as MountId[]).some(hasMount)
+}
+/** The best mount for open water: the boat outruns the turtle. */
+function waterMount(): MountId | null {
+  return hasMount('boat') ? 'boat' : hasMount('turtle') ? 'turtle' : null
+}
+const isSnowy = (ch: string): boolean => ch === 'n' || ch === 'i'
+const isSandy = (ch: string): boolean => ch === 's' || ch === 'r'
+/** The best land mount for this ground: yak on snow, camel on sand, else the horse. */
+function landMount(ch: string): MountId | null {
+  if (isSnowy(ch) && hasMount('yak')) return 'yak'
+  if (isSandy(ch) && hasMount('camel')) return 'camel'
+  if (hasMount('horse')) return 'horse'
+  return hasMount('yak') ? 'yak' : hasMount('camel') ? 'camel' : null
+}
+/** How many times walking pace each mount makes over this ground. */
+function rideSpeed(m: MountId, ch: string): number {
+  switch (m) {
+    case 'horse': return isSnowy(ch) || isSandy(ch) ? 1.3 : 1.9
+    case 'yak': return 1.6
+    case 'camel': return isSandy(ch) ? 1.7 : 1.4
+    case 'turtle': return afloat ? 1.5 : 1
+    case 'boat': return afloat ? 2.2 : 0.9
+  }
+}
+/** The ground character under the player's feet. */
+function groundUnder(): string {
+  return worldMap.ground[Math.floor(player.y / tileSize)]?.charAt(Math.floor(player.x / tileSize)) ?? '.'
+}
+function winMount(m: MountId, target: AdvTarget, text: string): void {
+  if (!game.state.mounts.includes(m)) game.state.mounts.push(m)
+  game.banner(`You won a ${MOUNTS[m].name}!`, MOUNTS[m].water ? 'Press R by the water and ride out to sea' : 'Press R to ride: the right mount comes for the ground')
+  sfx('ability')
+  interactions.arrive(target, text, 'harvest-pop')
+}
 let fishing: RenderFishing & { biteAt: number; strikeUntil: number } | null = null
 const crops: RenderCrop[] = []
 let cropsAt = 0
@@ -1387,16 +1456,19 @@ function stopFishing(text?: string): void {
 function freeAction(now: number): boolean {
   if (fishing) {
     if (fishing.bite && now <= fishing.strikeUntil) {
-      const got = rollCatch(Math.random())
+      const got = rollRegionalCatch(Math.random(), Math.random(), activeRegionId)
       fishing = null
       game.state.life.fishCaught += got === 'junk' ? 0 : 1
+      if (got !== 'junk') game.state.caught[got] = (game.state.caught[got] ?? 0) + 1
       if (got === 'junk') {
         game.addItem('coin', 2)
         say('You reel in an old boot... with two coins inside!')
       } else {
         game.addItem(got)
         if (got === 'goldenFish') game.banner('A Golden Fish!', 'The merchant will pay a fortune')
-        say(`You caught a ${got === 'fish' ? 'fish' : got === 'bigFish' ? 'big pike' : 'golden fish'}! Cook it at a campfire.`)
+        const local = got === 'icefish' || got === 'parrotfish' || got === 'mudEel'
+        if (local && (game.state.caught[got] ?? 0) === 1) game.banner(`A ${ITEMS[got].name}!`, 'These only bite in these waters')
+        say(`You caught a ${got === 'fish' ? 'fish' : got === 'bigFish' ? 'big pike' : got === 'goldenFish' ? 'golden fish' : ITEMS[got].name.toLowerCase()}! Cook it at a campfire.`)
       }
       sfx(got === 'goldenFish' ? 'relic' : 'coin')
       return true
@@ -1474,7 +1546,7 @@ function updateLife(now: number): void {
   } else if (fishing && fishing.bite && now > fishing.strikeUntil) {
     stopFishing('It got away! Press E the moment the float dips.')
   }
-  if (riding && swimming) { riding = false; say('Your horse will not swim. You hop off.') }
+  if (riding && swimming && !afloat) { riding = false; say(`Your ${MOUNTS[mount].name.toLowerCase()} will not swim. You hop off.`) }
   // Crops near the view, refreshed every second.
   if (now - cropsAt > 1000) {
     cropsAt = now
@@ -1504,10 +1576,15 @@ function updateLife(now: number): void {
 }
 
 function toggleRide(now: number): void {
-  if (!game.hasAbility('ride')) { say('You need a horse. Bring one a carrot to win it over.'); return }
-  if (swimming || fishing) return
+  if (!anyMount()) { say('You need a mount. Bring a horse a carrot to win it over.'); return }
+  if (fishing) return
+  if (!riding && swimming && !waterMount()) return
+  if (riding && afloat && !game.hasAbility('swim')) { say('Not out here! Ride to the shore before you climb down.'); return }
   riding = !riding
-  if (riding) game.state.life.rides += 1
+  if (riding) {
+    game.state.life.rides += 1
+    mount = (swimming ? waterMount() : landMount(groundUnder()) ?? waterMount()) ?? mount
+  }
   sfx('dash')
   autopilot.noteUserInput(now)
 }
@@ -1883,8 +1960,11 @@ function updateNeeds(now: number, dt: number): void {
   const active = !autopilot.status.value.active && !fallen && !sleepScene.value && !game.ui.dialog && !game.ui.panel
   updateWillow(now, dt, active)
   if (active) {
-    const drain = riding ? 0.8 : 1
-    game.state.hunger = Math.max(0, game.state.hunger - HUNGER_PER_S * dt)
+    const ground = groundUnder()
+    // A yak keeps you warm in the snow; a camel hardly lets you hunger on the sand.
+    const drain = riding ? (mount === 'yak' && isSnowy(ground) ? 0.5 : 0.8) : 1
+    const hungerDrain = riding && mount === 'camel' && isSandy(ground) ? 0.3 : 1
+    game.state.hunger = Math.max(0, game.state.hunger - HUNGER_PER_S * dt * hungerDrain)
     game.state.energy = Math.max(0, game.state.energy - ENERGY_PER_S * dt * drain)
   }
   const hp = game.state.health
@@ -2052,6 +2132,42 @@ function lifeInteract(target: AdvTarget, now: number): boolean {
     game.banner('You befriended a horse!', 'Press R anywhere to whistle and ride')
     sfx('ability')
     interactions.arrive(target, 'The horse munches the carrot and nuzzles you. It will come when you whistle.', 'harvest-pop')
+    return true
+  }
+  if (t === 'yak') {
+    if (hasMount('yak')) return false
+    if (game.count('apple') <= 0) { interactions.arrive(target, 'The yak snorts a cloud of frost at your empty hands. It looks like an apple sort of yak.', 'harvest-pop'); return true }
+    game.state.items.apple = game.count('apple') - 1
+    winMount('yak', target, 'The yak crunches the apple and leans its shaggy head on you. It will carry you through the snow.')
+    return true
+  }
+  if (t === 'camel') {
+    if (hasMount('camel')) return false
+    if (game.count('pumpkin') <= 0) { interactions.arrive(target, 'The camel looks down its long nose at you. Rumour says camels would do anything for a pumpkin.', 'harvest-pop'); return true }
+    game.state.items.pumpkin = game.count('pumpkin') - 1
+    winMount('camel', target, 'The camel devours the pumpkin, rind and all, and kneels for you. The sands are yours.')
+    return true
+  }
+  if (t === 'seaTurtle') {
+    if (hasMount('turtle')) return false
+    const fish = game.count('fish')
+    if (fish < 3) { interactions.arrive(target, `The turtle blinks at your basket. Three fish might win it over${fish > 0 ? ` (you have ${fish})` : ''}.`, 'harvest-pop'); return true }
+    game.state.items.fish = fish - 3
+    winMount('turtle', target, 'The turtle gulps down three fish and grows and grows... a giant sea turtle! It will carry you across the sea.')
+    return true
+  }
+  if (t === 'shipwrightNpc') {
+    if (hasMount('boat')) {
+      interactions.arrive(target, '"She handles well? Mind the reefs out past the atolls, and wave to the whales for me."', 'villager-chat')
+      return true
+    }
+    if (game.state.coins < BOAT_PRICE) {
+      interactions.arrive(target, `"A sailboat of your own? Finest hulls on the coast: ${BOAT_PRICE} coins. Come back when your purse is heavier."`, 'villager-chat')
+      return true
+    }
+    game.state.coins -= BOAT_PRICE
+    sfx('coin')
+    winMount('boat', target, `"Sold! She's moored and waiting. Press R at the water's edge and the sea is yours." (-${BOAT_PRICE} coins)`)
     return true
   }
   if (HOUSE_TYPES.has(t) && (isNightHour(now) || game.state.health < game.state.maxHearts * 2 || game.state.energy < 70)) {
@@ -2232,10 +2348,20 @@ function onKills(now: number, killed: readonly string[]): void {
 function updateAdventure(now: number, dt: number): void {
   // Reading a quest or the bag counts as being at the controls.
   if (game.ui.dialog || game.ui.panel) autopilot.noteUserInput(now)
-  canSwim = game.hasAbility('swim')
+  // A turtle or a boat under the saddle crosses open water like a swimmer.
+  const waterRide = riding && waterMount() !== null
+  canSwim = game.hasAbility('swim') || waterRide
   const ptx = Math.floor(player.x / tileSize)
   const pty = Math.floor(player.y / tileSize)
   swimming = canSwim && swimmable[pty]?.[ptx] === true && collisionGrid[pty]?.[ptx] === true
+  afloat = swimming && waterRide
+  if (riding) {
+    // With no land mount, a boat is dragged and a turtle crawls down to the shore.
+    const next = afloat ? waterMount() : landMount(worldMap.ground[pty]?.charAt(ptx) ?? '.') ?? waterMount()
+    if (next) mount = next
+  }
+  // The idle show never takes the helm at sea: it plans on land only.
+  if (afloat) autopilot.noteUserInput(now)
   const hostile = !autopilot.status.value.active && !fallen && now >= warpUntil && !game.ui.dialog
   const events = combat.update(now, now < hitStopUntil ? 0 : dt * 1000, player.x, player.y, hostile)
   for (const p of events.picked) {
@@ -2329,7 +2455,7 @@ function tick(now: number): void {
     player.moving = moveX !== 0 || moveY !== 0
     if (player.moving) {
       player.direction = directionFrom(moveX, moveY)
-      const speed = (riding ? MOVE_SPEED * 1.9 : MOVE_SPEED) * speedFactor()
+      const speed = (riding ? MOVE_SPEED * rideSpeed(mount, groundUnder()) : MOVE_SPEED) * speedFactor()
       tryMove(moveX * speed * dt, moveY * speed * dt)
       if (fishing) stopFishing('You reel in your line.')
 
@@ -2349,6 +2475,13 @@ function tick(now: number): void {
 
   dispatchPlayerMoveCue(now)
   updateCat(now, dt)
+  if (afloat) {
+    // Willow will not swim: at sea she curls up aboard and steps off with you.
+    cat.x = player.x
+    cat.y = player.y
+    cat.targetX = cat.x
+    cat.targetY = cat.y
+  }
   updateRoamers(now, dt, player.x, player.y)
   updateAdventure(now, dt)
   updateLife(now)
@@ -2372,8 +2505,10 @@ function tick(now: number): void {
     renderState.player.sitting = interactions.sitting.value
     renderState.player.actionPose = interactions.action.value !== null
     renderState.player.hurt = combat.invulnerable(now) && Date.now() - game.ui.hurtAt < 1000
-    renderState.player.swimming = swimming
+    renderState.player.swimming = swimming && !afloat
     renderState.player.riding = riding
+    renderState.player.mount = mount
+    renderState.player.afloat = afloat
     renderState.player.tired = game.state.energy < TIRED
     renderState.cooking = cooking
     renderState.eating = eating
@@ -2401,6 +2536,7 @@ function tick(now: number): void {
     companionState.staring = cat.staring
     companionState.frame = cat.frame
     companionState.direction = cat.direction
+    companionState.aboard = afloat
     renderer.render(ctx2d, renderState, now)
     placeWillowOverlays()
   }
@@ -3140,6 +3276,7 @@ function onInteractionKey(event: KeyboardEvent): void {
     return
   }
   if (event.code === 'KeyJ') { event.preventDefault(); game.ui.panel = game.ui.panel === 'journal' ? null : 'journal'; return }
+  if (event.code === 'KeyG') { event.preventDefault(); game.ui.panel = game.ui.panel === 'guide' ? null : 'guide'; return }
   if (event.code !== 'KeyE' && event.code !== 'Space') return
   event.preventDefault()
   pressInteract(now)
@@ -3153,6 +3290,7 @@ function updateWorldTime(now: number): void {
   const regionId = region?.id ?? null
   if (regionId !== activeRegionId) {
     activeRegionId = regionId
+    if (regionId && !game.state.regionsSeen.includes(regionId)) game.state.regionsSeen.push(regionId)
     emit('region-change', region ? { id: region.id, label: region.label, biome: region.biome } : null)
   }
   const hour = clock.hourAt(now)

@@ -11,6 +11,7 @@ import {
   QUESTS,
   START_HEARTS,
   type AbilityId,
+  type MountId,
   type ItemId,
   type QuestDef,
   type QuestStat
@@ -58,7 +59,13 @@ export interface GameState {
   plots: Record<string, number>
   /** The bounty taken from a board, and its counter baseline. */
   bounty: { index: number; start: number } | null
-  life: { fishCaught: number; harvested: number; cooked: number; bounties: number; nightKills: number; rides: number; homeCooked: number; travels: number; watered: number; catFed: number; gifts: number; pumpkins: number }
+  life: { fishCaught: number; harvested: number; cooked: number; bounties: number; nightKills: number; rides: number; homeCooked: number; travels: number; watered: number; catFed: number; gifts: number; pumpkins: number; dug: number }
+  /** Mounts won beyond the horse (the horse is the 'ride' ability, kept for old saves). */
+  mounts: MountId[]
+  /** Fish landed, by kind, for the Field Guide. */
+  caught: Record<string, number>
+  /** Region ids walked into at least once, for the Field Guide. */
+  regionsSeen: string[]
   /** Willow: bond points, mood out of 100, and what she is asking for. */
   willow: { bond: number; mood: number; want: 'pet' | 'food' | null; lastBondPetAt: number; lastPurrAt: number }
   /** Plots planted with something other than carrots. */
@@ -108,7 +115,10 @@ function fresh(): GameState {
     armorLevel: 0,
     plots: {},
     bounty: null,
-    life: { fishCaught: 0, harvested: 0, cooked: 0, bounties: 0, nightKills: 0, rides: 0, homeCooked: 0, travels: 0, watered: 0, catFed: 0, gifts: 0, pumpkins: 0 },
+    life: { fishCaught: 0, harvested: 0, cooked: 0, bounties: 0, nightKills: 0, rides: 0, homeCooked: 0, travels: 0, watered: 0, catFed: 0, gifts: 0, pumpkins: 0, dug: 0 },
+    mounts: [],
+    caught: {},
+    regionsSeen: [],
     willow: { bond: 0, mood: 70, want: null, lastBondPetAt: 0, lastPurrAt: 0 },
     plotKind: {},
     watered: {},
@@ -135,7 +145,7 @@ function load(): GameState {
 const state = reactive<GameState>(load())
 const ui = reactive({
   dialog: null as GameDialog | null,
-  panel: null as 'bag' | 'journal' | 'trophies' | 'cook' | 'willow' | null,
+  panel: null as 'bag' | 'journal' | 'trophies' | 'cook' | 'willow' | 'guide' | null,
   /** A big banner for moments: quest done, ability learned, you fell. */
   banner: null as { title: string; sub: string; at: number } | null,
   /** Bumped on every hit so the HUD hearts can shake. */

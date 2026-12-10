@@ -12,6 +12,9 @@ import { BOND_LEVELS, GRUMPY_BELOW, bondLevel, bondProgress } from '~/utils/game
 import { propSprites } from '~/utils/pixel-sprite-bank'
 import type { PixelSprite } from '~/utils/pixel-sprite-types'
 import { worldMap } from '~/utils/world-map'
+import { GUIDE, GUIDE_CATEGORIES, guideFound } from '~/utils/field-guide'
+import worldRegions from '~/utils/world-regions.json'
+import { MOUNTS, type MountId } from '~/utils/game-data'
 
 const props = defineProps<{ minimap?: boolean }>()
 const game = useGameState()
@@ -47,6 +50,34 @@ onMounted(() => {
   const out: Record<string, string> = {}
   for (const key of ICON_KEYS) out[key] = spriteUrl(bank[key])
   icons.value = out
+})
+
+/* The Field Guide: pictures are made the first time it opens. */
+const guideIcons = ref<Record<string, string>>({})
+watch(() => ui.panel, (panel) => {
+  if (panel !== 'guide' || Object.keys(guideIcons.value).length > 0) return
+  const bank = propSprites as unknown as Record<string, PixelSprite>
+  const out: Record<string, string> = {}
+  for (const e of GUIDE) out[e.sprite] = icons.value[e.sprite] || spriteUrl(bank[e.sprite])
+  for (const m of Object.values(MOUNTS)) out[m.sprite] = out[m.sprite] || spriteUrl(bank[m.sprite])
+  guideIcons.value = out
+})
+const guide = computed(() => {
+  const caught: Record<string, number> = { ...state.caught }
+  // Saves from before the guide still remember that you have fished.
+  if (state.life.fishCaught > 0 && !caught.fish) caught.fish = 1
+  const sections = GUIDE_CATEGORIES.map((cat) => ({
+    ...cat,
+    entries: GUIDE.filter((e) => e.category === cat.id).map((e) => ({ ...e, found: guideFound(e, state.actions, caught) }))
+  }))
+  const found = sections.reduce((n, sec) => n + sec.entries.filter((e) => e.found).length, 0)
+  const lands = worldRegions.regions
+    .filter((r) => r.landmarks.length > 0)
+    .map((r) => ({ id: r.id, label: r.label, biome: r.biome, seen: state.regionsSeen.includes(r.id) }))
+  const mounts = (Object.keys(MOUNTS) as MountId[]).map((id) => ({
+    id, ...MOUNTS[id], got: id === 'horse' ? state.abilities.includes('ride') : state.mounts.includes(id)
+  }))
+  return { sections, found, total: GUIDE.length, lands, landsSeen: lands.filter((l) => l.seen).length, mounts }
 })
 
 /* Needs and buffs, refreshed on a light timer so countdowns tick. */
@@ -229,7 +260,7 @@ const abilities = computed(() => [
   state.abilities.includes('ride') ? { icon: 'iconHorseshoe', key: 'R', name: 'Ride (R)' } : null
 ].filter((a): a is { icon: string; key: string; name: string } => a !== null))
 const objectivesTop = computed(() => props.minimap === false ? 'gh-objectives--high' : '')
-function togglePanel (panel: 'bag' | 'journal' | 'trophies' | 'willow'): void { ui.panel = ui.panel === panel ? null : panel }
+function togglePanel (panel: 'bag' | 'journal' | 'trophies' | 'willow' | 'guide'): void { ui.panel = ui.panel === panel ? null : panel }
 function track (id: string): void { state.tracked = id }
 </script>
 
@@ -410,6 +441,7 @@ function track (id: string): void { state.tracked = id }
           <button type="button" :class="{ on: ui.panel === 'journal' }" @click="ui.panel = 'journal'">Quests <kbd>J</kbd></button>
           <button type="button" :class="{ on: ui.panel === 'willow' }" @click="ui.panel = 'willow'">Willow</button>
           <button type="button" :class="{ on: ui.panel === 'trophies' }" @click="ui.panel = 'trophies'">Trophies {{ state.trophies.length }}/{{ trophies.length }}</button>
+          <button type="button" :class="{ on: ui.panel === 'guide' }" @click="ui.panel = 'guide'">Field Guide <kbd>G</kbd></button>
           <button type="button" class="gh-panel__x" aria-label="Close (Esc)" @click="ui.panel = null">✕</button>
         </header>
 
@@ -438,7 +470,7 @@ function track (id: string): void { state.tracked = id }
           <footer class="gh-keys">
             <span><kbd>F</kbd> attack</span><span><kbd>⇧</kbd> dash</span><span><kbd>Q</kbd> eat / potion</span>
             <span><kbd>R</kbd> ride</span><span><kbd>E</kbd> talk, fish, farm, cook</span><span><kbd>C</kbd> Willow</span>
-            <span><kbd>Tab</kbd> switch seeds</span><span><kbd>M</kbd> map &amp; travel</span><span><kbd>H</kbd> hide HUD</span>
+            <span><kbd>Tab</kbd> switch seeds</span><span><kbd>M</kbd> map &amp; travel</span><span><kbd>H</kbd> hide HUD</span><span><kbd>G</kbd> field guide</span>
           </footer>
           <a class="gh-star" href="https://github.com/NormVg/farmland" target="_blank" rel="noopener">★ Like Farmland? Give it a star on GitHub</a>
         </div>
@@ -457,6 +489,32 @@ function track (id: string): void { state.tracked = id }
             <span class="gh-bondrow__lvl">{{ i }}</span>
             <div class="gh-item__info"><b>{{ b.name }}</b><span>{{ b.perk }}</span></div>
             <span class="gh-bondrow__state">{{ b.got ? '✦' : '🔒' }}</span>
+          </div>
+        </div>
+
+        <div v-else-if="ui.panel === 'guide'" class="gh-panel__body gh-guide">
+          <p class="gh-tip">Every creature, fish and plant is a <b>?</b> until you meet it: press <kbd>E</kbd> on it, or land it on your line. <b>{{ guide.found }}/{{ guide.total }}</b> found · <b>{{ guide.landsSeen }}/{{ guide.lands.length }}</b> lands walked.</p>
+          <h3 class="gh-guide__h">Mounts</h3>
+          <div class="gh-guide__grid">
+            <div v-for="m in guide.mounts" :key="m.id" class="gh-guide__card" :class="{ found: m.got }" :title="m.got ? m.perk : m.how">
+              <img :src="guideIcons[m.sprite]" alt="" />
+              <b>{{ m.got ? m.name : '?' }}</b>
+              <span>{{ m.got ? m.perk : m.how }}</span>
+            </div>
+          </div>
+          <template v-for="sec in guide.sections" :key="sec.id">
+            <h3 class="gh-guide__h">{{ sec.label }} <em>{{ sec.entries.filter((e) => e.found).length }}/{{ sec.entries.length }}</em></h3>
+            <div class="gh-guide__grid">
+              <div v-for="e in sec.entries" :key="e.id" class="gh-guide__card" :class="{ found: e.found }">
+                <img :src="guideIcons[e.sprite]" alt="" />
+                <b>{{ e.found ? e.name : '?' }}</b>
+                <span>{{ e.found ? e.text : 'Not yet found.' }}</span>
+              </div>
+            </div>
+          </template>
+          <h3 class="gh-guide__h">Lands <em>{{ guide.landsSeen }}/{{ guide.lands.length }}</em></h3>
+          <div class="gh-guide__lands">
+            <span v-for="l in guide.lands" :key="l.id" :class="{ seen: l.seen }" :title="l.seen ? l.biome : 'Not yet walked'">{{ l.seen ? l.label : '? ? ?' }}</span>
           </div>
         </div>
 
@@ -690,6 +748,19 @@ function track (id: string): void { state.tracked = id }
 .gh-recipe__needs > span { display: inline-flex; align-items: center; gap: 0.12rem; font-size: 0.62rem; color: var(--ink); }
 .gh-recipe__needs > span.short { color: #a0402a; }
 .gh-recipe__needs img { width: 0.9rem; height: 0.9rem; }
+.gh-guide__h { display: flex; align-items: baseline; gap: 0.4rem; margin: 0.7rem 0 0.35rem; font-size: 0.78rem; color: var(--ink); }
+.gh-guide__h em { font-style: normal; font-size: 0.66rem; color: var(--ink-soft); }
+.gh-guide__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.35rem; }
+.gh-guide__card { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.4rem 0.3rem; text-align: center; background: var(--paper-2); border: 1px dashed var(--paper-3); border-radius: 2px; }
+.gh-guide__card img { width: 3rem; height: 3rem; object-fit: contain; image-rendering: pixelated; filter: brightness(0) opacity(0.28); }
+.gh-guide__card b { font-size: 0.68rem; color: var(--ink-soft); }
+.gh-guide__card span { font-size: 0.58rem; line-height: 1.3; color: var(--ink-soft); }
+.gh-guide__card.found { background: #f6e8c0; border: 1px solid var(--amber); }
+.gh-guide__card.found img { filter: none; }
+.gh-guide__card.found b { color: var(--ink); }
+.gh-guide__lands { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.gh-guide__lands span { padding: 0.2rem 0.45rem; font-size: 0.62rem; color: var(--ink-soft); background: var(--paper-2); border: 1px dashed var(--paper-3); border-radius: 2px; }
+.gh-guide__lands span.seen { color: var(--ink); background: #e8f0d0; border: 1px solid #8aa04a; }
 .gh-trophy { opacity: 0.55; }
 .gh-trophy.got { opacity: 1; background: #f6e8c0; border-color: var(--amber); }
 .gh-trophy__cup { font-size: 1.2rem; }
