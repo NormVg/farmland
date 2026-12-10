@@ -9,6 +9,7 @@ import { propSprites } from '~/utils/pixel-sprite-bank'
 import { useGameState } from '~/composables/useGameState'
 import { createCombat } from '~/utils/game-combat'
 import { BOAT_PRICE, ENEMIES, ITEMS, MOUNTS, type MountId } from '~/utils/game-data'
+import { havenTiles, lairSpawnTiles } from '~/utils/game-lairs'
 import { ARMOR_TIERS, AUTOPLAY_REWARD, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, CROPS, ENERGY_PER_S, FOOD, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollRegionalCatch, type CropKind } from '~/utils/game-life'
 import { BOND_LEVELS, FISH_TREATS, GIFT_EVERY_MS, GRUMPY_BELOW, HISS_EVERY_MS, HISS_RANGE_TILES, MOOD_PER_S, PET_BOND, PET_BOND_COOLDOWN_MS, PET_MOOD, PURR_COOLDOWN_MS, SNIFF_EVERY_MS, SNIFF_RANGE_TILES, TRAVEL_ENERGY_COST, TRAVEL_MOOD_COST, TRAVEL_MOOD_NEEDED, WANT_BELOW, bondLevel, rollGift } from '~/utils/game-willow'
 import type { RenderCatBubble } from '~/utils/world-renderer'
@@ -1092,15 +1093,28 @@ function updateNearby(tileX: number, tileY: number): void {
 
 const game = useGameState()
 const zoneTiles = new Map<string, Array<readonly [number, number]>>()
+let havens: Set<number> | null = null
 function spawnTilesFor(zone: string): readonly (readonly [number, number])[] {
   const cached = zoneTiles.get(zone)
   if (cached) return cached
+  if (zone.includes('@')) {
+    // A boss lair by a landmark, or its whole region when the landmark is missing.
+    const tiles = lairSpawnTiles(zone, {
+      landmarks: worldMap.landmarks,
+      regionTiles: spawnTilesFor,
+      free: (x, y) => x >= 0 && y >= 0 && x < worldMap.width && y < worldMap.height && !collisionGrid[y]?.[x] && worldMap.ground[y]?.charAt(x) !== '-'
+    })
+    zoneTiles.set(zone, [...tiles])
+    return tiles
+  }
   const out: Array<readonly [number, number]> = []
   const region = regions.find((r) => r.id === zone)
   if (region) {
+    // Roaming foes keep clear of villagers and gates, so towns stay calm.
+    havens ??= havenTiles(worldMap.objects, worldMap.width)
     for (let y = region.y0; y <= region.y1; y++) {
       for (let x = region.x0; x <= region.x1; x++) {
-        if (!collisionGrid[y]?.[x] && worldMap.ground[y]?.charAt(x) !== '-') out.push([x, y])
+        if (!collisionGrid[y]?.[x] && worldMap.ground[y]?.charAt(x) !== '-' && !havens.has(y * worldMap.width + x)) out.push([x, y])
       }
     }
   }
@@ -2338,7 +2352,13 @@ function onKills(now: number, killed: readonly string[]): void {
     jolt(now, 9, 500, 160)
     if (!game.state.bosses.includes(type)) {
       game.state.bosses.push(type)
-      game.banner(`${def.name} defeated!`, 'Its treasure scatters across the ground')
+      // The vast-land bosses leave spoils on their first fall.
+      const spoils = def.boss.reward
+      if (spoils) {
+        if (spoils.coins) game.addItem('coin', spoils.coins)
+        if (spoils.item) game.addItem(spoils.item, spoils.count ?? 1)
+      }
+      game.banner(`${def.name} defeated!`, spoils?.text ?? 'Its treasure scatters across the ground')
     } else {
       game.banner(`${def.name} defeated!`, 'It will return, in time')
     }
