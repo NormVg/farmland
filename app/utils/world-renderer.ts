@@ -13,6 +13,7 @@ import { AmbientLife, type AmbientView } from '~/utils/world-ambient'
 import { CHUNK_TILES, GroundBaker, hashCoordinates, type Texels } from '~/utils/world-ground-baker'
 import { PAD_TILES as BRIDGE_PAD_TILES, paintBridge, type BridgeBlock, type BridgeKind } from '~/utils/world-bridge-painter'
 import { Atmosphere, LIGHT_SPECS, skyAt, type SkyState, type WorldLight } from '~/utils/world-atmosphere'
+import { SkyFx } from '~/utils/world-skyfx'
 
 /**
  * Canvas renderer for the 2.5D pixel world.
@@ -1460,6 +1461,8 @@ export class WorldRenderer {
   private readonly texelCache = new WeakMap<RasterFrame, Texels>()
   /** Light, weather and drifting air over the finished frame. */
   readonly atmosphere: Atmosphere
+  /** Region sky moments: aurora, fog banks, heat haze, sea glow, shooting stars. */
+  readonly skyFx = new SkyFx()
   private readonly lightScratch: WorldLight[] = []
   private readonly lavaScratch: Array<readonly [number, number]> = []
 
@@ -1805,6 +1808,20 @@ export class WorldRenderer {
     this.atmosphere.update(frame)
     this.atmosphere.drawCloudShadows(ctx, frame)
     this.atmosphere.drawLighting(ctx, frame)
+    this.skyFx.draw(ctx, {
+      now: time,
+      camX,
+      camY,
+      w: this.viewWidth,
+      h: this.viewHeight,
+      tileSize: this.tileSize,
+      hour: sky.hour,
+      darkness: sky.darkness,
+      rain: this.atmosphere.rainLevel(),
+      regionId: frame.regionId,
+      reducedMotion: frame.reducedMotion,
+      groundAt: (tx, ty) => this.groundChar(tx, ty)
+    })
     this.atmosphere.drawParticles(ctx, frame)
     if (state.reducedMotion !== true) this.life.drawHigh(ctx, this.ambientView(state, camX, camY, time))
   }
