@@ -222,7 +222,21 @@ const REGION_AIR: Readonly<Record<string, ReadonlyArray<readonly [ParticleKind, 
   'lavendale': [['petal', 0.35], ['mote', 0.15]],
   'mistbamboo-vale': [['leaf', 0.3], ['firefly', 0.35]],
   'glowcap-hollow': [['firefly', 1], ['mote', 0.3]],
-  'turquoise-lagoon': [['mote', 0.12]]
+  'turquoise-lagoon': [['mote', 0.12]],
+  frostfjord: [['snow', 0.9]],
+  'aurora-tundra': [['snow', 1.1], ['mote', 0.15]],
+  'sunscorch-savanna': [['sand', 0.25], ['leaf', 0.08]],
+  'redrock-canyons': [['sand', 0.55]],
+  'port-saltmere': [['mote', 0.12]],
+  'mangrove-bayou': [['firefly', 1.1], ['mote', 0.4]],
+  'corsair-isles': [['mote', 0.1]],
+  'whalesong-sea': [['mote', 0.1]],
+  'heatherfell-moors': [['petal', 0.12], ['mote', 0.3]],
+  'sunken-kingdom': [['mote', 0.25]],
+  'fogbound-isles': [['mote', 1], ['firefly', 0.25]],
+  'coral-atolls': [['mote', 0.12]],
+  'emerald-isle': [['firefly', 0.8], ['leaf', 0.3]],
+  'crystal-isle': [['mote', 0.7]]
 }
 
 /** Regions where showers can fall (the desert and volcanoes stay dry). */
@@ -230,7 +244,9 @@ const RAINY: ReadonlySet<string> = new Set([
   'old-forest', 'high-vale', 'castle-hill', 'haunted-deep', 'blossom-grove',
   'sunken-ruins', 'windward-cliffs', 'elderwood', 'coral-coast', 'sea', 'serpent-deep', 'rim-ocean',
   'cloudwool-downs', 'mistwillow-marsh', 'applewood', 'sakura-terraces', 'gullwing-coast',
-  'emberleaf-hollow', 'lavendale', 'mistbamboo-vale', 'glowcap-hollow'
+  'emberleaf-hollow', 'lavendale', 'mistbamboo-vale', 'glowcap-hollow',
+  'port-saltmere', 'mangrove-bayou', 'heatherfell-moors', 'emerald-isle', 'fogbound-isles',
+  'corsair-isles', 'whalesong-sea', 'coral-atolls', 'sunken-kingdom'
 ])
 
 /* ------------------------------------------------------------------ */

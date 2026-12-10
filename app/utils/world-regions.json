@@ -1,6 +1,6 @@
 {
-  "width": 512,
-  "height": 540,
+  "width": 1024,
+  "height": 1024,
   "spawn": {
     "x": 192,
     "y": 112
@@ -606,6 +606,229 @@
         "turtleAtoll",
         "pearlReef",
         "coralCauseway"
+      ]
+    },
+    {
+      "id": "frostfjord",
+      "label": "Frostfjord",
+      "x0": 512,
+      "y0": 0,
+      "x1": 767,
+      "y1": 179,
+      "biome": "snowy fjords",
+      "focal": "longhouses, yak herds, ice-fishing holes, a steaming spring",
+      "landmarks": [
+        "fjordhold",
+        "yakPastures",
+        "iceHoles",
+        "fjordSpring"
+      ]
+    },
+    {
+      "id": "aurora-tundra",
+      "label": "The Aurora Tundra",
+      "x0": 768,
+      "y0": 0,
+      "x1": 1023,
+      "y1": 179,
+      "biome": "a frozen tundra under the aurora",
+      "focal": "mammoths, igloos, aurora stones, needles of ice",
+      "landmarks": [
+        "auroraFields",
+        "mammothTrail",
+        "iglooCamp",
+        "needleIce"
+      ]
+    },
+    {
+      "id": "sunscorch-savanna",
+      "label": "Sunscorch Savanna",
+      "x0": 512,
+      "y0": 180,
+      "x1": 767,
+      "y1": 359,
+      "biome": "golden savanna",
+      "focal": "acacia groves, a watering hole, a nomad camp, camels",
+      "landmarks": [
+        "wateringHole",
+        "nomadCamp",
+        "acaciaGrove",
+        "longGrassRise"
+      ]
+    },
+    {
+      "id": "redrock-canyons",
+      "label": "Redrock Canyons",
+      "x0": 768,
+      "y0": 180,
+      "x1": 1023,
+      "y1": 359,
+      "biome": "red canyons and mesas",
+      "focal": "mesas, a canyon river, the canyon outpost",
+      "landmarks": [
+        "redMesa",
+        "canyonOutpost",
+        "echoGorge",
+        "boneFlats"
+      ]
+    },
+    {
+      "id": "port-saltmere",
+      "label": "Port Saltmere",
+      "x0": 512,
+      "y0": 360,
+      "x1": 767,
+      "y1": 539,
+      "biome": "a busy harbour city",
+      "focal": "quays, galleons, the shipyard, the fish market",
+      "landmarks": [
+        "saltmereQuay",
+        "shipyard",
+        "fishMarket",
+        "harbourBridge"
+      ]
+    },
+    {
+      "id": "mangrove-bayou",
+      "label": "Mangrove Bayou",
+      "x0": 768,
+      "y0": 360,
+      "x1": 1023,
+      "y1": 539,
+      "biome": "a misty mangrove bayou",
+      "focal": "stilt houses, crocodiles, fireflies, winding channels",
+      "landmarks": [
+        "stiltTown",
+        "crocCreek",
+        "glowflyBend",
+        "mangroveMaze"
+      ]
+    },
+    {
+      "id": "corsair-isles",
+      "label": "The Corsair Isles",
+      "x0": 0,
+      "y0": 540,
+      "x1": 255,
+      "y1": 779,
+      "biome": "pirate islands",
+      "focal": "a pirate fort, black-sailed ships, buried treasure",
+      "landmarks": [
+        "blackflagFort",
+        "treasureBeach",
+        "skullRock",
+        "rumrunnerWreck"
+      ]
+    },
+    {
+      "id": "whalesong-sea",
+      "label": "The Whalesong Sea",
+      "x0": 256,
+      "y0": 540,
+      "x1": 511,
+      "y1": 779,
+      "biome": "the open sea",
+      "focal": "Whale Rock, whales, sailboats, sea stacks",
+      "landmarks": [
+        "whaleRock",
+        "spoutingGrounds",
+        "whaleWalkLanding"
+      ]
+    },
+    {
+      "id": "heatherfell-moors",
+      "label": "Heatherfell Moors",
+      "x0": 512,
+      "y0": 540,
+      "x1": 767,
+      "y1": 779,
+      "biome": "heather moors",
+      "focal": "standing stones, a ruined keep, a moor village, sheep",
+      "landmarks": [
+        "standingStones",
+        "heatherfellVillage",
+        "greyCairns",
+        "heatherKeep"
+      ]
+    },
+    {
+      "id": "sunken-kingdom",
+      "label": "The Sunken Kingdom",
+      "x0": 768,
+      "y0": 540,
+      "x1": 1023,
+      "y1": 779,
+      "biome": "a drowned city in the shallows",
+      "focal": "the drowned temple, columns, sea serpents",
+      "landmarks": [
+        "drownedTemple",
+        "fallenKing",
+        "columnIsle",
+        "serpentShoals"
+      ]
+    },
+    {
+      "id": "fogbound-isles",
+      "label": "The Fogbound Isles",
+      "x0": 0,
+      "y0": 780,
+      "x1": 255,
+      "y1": 1023,
+      "biome": "misty, haunted islands",
+      "focal": "a ghost ship, sailors' graves, wisps",
+      "landmarks": [
+        "ghostHarbour",
+        "mistGraves",
+        "hollowIsle",
+        "wispLights"
+      ]
+    },
+    {
+      "id": "coral-atolls",
+      "label": "The Coral Atolls",
+      "x0": 256,
+      "y0": 780,
+      "x1": 511,
+      "y1": 1023,
+      "biome": "ring atolls and coral gardens",
+      "focal": "turtle beaches, glowing coral, palm islets",
+      "landmarks": [
+        "greatAtoll",
+        "turtleBeach",
+        "coralGardens",
+        "palmIslet"
+      ]
+    },
+    {
+      "id": "emerald-isle",
+      "label": "The Emerald Isle",
+      "x0": 512,
+      "y0": 780,
+      "x1": 767,
+      "y1": 1023,
+      "biome": "a jungle island",
+      "focal": "the jungle temple, Emerald Falls, treants, crocodiles",
+      "landmarks": [
+        "jungleTemple",
+        "emeraldFalls",
+        "greenRiver",
+        "treantGrove"
+      ]
+    },
+    {
+      "id": "crystal-isle",
+      "label": "The Crystal Isle",
+      "x0": 768,
+      "y0": 780,
+      "x1": 1023,
+      "y1": 1023,
+      "biome": "an island of living crystal",
+      "focal": "the crystal caves, a star-shard crater, rune stones",
+      "landmarks": [
+        "crystalCaves",
+        "starshardCrater",
+        "prismSpires",
+        "crystalRuneRing"
       ]
     }
   ]

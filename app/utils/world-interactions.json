@@ -2937,5 +2937,135 @@
     "particle": "sparkle",
     "response": "\"Never eat a mushroom that glows. Admire it instead.\"",
     "consequence": "villager-chat"
+  },
+  "yak": {
+    "verb": "Befriend",
+    "label": "Befriend the yak",
+    "effect": "pet",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The yak snorts a cloud of frost and leans its shaggy head into your hand.",
+    "consequence": "bunny-hop"
+  },
+  "camel": {
+    "verb": "Befriend",
+    "label": "Befriend the camel",
+    "effect": "pet",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The camel considers you, chewing, then decides you are acceptable.",
+    "consequence": "bunny-hop"
+  },
+  "digSpot": {
+    "verb": "Dig",
+    "label": "Dig at the X",
+    "effect": "forage",
+    "cooldownMs": 1500,
+    "sound": "rustle",
+    "particle": "sparkle",
+    "response": "You dig where X marks the spot...",
+    "consequence": "harvest-pop"
+  },
+  "shipwrightNpc": {
+    "verb": "Talk",
+    "label": "Talk to the shipwright",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "\"A boat of your own? I build the best on this coast. Bring coin and I will have you sailing by sundown.\"",
+    "consequence": "villager-chat"
+  },
+  "galleon": {
+    "verb": "Hail",
+    "label": "Hail the galleon",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A sailor waves from the rigging, and the ship answers with a salute from her bow gun.",
+    "consequence": "cannon-fire"
+  },
+  "pirateShip": {
+    "verb": "Spy on",
+    "label": "Spy on the black ship",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A coin tumbles from a porthole and bounces on the quay. Someone up there is counting loot.",
+    "consequence": "ship-coins"
+  },
+  "ghostShip": {
+    "verb": "Call out to",
+    "label": "Call out to the ghost ship",
+    "effect": "watch",
+    "cooldownMs": 3000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "No one answers. Then a lantern lights on the deck, and goes out again.",
+    "consequence": "ghost-wail"
+  },
+  "sailboat": {
+    "verb": "Admire",
+    "label": "Admire the sailboat",
+    "effect": "watch",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The sailboat tugs at its rope, eager for the wind.",
+    "consequence": "water-ripple"
+  },
+  "whale": {
+    "verb": "Watch",
+    "label": "Watch the whale",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The whale rolls, blows a rainbow of spray, and sings something low and long.",
+    "consequence": "water-ripple"
+  },
+  "mesa": {
+    "verb": "Shout at",
+    "label": "Shout at the mesa",
+    "effect": "watch",
+    "cooldownMs": 2000,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Hellooo... hellooo... hellooo... The canyon shouts back.",
+    "consequence": "stone-dust"
+  },
+  "acacia": {
+    "verb": "Shake",
+    "label": "Shake the acacia",
+    "effect": "shake",
+    "cooldownMs": 1200,
+    "sound": "rustle",
+    "particle": "leaf",
+    "response": "A few dry pods rattle down, and a bird scolds you from the crown.",
+    "consequence": "tree-sway"
+  },
+  "longhouse": {
+    "verb": "Knock",
+    "label": "Knock at the longhouse",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A voice booms from inside: \"Come in, shut the door, the cold gets in!\"",
+    "consequence": "chimney-puff"
+  },
+  "bollard": {
+    "verb": "Lean",
+    "label": "Lean on the bollard",
+    "effect": "lean",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You lean on the bollard and watch the ships come in.",
+    "consequence": "sit"
   }
 }

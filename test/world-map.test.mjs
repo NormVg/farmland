@@ -55,8 +55,8 @@ for (const object of world.objects) {
 }
 
 test('world dimensions and ground rows are valid', () => {
-  assert.equal(world.width, 512, 'the world is 512 tiles wide')
-  assert.equal(world.height, 540, 'the world is 540 tiles tall')
+  assert.equal(world.width, 1024, 'the world is 1024 tiles wide')
+  assert.equal(world.height, 1024, 'the world is 1024 tiles tall')
   assert.equal(world.tileSize, 32)
   assert.equal(world.ground.length, world.height)
   for (const row of world.ground) {
@@ -71,7 +71,7 @@ test('world dimensions and ground rows are valid', () => {
 
 test('the twenty-four regions tile the map exactly', () => {
   const regions = regionData.regions
-  assert.equal(regions.length, 40, 'the world declares forty regions')
+  assert.equal(regions.length, 54, 'the world declares fifty-four regions')
   const covered = new Uint8Array(world.width * world.height)
   for (const region of regions) {
     assert.ok(region.x0 >= 0 && region.y0 >= 0 && region.x1 < world.width && region.y1 < world.height)
@@ -111,7 +111,7 @@ test('lake, rivers, delta, and sea form one connected waterway', () => {
       if (fluidChars.has(world.ground[y][x])) fluidTiles.push({ x, y })
     }
   }
-  assert.equal(fluidTiles.length, 68732, 'the waterway should carry 68732 fluid tiles')
+  assert.equal(fluidTiles.length, 521253, 'the waterway should carry 521253 fluid tiles')
 
   const fluidKeys = new Set(fluidTiles.map(({ x, y }) => `${x},${y}`))
   const queue = [fluidTiles[0]]
@@ -254,13 +254,28 @@ test('the landmark roster carries exactly the sixty-four named places', () => {
     'lavenderRows', 'perfumery', 'lavendaleMill', 'honeyHives',
     'bambooShrine', 'moonPond', 'mistFalls', 'teaPavilion',
     'toadstoolVillage', 'wispPond', 'glowcapGrove', 'faeCircle',
-    'lagoonVillage', 'turtleAtoll', 'pearlReef', 'coralCauseway'
+    'lagoonVillage', 'turtleAtoll', 'pearlReef', 'coralCauseway',
+    // The vast lands: the eastern continent and the southern seas.
+    'fjordhold', 'yakPastures', 'iceHoles', 'fjordSpring',
+    'auroraFields', 'mammothTrail', 'iglooCamp', 'needleIce',
+    'wateringHole', 'nomadCamp', 'acaciaGrove', 'longGrassRise',
+    'redMesa', 'canyonOutpost', 'echoGorge', 'boneFlats',
+    'saltmereQuay', 'shipyard', 'fishMarket', 'harbourBridge',
+    'stiltTown', 'crocCreek', 'glowflyBend', 'mangroveMaze',
+    'blackflagFort', 'treasureBeach', 'skullRock', 'rumrunnerWreck',
+    'whaleRock', 'spoutingGrounds', 'whaleWalkLanding',
+    'standingStones', 'heatherfellVillage', 'greyCairns', 'heatherKeep',
+    'drownedTemple', 'fallenKing', 'columnIsle', 'serpentShoals',
+    'ghostHarbour', 'mistGraves', 'hollowIsle', 'wispLights',
+    'greatAtoll', 'turtleBeach', 'coralGardens', 'palmIslet',
+    'jungleTemple', 'emeraldFalls', 'greenRiver', 'treantGrove',
+    'crystalCaves', 'starshardCrater', 'prismSpires', 'crystalRuneRing'
   ]
   for (const id of required) {
     assert.equal(ids.has(id), true, `world needs a ${id} landmark`)
   }
-  assert.equal(ids.size, 127, 'the landmark roster should carry exactly the hundred and twenty-seven named ids')
-  assert.equal(world.landmarks.length, 127, 'the landmark roster should not duplicate ids')
+  assert.equal(ids.size, 182, 'the landmark roster should carry exactly the hundred and eighty-two named ids')
+  assert.equal(world.landmarks.length, 182, 'the landmark roster should not duplicate ids')
 })
 
 test('the great structures sit at their region-scale footprints', () => {
@@ -393,7 +408,7 @@ test('the southern wave carries its creature and structure floors', () => {
 
 test('object footprints stay in bounds, avoid water, cliffs, lava, crossings, and lanes, and anchors are unique', () => {
   const anchors = new Set()
-  const waterDwellers = new Set(['koi', 'bass', 'minnow', 'lily', 'crocodile', 'seaSerpent', 'glowCoral', 'buoy'])
+  const waterDwellers = new Set(['koi', 'bass', 'minnow', 'lily', 'crocodile', 'seaSerpent', 'glowCoral', 'buoy', 'galleon', 'pirateShip', 'ghostShip', 'sailboat', 'whale'])
   const shoreDwellers = new Set(['gull'])
   const waterStructures = new Set(['waterWheelHouse'])
 
