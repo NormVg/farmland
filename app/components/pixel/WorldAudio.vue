@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { getAudioContext } from '@thenormvg/web-have-sounds'
-import { musicEnabled, setMusicEnabled, startMusic, stopMusic } from '~/utils/chiptune'
+import { musicEnabled, setMusicEnabled, setMusicRegion, startMusic, stopMusic } from '~/utils/chiptune'
+import { regionAt } from '~/utils/world-atmosphere'
+import { worldMap } from '~/utils/world-map'
+import worldRegions from '~/utils/world-regions.json'
 /**
  * WorldAudio - the app-wide sound layer, mounted once in app.vue.
  *
@@ -52,6 +55,34 @@ function toggleMusic (): void {
   const ctx = getAudioContext()
   if (ctx) void ctx.resume().then(() => startMusic(ctx))
 }
+
+/* ---- The soundtrack follows the land ---- */
+// The world already reports where the player walks, lands after a jump, and
+// discovers places; each of those tells the music which region it is in.
+// The chiptune engine debounces borders and crossfades between moods.
+const tile = worldMap.tileSize > 0 ? worldMap.tileSize : 16
+function hearRegion (tx: number, ty: number): void {
+  setMusicRegion(regionAt(worldRegions.regions, Math.floor(tx), Math.floor(ty))?.id ?? null)
+}
+function onPlayerMove (event: Event): void {
+  const d = (event as CustomEvent<{ x: number; y: number }>).detail
+  if (d) hearRegion(d.x / tile, d.y / tile)
+}
+function onTileEvent (event: Event): void {
+  const d = (event as CustomEvent<{ x?: number; y?: number; type?: string }>).detail
+  // Landmarks and portal landings report tile coordinates.
+  if (d && typeof d.x === 'number' && typeof d.y === 'number' && (d.type === undefined || d.type === 'portalGate')) hearRegion(d.x, d.y)
+}
+onMounted(() => {
+  window.addEventListener('pw:player-move', onPlayerMove)
+  window.addEventListener('pw:landmark', onTileEvent)
+  window.addEventListener('pw:interact', onTileEvent)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('pw:player-move', onPlayerMove)
+  window.removeEventListener('pw:landmark', onTileEvent)
+  window.removeEventListener('pw:interact', onTileEvent)
+})
 
 /** Template-friendly view of the shared mute state. */
 const isMuted = computed(() => sounds.muted.value)
