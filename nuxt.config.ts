@@ -10,6 +10,22 @@ export default defineNuxtConfig({
   // <PixelButton> and <PixelBadge> resolve exactly as written.
   components: [{ path: '~/components', pathPrefix: false }],
 
+  // The world map and the other data files ship as JSON strings: engines
+  // parse JSON.parse('…') much faster than the same data as an object
+  // literal, which matters for a map of a million tiles.
+  vite: { json: { stringify: true } },
+
+  nitro: {
+    // Ship gzip and brotli twins of every static asset, so a node deployment
+    // serves the large world chunks small without compressing per request.
+    compressPublicAssets: true
+  },
+
+  routeRules: {
+    // The pixel font never changes between deploys; let browsers keep it.
+    '/fonts/**': { headers: { 'cache-control': 'public, max-age=2592000, stale-while-revalidate=86400' } }
+  },
+
   // Sprite data is indexed everywhere by construction; unchecked index
   // access would demand a non-null assertion on nearly every pixel read.
   typescript: {
