@@ -300,6 +300,7 @@
     "dockCrane",
     "cargoStack",
     "harborLamp",
-    "pierPost"
+    "pierPost",
+    "ferryBell"
   ]
 }

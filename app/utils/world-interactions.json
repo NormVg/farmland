@@ -3467,5 +3467,25 @@
     "particle": "sparkle",
     "response": "You loop a rope round the tarred piling. Fish nose at the barnacles below.",
     "consequence": "water-ripple"
+  },
+  "ferryBell": {
+    "verb": "Ring",
+    "label": "Ring the ferry bell",
+    "effect": "watch",
+    "cooldownMs": 1500,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The bell clangs across the water, and the ferryman waves his hat: all aboard.",
+    "consequence": "bell-ring"
+  },
+  "ferryBoat": {
+    "verb": "Hail",
+    "label": "Hail the ferry",
+    "effect": "watch",
+    "cooldownMs": 1500,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The ferryman taps his pipe on the gunwale. \"Ring the bell when you're ready to cross.\"",
+    "consequence": "sail-turn"
   }
 }
