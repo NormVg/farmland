@@ -111,7 +111,7 @@ test('lake, rivers, delta, and sea form one connected waterway', () => {
       if (fluidChars.has(world.ground[y][x])) fluidTiles.push({ x, y })
     }
   }
-  assert.equal(fluidTiles.length, 521253, 'the waterway should carry 521253 fluid tiles')
+  assert.equal(fluidTiles.length, 520248, 'the waterway should carry 520248 fluid tiles')
 
   const fluidKeys = new Set(fluidTiles.map(({ x, y }) => `${x},${y}`))
   const queue = [fluidTiles[0]]
@@ -269,13 +269,18 @@ test('the landmark roster carries exactly the sixty-four named places', () => {
     'ghostHarbour', 'mistGraves', 'hollowIsle', 'wispLights',
     'greatAtoll', 'turtleBeach', 'coralGardens', 'palmIslet',
     'jungleTemple', 'emeraldFalls', 'greenRiver', 'treantGrove',
-    'crystalCaves', 'starshardCrater', 'prismSpires', 'crystalRuneRing'
+    'crystalCaves', 'starshardCrater', 'prismSpires', 'crystalRuneRing',
+    // The set pieces of the vast lands: the boss lairs, then the story places round each heart.
+    'trollCave', 'giantsThrone', 'lionRock', 'banditHideout', 'snapjawPool', 'ravenKeep',
+    'drownedThrone', 'phantomPier', 'jadePyramid', 'prismCitadel',
+    'longshipHarbour', 'mammothGraveyard', 'deadwaterMine', 'saltmereFort', 'saltmereSquare', 'swampShrine',
+    'piratesDock', 'driftingBazaar', 'pearlhaven', 'explorersCamp'
   ]
   for (const id of required) {
     assert.equal(ids.has(id), true, `world needs a ${id} landmark`)
   }
-  assert.equal(ids.size, 182, 'the landmark roster should carry exactly the hundred and eighty-two named ids')
-  assert.equal(world.landmarks.length, 182, 'the landmark roster should not duplicate ids')
+  assert.equal(ids.size, 202, 'the landmark roster should carry exactly the two hundred and two named ids')
+  assert.equal(world.landmarks.length, 202, 'the landmark roster should not duplicate ids')
 })
 
 test('the great structures sit at their region-scale footprints', () => {
@@ -314,7 +319,7 @@ test('the great structures sit at their region-scale footprints', () => {
 test('the castle is the largest structure in the world', () => {
   // The curtain wall ring owns the whole plateau spur.
   assert.equal(objectsOf('castleWall').length >= 100, true, 'the curtain wall runs around the whole grounds')
-  assert.equal(objectsOf('tower').length, 8, 'the fortress keeps eight towers')
+  assert.equal(objectsOf('tower').filter((t) => t.x < 512 && t.y < 540).length, 8, 'the fortress keeps eight towers')
   // The keep is the largest single building; natural formations are excluded.
   const buildingTypes = new Set([
     'cottage', 'house', 'barn', 'store', 'keep', 'gatehouse', 'chapel', 'stable',
@@ -408,7 +413,7 @@ test('the southern wave carries its creature and structure floors', () => {
 
 test('object footprints stay in bounds, avoid water, cliffs, lava, crossings, and lanes, and anchors are unique', () => {
   const anchors = new Set()
-  const waterDwellers = new Set(['koi', 'bass', 'minnow', 'lily', 'crocodile', 'seaSerpent', 'glowCoral', 'buoy', 'galleon', 'pirateShip', 'ghostShip', 'sailboat', 'whale'])
+  const waterDwellers = new Set(['koi', 'bass', 'minnow', 'lily', 'crocodile', 'seaSerpent', 'glowCoral', 'buoy', 'galleon', 'pirateShip', 'ghostShip', 'sailboat', 'whale', 'longship', 'raftHouse', 'giantClam', 'manOWar', 'carrack', 'pierPost'])
   const shoreDwellers = new Set(['gull'])
   const waterStructures = new Set(['waterWheelHouse'])
 

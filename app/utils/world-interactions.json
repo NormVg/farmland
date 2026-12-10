@@ -3147,5 +3147,325 @@
     "particle": "sparkle",
     "response": "\"Listen. Can you hear them humming? The crystals never stop singing.\"",
     "consequence": "villager-chat"
+  },
+  "meadHall": {
+    "verb": "Enter",
+    "label": "Step into the mead hall",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A roar of welcome, a horn of mead, and a skald who starts the saga of the troll from the beginning. Again.",
+    "consequence": "chimney-puff"
+  },
+  "longship": {
+    "verb": "Hail",
+    "label": "Hail the longship",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The crew raise their oars in salute and the striped sail fills.",
+    "consequence": "sail-turn"
+  },
+  "giantThrone": {
+    "verb": "Approach",
+    "label": "Approach the giant's throne",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Frost creaks across the seat. Far off, something enormous stirs in the ice.",
+    "consequence": "ice-crack"
+  },
+  "baobab": {
+    "verb": "Rest",
+    "label": "Rest under the baobab",
+    "effect": "lean",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "leaf",
+    "response": "The great baobab is cool inside its shade. Elders have sworn every treaty here for a thousand years.",
+    "consequence": "tree-sway"
+  },
+  "giraffe": {
+    "verb": "Watch",
+    "label": "Watch the giraffe",
+    "effect": "watch",
+    "cooldownMs": 1400,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The giraffe considers you from very far up, then goes back to the acacia.",
+    "consequence": "animal-squash"
+  },
+  "zebra": {
+    "verb": "Watch",
+    "label": "Watch the zebra",
+    "effect": "watch",
+    "cooldownMs": 1400,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The zebra flicks an ear and stamps. The whole herd shifts like a stripe of wind.",
+    "consequence": "animal-squash"
+  },
+  "elephant": {
+    "verb": "Greet",
+    "label": "Greet the elephant",
+    "effect": "watch",
+    "cooldownMs": 1600,
+    "sound": "interact",
+    "particle": "heart",
+    "response": "The elephant lifts its trunk and sprays a cool shower over you.",
+    "consequence": "mammoth-trumpet"
+  },
+  "saloon": {
+    "verb": "Enter",
+    "label": "Push through the swing doors",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The piano stops. Everyone looks. The piano starts again, and somebody slides you a sarsaparilla.",
+    "consequence": "crowd-roar"
+  },
+  "sheriffOffice": {
+    "verb": "Knock",
+    "label": "Knock at the sheriff's office",
+    "effect": "read",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The sheriff squints at you. \"Bandit King's holed up past the river. Bring him in and the bounty's yours.\"",
+    "consequence": "shutter-open"
+  },
+  "waterTower": {
+    "verb": "Tap",
+    "label": "Tap the water tower",
+    "effect": "drink",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Cold, rusty water gushes out. In Deadwater, that counts as fresh.",
+    "consequence": "bucket-raise"
+  },
+  "harborFort": {
+    "verb": "Inspect",
+    "label": "Inspect Saltmere Fort",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A gunner fires the noon gun over the harbour. Every gull in Saltmere takes off at once.",
+    "consequence": "cannon-fire"
+  },
+  "shipOnStocks": {
+    "verb": "Inspect",
+    "label": "Inspect the ship on the stocks",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Hammers ring along her ribs. \"Six more weeks,\" says the shipwright. He has said that for a year.",
+    "consequence": "stone-dust"
+  },
+  "warehouse": {
+    "verb": "Search",
+    "label": "Search the warehouse",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Bales of silk, barrels of salt cod, and a crate that is very definitely ticking.",
+    "consequence": "crate-shift"
+  },
+  "skullRock": {
+    "verb": "Enter",
+    "label": "Peer into the skull's jaw",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Wind moans through the eye sockets. Somewhere inside, coins clink, and somebody laughs.",
+    "consequence": "ghost-appear"
+  },
+  "raftHouse": {
+    "verb": "Browse",
+    "label": "Browse the raft market",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The raft-merchant spreads out shells, maps and pickled sea-things. Prices bob with the swell.",
+    "consequence": "market-coins"
+  },
+  "menhir": {
+    "verb": "Touch",
+    "label": "Touch the standing stone",
+    "effect": "lean",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The stone is warm, as if the sun never left it. A raven lands on top and watches you.",
+    "consequence": "rune-flare"
+  },
+  "menhirB": {
+    "verb": "Touch",
+    "label": "Touch the standing stone",
+    "effect": "lean",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The stone is warm, as if the sun never left it. A raven lands on top and watches you.",
+    "consequence": "rune-flare"
+  },
+  "menhirC": {
+    "verb": "Touch",
+    "label": "Touch the standing stone",
+    "effect": "lean",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The stone is warm, as if the sun never left it. A raven lands on top and watches you.",
+    "consequence": "rune-flare"
+  },
+  "ruinedKeep": {
+    "verb": "Approach",
+    "label": "Approach the ruined keep",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A thousand ravens burst from the battlements. Behind them, armour scrapes on stone.",
+    "consequence": "bat-burst"
+  },
+  "sunkenPalace": {
+    "verb": "Approach",
+    "label": "Approach the drowned palace",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Water pours from the palace windows as the tide turns, and a bell tolls somewhere below.",
+    "consequence": "serpent-surge"
+  },
+  "ghostLantern": {
+    "verb": "Trim",
+    "label": "Trim the ghost lantern",
+    "effect": "warm",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The green flame flares and, for a moment, a sailor's face looks out of it.",
+    "consequence": "lantern-glow"
+  },
+  "coralPalace": {
+    "verb": "Enter",
+    "label": "Enter the coral palace",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Pearl light fills the halls. The pearl-divers bow, and the coral sings faintly.",
+    "consequence": "temple-light"
+  },
+  "giantClam": {
+    "verb": "Wait",
+    "label": "Wait for the clam to open",
+    "effect": "watch",
+    "cooldownMs": 1800,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The clam yawns wide. A pearl the size of an apple gleams inside... and snaps shut.",
+    "consequence": "gem-glint"
+  },
+  "stiltShack": {
+    "verb": "Knock",
+    "label": "Knock at the stilt shack",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Frogs scatter from the porch. \"Mind the boards,\" calls a voice, \"and the gator under them.\"",
+    "consequence": "building-nudge"
+  },
+  "jadePyramid": {
+    "verb": "Climb",
+    "label": "Climb the jade stair",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The serpent head atop the pyramid opens its jade eyes. The ground hums under your feet.",
+    "consequence": "temple-light"
+  },
+  "prismCitadel": {
+    "verb": "Gaze",
+    "label": "Gaze into the citadel",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "Light splits into every colour across your hands. Deep inside, something vast turns over in its sleep.",
+    "consequence": "crystal-chime"
+  },
+  "manOWar": {
+    "verb": "Hail",
+    "label": "Hail the man-o'-war",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A bosun's whistle shrills, a hundred sailors line the rail, and the ship fires a thundering salute.",
+    "consequence": "cannon-fire"
+  },
+  "carrack": {
+    "verb": "Hail",
+    "label": "Hail the carrack",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The merchants wave from the high forecastle and swing a cargo net your way: oranges, mostly.",
+    "consequence": "sail-turn"
+  },
+  "dockCrane": {
+    "verb": "Work",
+    "label": "Turn the crane's wheel",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You walk the treadwheel; the jib swings and a net of barrels rises from the hold.",
+    "consequence": "hoist-ride"
+  },
+  "cargoStack": {
+    "verb": "Check",
+    "label": "Check the cargo",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The tarp lifts on silk bales, salt cod and a crate stamped FRAGILE: KRAKEN EGGS.",
+    "consequence": "crate-shift"
+  },
+  "harborLamp": {
+    "verb": "Light",
+    "label": "Light the quay lamp",
+    "effect": "warm",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The lamp flares warm across the water, and the gulls settle for the night.",
+    "consequence": "lamp-lit"
+  },
+  "pierPost": {
+    "verb": "Tie",
+    "label": "Tie off on the piling",
+    "effect": "lean",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You loop a rope round the tarred piling. Fish nose at the barnacles below.",
+    "consequence": "water-ripple"
   }
 }
