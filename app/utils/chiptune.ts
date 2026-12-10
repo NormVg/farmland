@@ -17,7 +17,6 @@
  */
 import { MOODS, generatedBar, moodForRegion, type MoodDef, type MusicMood, type Voice } from './chiptune-moods.ts'
 
-export type { MusicMood } from './chiptune-moods.ts'
 
 const LOOKAHEAD_S = 0.25
 const TICK_MS = 50
