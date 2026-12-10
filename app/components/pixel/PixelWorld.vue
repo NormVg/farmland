@@ -10,7 +10,7 @@ import { useGameState } from '~/composables/useGameState'
 import { createCombat } from '~/utils/game-combat'
 import { BOAT_PRICE, ENEMIES, ITEMS, MOUNTS, type MountId } from '~/utils/game-data'
 import { havenTiles, lairSpawnTiles } from '~/utils/game-lairs'
-import { FERRY_FARE, FERRY_REACH, findWaterRoute, nearestFerryEnd, pointAlong, routeLength, type FerryChoice, type FerryEnd } from '~/utils/ferry-routes'
+import { FERRY_FARE, FERRY_REACH, ferryEndNames, findWaterRoute, nearestFerryEnd, pointAlong, routeLength, type FerryChoice, type FerryEnd } from '~/utils/ferry-routes'
 import { ARMOR_TIERS, AUTOPLAY_REWARD, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, CROPS, ENERGY_PER_S, FOOD, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollRegionalCatch, type CropKind } from '~/utils/game-life'
 import { BOND_LEVELS, FISH_TREATS, GIFT_EVERY_MS, GRUMPY_BELOW, HISS_EVERY_MS, HISS_RANGE_TILES, MOOD_PER_S, PET_BOND, PET_BOND_COOLDOWN_MS, PET_MOOD, PURR_COOLDOWN_MS, SNIFF_EVERY_MS, SNIFF_RANGE_TILES, TRAVEL_ENERGY_COST, TRAVEL_MOOD_COST, TRAVEL_MOOD_NEEDED, WANT_BELOW, bondLevel, rollGift } from '~/utils/game-willow'
 import type { RenderCatBubble } from '~/utils/world-renderer'
@@ -1340,8 +1340,14 @@ function ferryAt(x: number, y: number): FerryChoice | null {
   return nearestFerryEnd(worldMap.ferries, x, y, FERRY_OBJECT_REACH)
 }
 
-/** A far end's name: the nearest landmark close by, else its region. */
-function ferryPlaceName(end: FerryEnd): string {
+/**
+ * Where a ferry lands: the far end's own name from the ferry's name
+ * ("A – B Ferry"), else the nearest landmark close by, else its region.
+ */
+function ferryPlaceName(pick: FerryChoice): string {
+  const names = ferryEndNames(pick.ferry)
+  if (names) return pick.side === 'a' ? names.b : names.a
+  const end = pick.far
   let best: string | null = null
   let bestD = 16 * 16
   for (const landmark of worldMap.landmarks) {
@@ -1358,7 +1364,7 @@ function ferryPlaceName(end: FerryEnd): string {
 function ferryPrompt(type: string, x: number, y: number): string | null {
   const pick = ferryAt(x, y)
   if (!pick) return null
-  const place = ferryPlaceName(pick.far)
+  const place = ferryPlaceName(pick)
   return type === 'ferryBoat' ? `Board the ferry – sail to ${place}` : `Ring the bell – sail to ${place}`
 }
 
@@ -1373,7 +1379,7 @@ function boardFerry(target: AdvTarget, now: number): boolean {
   if (ferryRide) return true
   const pick = ferryAt(target.x + Math.floor(target.width / 2), target.y + Math.floor(target.height / 2))
   if (!pick) return false
-  const place = ferryPlaceName(pick.far)
+  const place = ferryPlaceName(pick)
   const paid = game.state.coins >= FERRY_FARE
   if (paid) game.state.coins -= FERRY_FARE
   if (paid) sfx('coin')
@@ -1650,6 +1656,10 @@ function pressInteract(now: number): void {
   if (fishing || farmTile() || !interactions.prompt.value) {
     if (freeAction(now)) return
   }
+  // Ringing a ferry bell is your own doing: it takes the helm back from the
+  // idle show, which otherwise keeps menus, shops and voyages to itself.
+  const target = interactions.prompt.value?.type
+  if (target === 'ferryBell' || target === 'ferryBoat') autopilot.noteUserInput(now)
   interactions.interact(now)
 }
 

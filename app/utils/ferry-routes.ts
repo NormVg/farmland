@@ -22,6 +22,20 @@ export const FERRY_REACH = 2
 /** The fare, paid when you have it; the ferryman waves you aboard when you do not. */
 export const FERRY_FARE = 5
 
+/**
+ * The two ends' names, read from a ferry named "A – B Ferry" (an en dash,
+ * a hyphen or "to" between them); null when the name does not say.
+ */
+export function ferryEndNames(ferry: Ferry): { a: string; b: string } | null {
+  const body = ferry.name.replace(/\s+ferry\s*$/i, '').trim()
+  // A dash first, so a place called "Road to Ruin" keeps its "to".
+  let parts = body.split(/\s+[–—-]\s+/)
+  if (parts.length !== 2) parts = body.split(/\s+to\s+/)
+  if (parts.length !== 2) return null
+  const [a, b] = parts.map((part) => part.trim())
+  return a && b ? { a, b } : null
+}
+
 /** Open water, and the water under bridges and arches, which a boat may pass beneath. */
 export function isSailable(ch: string | undefined): boolean {
   return ch === '~' || ch === 'B' || ch === 'A'

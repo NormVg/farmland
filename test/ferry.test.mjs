@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { clearLeg, findWaterRoute, isSailable, nearestFerryEnd, pointAlong, routeLength } from '../app/utils/ferry-routes.ts'
+import { clearLeg, ferryEndNames, findWaterRoute, isSailable, nearestFerryEnd, pointAlong, routeLength } from '../app/utils/ferry-routes.ts'
 
 // Two shores (west and east) with a sea between them and an island in the
 // middle; a separate inland lake in the north-west that joins nothing.
@@ -72,6 +72,12 @@ test('water that joins nothing gives no route', () => {
 
 test('the node cap gives up rather than stalling', () => {
   assert.equal(findWaterRoute(MAP, { x: 5, y: 4 }, { x: 15, y: 5 }, { maxNodes: 3 }), null)
+})
+
+test('a ferry name gives each end its own name', () => {
+  assert.deepEqual(ferryEndNames({ id: 'x', name: 'Blackflag Fort – Rumrunner Wreck Ferry', a: { x: 0, y: 0 }, b: { x: 1, y: 1 } }), { a: 'Blackflag Fort', b: 'Rumrunner Wreck' })
+  assert.deepEqual(ferryEndNames({ id: 'x', name: "Pirates' Dock - Ghost Harbour Ferry", a: { x: 0, y: 0 }, b: { x: 1, y: 1 } }), { a: "Pirates' Dock", b: 'Ghost Harbour' })
+  assert.equal(ferryEndNames({ id: 'x', name: 'The Old Ferry', a: { x: 0, y: 0 }, b: { x: 1, y: 1 } }), null)
 })
 
 test('a point along the route walks it end to end', () => {
