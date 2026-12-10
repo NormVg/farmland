@@ -1451,7 +1451,6 @@ export class WorldRenderer {
   private readonly overlayCache = new Map<string, RasterSprite>()
   /** Swim rings per fish anchor tile, so each fish loops the water it was placed in. */
   private readonly pondRingCache = new Map<number, { path: PondWaypoint[]; cx: number; cy: number }>()
-  private readonly fishSchedule: AnimationFrameSchedule
   private readonly butterflySchedule: AnimationFrameSchedule
   private vignette: CanvasGradient | null = null
   private vignetteCtx: CanvasRenderingContext2D | null = null
@@ -1519,7 +1518,6 @@ export class WorldRenderer {
 
     // Tail and wing flaps are slowed a touch so the gliding fish and the
     // hovering bugs never read as frantic, whatever the shared schedules say.
-    this.fishSchedule = this.pacedSchedule(WORLD_ANIMATION_SCHEDULES.fish, 'fish', 1.5)
     this.butterflySchedule = this.pacedSchedule(WORLD_ANIMATION_SCHEDULES.butterfly, 'butterfly', 1.4)
 
     const entries: SceneEntry[] = []
@@ -2493,9 +2491,8 @@ export class WorldRenderer {
       cx: ring.cx,
       cy: ring.cy,
       ringScale: 0.62 + (hash % 31) / 100,
-      // One unhurried lap of the pond takes the better part of a minute;
-      // koi glide, they do not race.
-      loopMs: 26000 + (hash % 14000),
+      // A lap takes a quarter of a minute or so, darts not counted.
+      loopMs: 16000 + (hash % 9000),
       phase: (hash % 6283) / 1000
     }
   }
@@ -2860,11 +2857,55 @@ export class WorldRenderer {
       c.drawImage(canvas, 0, 0)
       // Seen through water: colours sink toward the water's own blue-green.
       c.globalCompositeOperation = 'source-atop'
-      c.fillStyle = 'rgba(28, 92, 128, 0.58)'
+      c.fillStyle = 'rgba(30, 100, 140, 0.32)'
       c.fillRect(0, 0, out.width, out.height)
     }
     this.submergedCache.set(canvas, out)
     return out
+  }
+
+  /** Lap progress (unbounded; whole numbers are full laps) with darts. */
+  private fishProgress(motion: FishMotion, time: number): number {
+    const t = time + motion.phase * 1000
+    const cruise = t / motion.loopMs
+    // Every few seconds a dart: a smoothstep that adds a burst of progress.
+    const period = 2600 + (motion.phase * 997) % 2400
+    const beat = t / period
+    const k = beat - Math.floor(beat)
+    const window = 0.16
+    const dart = k < window ? (() => { const u = k / window; return u * u * (3 - 2 * u) })() : 1
+    return cruise + (Math.floor(beat) + dart) * (0.045 / motion.path.length) * 6
+  }
+
+  /** A point on the fish's lap: a smooth curve through the pond waypoints. */
+  private fishPoint(motion: FishMotion, progress: number): { x: number; y: number } {
+    const path = motion.path
+    const n = path.length
+    const step = (((progress % 1) + 1) % 1) * n
+    const i = Math.floor(step) % n
+    const f = step - Math.floor(step)
+    const p0 = path[(i - 1 + n) % n]
+    const p1 = path[i]
+    const p2 = path[(i + 1) % n]
+    const p3 = path[(i + 2) % n]
+    // Catmull-Rom: no stop at each waypoint, just a continuous glide.
+    const cr = (a: number, b: number, c: number, d: number): number =>
+      0.5 * (2 * b + (-a + c) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (-a + 3 * b - 3 * c + d) * f * f * f)
+    let x = cr(p0.x, p1.x, p2.x, p3.x)
+    let y = cr(p0.y, p1.y, p2.y, p3.y)
+    // Spread the shoal: each fish swims its own squeezed ring.
+    x = motion.cx + (x - motion.cx) * motion.ringScale
+    y = motion.cy + (y - motion.cy) * motion.ringScale
+    if (!isWaterChar(this.groundChar(Math.floor(x / this.tileSize), Math.floor(y / this.tileSize)))) {
+      // The curve bowed over a sandbar: take the straight chord instead,
+      // and the waypoint itself (always water) if even that is dry.
+      x = motion.cx + (p1.x + (p2.x - p1.x) * f - motion.cx) * motion.ringScale
+      y = motion.cy + (p1.y + (p2.y - p1.y) * f - motion.cy) * motion.ringScale
+      if (!isWaterChar(this.groundChar(Math.floor(x / this.tileSize), Math.floor(y / this.tileSize)))) {
+        return { x: p1.x, y: p1.y }
+      }
+    }
+    return { x, y }
   }
 
   /**
@@ -2883,16 +2924,23 @@ export class WorldRenderer {
     width: number,
     time: number
   ): void {
-    // 0 is deep, 1 is just under the skin of the water.
-    const swing = 0.5 + 0.5 * Math.sin(time / (motion.loopMs * 0.23) + motion.phase * 3.1)
-    const rise = swing * swing * swing
-    const sink = Math.round((1 - rise) * 3 * this.spriteScale)
+    // 0 is deep, 1 is just under the skin of the water: a fish surfaces
+    // every several seconds, so a pond always shows some colour.
+    const swing = 0.5 + 0.5 * Math.sin(time / (1100 + (motion.phase * 211) % 600) + motion.phase * 3.1)
+    const rise = swing * swing
+    const sink = Math.round((1 - rise) * 2 * this.spriteScale)
     ctx.save()
-    ctx.globalAlpha = 0.34 + rise * 0.3
+    // A dark shape on the bed below gives the fish contrast on bright water.
+    ctx.globalAlpha = 0.22
+    ctx.fillStyle = '#0a2238'
+    ctx.beginPath()
+    ctx.ellipse(cx + 2, cy + 3 + sink, width * 0.3, Math.max(2, this.tileSize * 0.1 * ROW_COMPRESS), 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.globalAlpha = 0.72 + rise * 0.28
     ctx.drawImage(this.submergedCanvas(canvas), sx, sy + sink)
-    if (rise > 0.45) {
+    if (rise > 0.3) {
       // Near the top its true colours come through.
-      ctx.globalAlpha = (rise - 0.45) * 1.3
+      ctx.globalAlpha = Math.min(1, (rise - 0.3) * 1.5)
       ctx.drawImage(canvas, sx, sy + sink)
     }
     ctx.restore()
@@ -2919,32 +2967,19 @@ export class WorldRenderer {
     camY: number,
     time: number
   ): DynamicItem {
-    const n = motion.path.length
-    const cycle = (time / motion.loopMs + motion.phase) % 1
-    const step = cycle * n
-    const index = Math.floor(step) % n
-    const nextIndex = (index + 1) % n
-    const frac = step - Math.floor(step)
-    // Smooth in and out of each waypoint so the loop reads as a lazy glide.
-    const ease = frac * frac * (3 - 2 * frac)
-    const from = motion.path[index]
-    const to = motion.path[nextIndex]
-    let px = from.x + (to.x - from.x) * ease
-    let py = from.y + (to.y - from.y) * ease
-    // Each fish squeezes its ring a little toward the pond center so the
-    // shoal spreads out instead of stacking on one line.
-    px = motion.cx + (px - motion.cx) * motion.ringScale
-    py = motion.cy + (py - motion.cy) * motion.ringScale
-    // The ring hugs the pond's own shape, but if an eased chord ever clips
-    // a sandbar notch, fall back to the waypoint, which is guaranteed water.
-    if (!isWaterChar(this.groundChar(Math.floor(px / this.tileSize), Math.floor(py / this.tileSize)))) {
-      px = from.x
-      py = from.y
-    }
-    // Sprite faces left; flip it whenever it travels right.
-    const mirror = to.x >= from.x
-    const bob = Math.sin(time * 0.0012 + motion.phase) * 1.5
-    const frame = frameAt(time + motion.phase * 900, this.fishSchedule)
+    // Where along its lap the fish is: an easy cruise, broken by darts,
+    // quick bursts that carry it a good stretch in a moment.
+    const progress = this.fishProgress(motion, time)
+    const here = this.fishPoint(motion, progress)
+    const ahead = this.fishPoint(motion, progress + 0.004)
+    const px = here.x
+    const py = here.y
+    // Face the way it is actually going (the sprite faces left).
+    const mirror = ahead.x >= here.x
+    const bob = Math.sin(time * 0.003 + motion.phase) * 1.2
+    // The tail beats with distance swum: lazy at a cruise, a flurry in a dart.
+    const frameCount = Math.max(1, motion.sprite.frames.length)
+    const frame = Math.floor(progress * motion.path.length * 6 + motion.phase * 10) % frameCount
     const base = motion.sprite.frames[0]
     const width = (base?.width ?? this.tileSize) * this.spriteScale
     const height = (base?.height ?? this.tileSize) * this.spriteScale

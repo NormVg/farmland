@@ -117,6 +117,14 @@ type PixelWorldHandle = {
 
 const world = ref<PixelWorldHandle | null>(null)
 
+/** True once the world has drawn its first frame; the loading card waits for it. */
+const worldReady = ref(false)
+function onWorldReady (): void {
+  worldReady.value = true
+  readWorldRatio()
+  focusWorld()
+}
+
 function focusWorld (): void {
   const handle = world.value
   if (handle && typeof handle.focus === 'function') {
@@ -340,10 +348,16 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pw-screen">
+    <BootScreen :ready="worldReady" />
     <main class="pw-screen__stage" @pointerdown="focusWorld">
       <div ref="worldWrap" class="pw-screen__world" :style="worldStyle">
-        <PixelWorld
+        <!-- The world is built in the browser only: the server sends the light
+             shell and the loading card at once, and the heavy world code
+             arrives as its own chunk. -->
+        <ClientOnly>
+          <LazyPixelWorld
           ref="world"
+          @ready="onWorldReady"
           @message-change="onMessageChange"
           @interaction-prompt="onInteractionPrompt"
           @interaction-toast="onInteractionToast"
@@ -353,7 +367,8 @@ onBeforeUnmount(() => {
           @region-change="onRegionChange"
           @discovery="onDiscovery"
           @map-open="onMapOpen"
-        />
+          />
+        </ClientOnly>
         <div class="pw-screen__fx" aria-hidden="true"></div>
       </div>
     </main>

@@ -20,6 +20,7 @@ import { isTouchDevice } from '~/utils/touch-device'
 import { LEVEL_NOTES, readSeenNotes, saveSeenNotes, willowNote, type WillowNoteId } from '~/utils/willow-notes'
 import { useWorldRoamers } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
+import { hexRgb, paintChartFloor, paintMinimap, paletteByCode } from '~/utils/world-map-raster'
 import { createCollisionGrid, getLandmarkAt, getObjectFootprint, solidObjectTypes, worldMap, type WorldObject } from '~/utils/world-map'
 import { WorldClock, formatHour, regionAt, skyAt, type RegionBox } from '~/utils/world-atmosphere'
 import worldRegions from '~/utils/world-regions.json'
@@ -59,6 +60,8 @@ const emit = defineEmits<{
   'discovery': [found: { id: string | null; label: string | null; count: number; total: number }]
   /** The full-screen world map opened or closed. */
   'map-open': [open: boolean]
+  /** The first frame of the world is on screen: the loading card can go. */
+  'ready': []
 }>()
 
 const rootEl = ref<HTMLElement | null>(null)
@@ -2560,9 +2563,16 @@ function tick(now: number): void {
     companionState.aboard = afloat
     renderer.render(ctx2d, renderState, now)
     placeWillowOverlays()
+    if (!firstFrameDrawn) {
+      firstFrameDrawn = true
+      performance.mark('pw:first-frame')
+      emit('ready')
+    }
   }
   drawMinimap(now)
 }
+/** Set once the first world frame is drawn. */
+let firstFrameDrawn = false
 
 /* ------------------------------------------------------------------ */
 /* Minimap                                                             */
@@ -2572,6 +2582,11 @@ const minimapEl = ref<HTMLCanvasElement | null>(null)
 let minimapCtx: CanvasRenderingContext2D | null = null
 let minimapBase: HTMLCanvasElement | null = null
 let minimapNextAt = 0
+/** The minimap shows a window round the player, not the whole vast world. */
+const MINI_SPAN = 120
+/** Canvas pixels per tile in the minimap window. */
+const MINI_PX = 3
+const MINI_SIZE = MINI_SPAN * MINI_PX
 /** The M key folds the minimap away and brings it back. */
 const minimapVisible = ref(true)
 /** The M key opens the whole continent as a full-screen map. */
@@ -2630,35 +2645,42 @@ function minimapObjectColor(type: string): string | null {
   return null
 }
 
-/** Rasterize the whole continent once: biome floors, then object footprints. */
+/** Ground colours by character code, read once per tile while rasterising. */
+const GROUND_RGB = paletteByCode(MINIMAP_GROUND)
+const GROUND_FALLBACK = hexRgb('#6fae5c')
+
+/**
+ * Rasterize the whole continent once: biome floors, then object footprints.
+ * Pixels are written straight into one buffer: a million fillRect calls on
+ * the vast map took the best part of a second, this takes a few ms.
+ */
 function buildMinimapBase(): void {
   const minimap = minimapEl.value
   if (!minimap) return
   minimapCtx = minimap.getContext('2d')
   if (!minimapCtx) return
+  const W = worldMap.width
+  const H = worldMap.height
   const base = document.createElement('canvas')
-  base.width = worldMap.width
-  base.height = worldMap.height
+  base.width = W
+  base.height = H
   const baseCtx = base.getContext('2d')
   if (!baseCtx) return
-  for (let y = 0; y < worldMap.height; y += 1) {
-    const row = worldMap.ground[y] ?? ''
-    for (let x = 0; x < worldMap.width; x += 1) {
-      baseCtx.fillStyle = MINIMAP_GROUND[row.charAt(x)] ?? '#6fae5c'
-      baseCtx.fillRect(x, y, 1, 1)
-    }
-  }
-  for (const object of worldMap.objects) {
-    const color = minimapObjectColor(object.type)
-    if (color === null) continue
-    const width = Math.max(1, Math.floor(object.width ?? 1))
-    const height = Math.max(1, Math.floor(object.height ?? 1))
-    baseCtx.fillStyle = color
-    baseCtx.fillRect(object.x, object.y, width, height)
-  }
+  const image = baseCtx.createImageData(W, H)
+  paintMinimap(image.data, worldMap.ground, W, H, GROUND_RGB, GROUND_FALLBACK, worldMap.objects, minimapObjectColor)
+  baseCtx.putImageData(image, 0, 0)
   minimapBase = base
-  buildBigMapBase()
+  // The full chart is only needed once the map opens: paint it when the
+  // browser is idle after the first frames, or on the first open.
+  scheduleBigMapBase()
   drawMinimap(performance.now(), true)
+}
+
+let bigMapIdle = 0
+function scheduleBigMapBase(): void {
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback
+  if (idle) bigMapIdle = idle(() => { if (!bigMapBase) buildBigMapBase() }, { timeout: 8000 })
+  else bigMapIdle = window.setTimeout(() => { if (!bigMapBase) buildBigMapBase() }, 3000)
 }
 
 /* ---- The full-size world map: four pixels per tile, drawn like a chart ---- */
@@ -2696,27 +2718,18 @@ function buildBigMapBase(): void {
   base.height = worldMap.height * S
   const ctx = base.getContext('2d')
   if (!ctx || !bigMapCtx) return
-  const ground = (x: number, y: number): string => worldMap.ground[y]?.charAt(x) ?? '~'
-  const isWater = (ch: string): boolean => ch === '~'
-  for (let y = 0; y < worldMap.height; y += 1) {
-    for (let x = 0; x < worldMap.width; x += 1) {
-      const ch = ground(x, y)
-      const color = MINIMAP_GROUND[ch] ?? '#6fae5c'
-      // Gentle per-tile variation so big fields read as terrain, not paint.
-      ctx.fillStyle = shadeHex(color, 0.94 + mapHash(x, y) * 0.1)
-      ctx.fillRect(x * S, y * S, S, S)
-      if (isWater(ch)) {
-        // Foam where water meets land, on the water side.
-        ctx.fillStyle = 'rgba(214, 238, 248, 0.75)'
-        if (!isWater(ground(x, y - 1))) ctx.fillRect(x * S, y * S, S, 1)
-        if (!isWater(ground(x, y + 1))) ctx.fillRect(x * S, y * S + S - 1, S, 1)
-        if (!isWater(ground(x - 1, y))) ctx.fillRect(x * S, y * S, 1, S)
-        if (!isWater(ground(x + 1, y))) ctx.fillRect(x * S + S - 1, y * S, 1, S)
-      } else if (ch === 'X') {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)'
-        if (ground(x, y - 1) !== 'X') ctx.fillRect(x * S, y * S, S, 1)
-      }
-    }
+  const W = worldMap.width
+  const H = worldMap.height
+  // The floor goes straight into a pixel buffer: four million fillRect calls
+  // on the vast map would hold the main thread for over a second. It is
+  // painted in strips through one small buffer, not one the chart's size
+  // (64 MB on the vast map), to keep the memory peak low on phones.
+  const STRIP = 64
+  const image = ctx.createImageData(W * S, Math.min(STRIP, H) * S)
+  for (let y0 = 0; y0 < H; y0 += STRIP) {
+    const y1 = Math.min(H, y0 + STRIP)
+    paintChartFloor(image.data, worldMap.ground, W, H, S, GROUND_RGB, GROUND_FALLBACK, mapHash, y0, y1)
+    ctx.putImageData(image, 0, y0 * S, 0, 0, W * S, (y1 - y0) * S)
   }
   for (const object of worldMap.objects) {
     const w = Math.max(1, Math.floor(object.width ?? 1))
@@ -2812,6 +2825,7 @@ function drawHomePin(ctx: CanvasRenderingContext2D, S: number, labelled: boolean
 }
 
 function drawBigMap(now: number): void {
+  if (!bigMapBase) buildBigMapBase()
   const ctx = bigMapCtx
   if (!ctx || !bigMapBase) return
   const S = MAP_SCALE
@@ -3202,43 +3216,66 @@ function drawMinimap(now: number, force = false): void {
     return
   }
   const ctx = minimapCtx
-  ctx.clearRect(0, 0, worldMap.width, worldMap.height)
-  ctx.drawImage(minimapBase, 0, 0)
+  const S = MINI_PX
+  const span = MINI_SPAN
+  // A window that follows you: three screens of world round your feet,
+  // held inside the map at the edges.
+  const ox = clampTile(Math.round(player.x / tileSize - span / 2), worldMap.width - span)
+  const oy = clampTile(Math.round(player.y / tileSize - span / 2), worldMap.height - span)
+  ctx.imageSmoothingEnabled = false
+  ctx.clearRect(0, 0, MINI_SIZE, MINI_SIZE)
+  ctx.drawImage(minimapBase, ox, oy, span, span, 0, 0, span * S, span * S)
+  ctx.save()
+  ctx.translate(-ox * S, -oy * S)
+  const inView = (x: number, y: number): boolean => x >= ox - 2 && y >= oy - 2 && x <= ox + span + 2 && y <= oy + span + 2
   // Found landmarks are gold pins; the rest are faint, waiting to be found.
   discoveredCount.value = discovered.size
   for (const landmark of worldMap.landmarks) {
+    if (!inView(landmark.x, landmark.y)) continue
+    const lx = landmark.x * S + S / 2
+    const ly = landmark.y * S + S / 2
     if (discovered.has(landmark.id)) {
       ctx.fillStyle = '#2c2416'
-      ctx.fillRect(landmark.x - 2, landmark.y - 2, 5, 5)
+      ctx.fillRect(lx - 4, ly - 4, 9, 9)
       ctx.fillStyle = '#ffd700'
-      ctx.fillRect(landmark.x - 1, landmark.y - 1, 3, 3)
+      ctx.fillRect(lx - 3, ly - 3, 7, 7)
     } else {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
-      ctx.fillRect(landmark.x, landmark.y, 1, 1)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'
+      ctx.fillRect(lx - 1, ly - 1, 3, 3)
     }
   }
-  drawPortalLayer(ctx, 1, now)
-  drawHomePin(ctx, 1, false)
+  drawPortalLayer(ctx, S, now)
+  drawHomePin(ctx, S, false)
   // The camera frame: what the main canvas is showing right now.
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
-  ctx.lineWidth = 1
+  ctx.lineWidth = 2
   ctx.strokeRect(
-    Math.max(0.5, camera.x / tileSize),
-    Math.max(0.5, camera.y / tileSize),
-    Math.min(worldMap.width * tileSize - camera.x, VIEW_W) / tileSize,
-    Math.min(worldMap.height * tileSize - camera.y, VIEW_H) / tileSize
+    (camera.x / tileSize) * S,
+    (camera.y / tileSize) * S,
+    (Math.min(worldMap.width * tileSize - camera.x, VIEW_W) / tileSize) * S,
+    (Math.min(worldMap.height * tileSize - camera.y, VIEW_H) / tileSize) * S
   )
   // Willow trails the player in orange.
   ctx.fillStyle = '#ff9c40'
-  ctx.fillRect(Math.round(cat.x / tileSize), Math.round(cat.y / tileSize), 1, 1)
+  ctx.fillRect(Math.round((cat.x / tileSize) * S) - 2, Math.round((cat.y / tileSize) * S) - 2, 5, 5)
   // The player: a pulsing white ring with a red core, readable on any biome.
-  const px = Math.round(player.x / tileSize)
-  const py = Math.round(player.y / tileSize)
-  const pulse = 1 + Math.round(Math.abs(Math.sin(now / 350)))
+  const px = Math.round((player.x / tileSize) * S)
+  const py = Math.round((player.y / tileSize) * S)
+  const pulse = 8 + Math.round(Math.abs(Math.sin(now / 350)) * 3)
+  ctx.fillStyle = '#2c2416'
+  ctx.fillRect(px - pulse - 2, py - pulse - 2, pulse * 2 + 5, pulse * 2 + 5)
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(px - pulse, py - pulse, pulse * 2 + 1, pulse * 2 + 1)
+  ctx.fillStyle = '#2c2416'
+  ctx.fillRect(px - 6, py - 6, 13, 13)
   ctx.fillStyle = '#ff3b30'
-  ctx.fillRect(px, py, 1, 1)
+  ctx.fillRect(px - 5, py - 5, 11, 11)
+  ctx.restore()
+}
+
+/** Clamp a window origin (in tiles) between 0 and max. */
+function clampTile(v: number, max: number): number {
+  return Math.max(0, Math.min(max, v))
 }
 
 function focus(): void {
@@ -3383,6 +3420,9 @@ function onPageHide(): void {
 }
 
 onBeforeUnmount(() => {
+  const cancelIdle = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback
+  if (cancelIdle) cancelIdle(bigMapIdle)
+  else window.clearTimeout(bigMapIdle)
   persist(performance.now())
   window.removeEventListener('pagehide', onPageHide)
   window.removeEventListener('resize', onViewportChange)
@@ -3479,8 +3519,8 @@ defineExpose({
           v-show="!mapOpen"
           ref="minimapEl"
           class="pixel-world__minimap"
-          :width="worldMap.width"
-          :height="worldMap.height"
+          :width="MINI_SIZE"
+          :height="MINI_SIZE"
           aria-hidden="true"
         />
         <canvas

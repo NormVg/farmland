@@ -287,7 +287,15 @@ const MEADOW: ReadonlySet<string> = new Set(['grass', 'flower', 'tallGrass'])
 
 /** Chunk edge in tiles. Small chunks keep a single bake under a few ms. */
 export const CHUNK_TILES = 8
-const CACHE_LIMIT = 160
+/**
+ * Baked chunks kept, most recently drawn last. Each is a 256px canvas (a
+ * quarter megabyte), so touch screens keep fewer. The view is capped at
+ * 24x15 tiles on any screen, at most about 40 chunks with the warm ring,
+ * so 96 is still more than two screens' worth, even on a tablet.
+ */
+const CACHE_LIMIT = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 96 : 160
+/** Evicted chunk canvases kept for reuse, so walking does not churn the GC. */
+const SPARE_LIMIT = 8
 /** Pixels of margin baked around each chunk so seam and shore passes see neighbours. */
 const PAD = 5
 /** How far (px) the shore pass looks for the other medium. */
@@ -310,6 +318,9 @@ export const bakeStats = { count: 0, totalMs: 0, maxMs: 0 }
 
 export class GroundBaker {
   private readonly cache = new Map<string, HTMLCanvasElement>()
+  private readonly spare: HTMLCanvasElement[] = []
+  /** One pixel buffer shared by every bake: putImageData copies it out. */
+  private scratch: ImageData | null = null
   private readonly kindCache = new Map<string, number>()
   private readonly kindNames: string[] = []
   /** Per tile: distance in tiles to the nearest non-water tile (0 on land). */
@@ -348,7 +359,11 @@ export class GroundBaker {
     this.cache.set(key, canvas)
     if (this.cache.size > CACHE_LIMIT) {
       const oldest = this.cache.keys().next().value
-      if (oldest !== undefined) this.cache.delete(oldest)
+      if (oldest !== undefined) {
+        const old = this.cache.get(oldest)
+        this.cache.delete(oldest)
+        if (old && this.spare.length < SPARE_LIMIT) this.spare.push(old)
+      }
     }
     return canvas
   }
@@ -657,12 +672,16 @@ export class GroundBaker {
     }
 
     // Pass 2: sample textures, then shade seams, shores and depth.
-    const canvas = document.createElement('canvas')
+    // A recycled chunk canvas when one is free; putImageData below writes
+    // every pixel, so nothing of its old floor survives.
+    const recycled = this.spare.pop()
+    const canvas = recycled && recycled.width === size ? recycled : document.createElement('canvas')
     canvas.width = size
     canvas.height = size
     const ctx = canvas.getContext('2d')
     if (!ctx) return null
-    const image = ctx.createImageData(size, size)
+    if (!this.scratch || this.scratch.width !== size) this.scratch = ctx.createImageData(size, size)
+    const image = this.scratch
     const out = image.data
     const elevation = this.traitElevation
     const hard = this.traitHard
