@@ -296,6 +296,10 @@
     "coralPalace",
     "stiltShack",
     "jadePyramid",
-    "prismCitadel"
+    "prismCitadel",
+    "dockCrane",
+    "cargoStack",
+    "harborLamp",
+    "pierPost"
   ]
 }

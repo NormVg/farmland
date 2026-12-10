@@ -3407,5 +3407,65 @@
     "particle": "sparkle",
     "response": "Light splits into every colour across your hands. Deep inside, something vast turns over in its sleep.",
     "consequence": "crystal-chime"
+  },
+  "manOWar": {
+    "verb": "Hail",
+    "label": "Hail the man-o'-war",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "A bosun's whistle shrills, a hundred sailors line the rail, and the ship fires a thundering salute.",
+    "consequence": "cannon-fire"
+  },
+  "carrack": {
+    "verb": "Hail",
+    "label": "Hail the carrack",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The merchants wave from the high forecastle and swing a cargo net your way: oranges, mostly.",
+    "consequence": "sail-turn"
+  },
+  "dockCrane": {
+    "verb": "Work",
+    "label": "Turn the crane's wheel",
+    "effect": "watch",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You walk the treadwheel; the jib swings and a net of barrels rises from the hold.",
+    "consequence": "hoist-ride"
+  },
+  "cargoStack": {
+    "verb": "Check",
+    "label": "Check the cargo",
+    "effect": "open",
+    "cooldownMs": 2400,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The tarp lifts on silk bales, salt cod and a crate stamped FRAGILE: KRAKEN EGGS.",
+    "consequence": "crate-shift"
+  },
+  "harborLamp": {
+    "verb": "Light",
+    "label": "Light the quay lamp",
+    "effect": "warm",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The lamp flares warm across the water, and the gulls settle for the night.",
+    "consequence": "lamp-lit"
+  },
+  "pierPost": {
+    "verb": "Tie",
+    "label": "Tie off on the piling",
+    "effect": "lean",
+    "cooldownMs": 1200,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "You loop a rope round the tarred piling. Fish nose at the barnacles below.",
+    "consequence": "water-ripple"
   }
 }
