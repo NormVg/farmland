@@ -2321,9 +2321,16 @@ export class WorldRenderer {
   /* ---------------------------------------------------------------- */
 
   /** A connected water region: its tile ids plus the bounding box. */
+  /**
+   * The water connected to a fish's anchor, flooded only as far as `reach`
+   * tiles out. A fish never swims further than six tiles from its anchor,
+   * and on a world with one great connected sea an unbounded flood would
+   * walk half a million tiles for every fish.
+   */
   private pondRegion(
     startX: number,
-    startY: number
+    startY: number,
+    reach = 9
   ): { ids: number[]; minX: number; minY: number; maxX: number; maxY: number } | null {
     let originX = -1
     let originY = -1
@@ -2368,6 +2375,7 @@ export class WorldRenderer {
       ]
       for (const [nx, ny] of neighbors) {
         if (nx < 0 || ny < 0 || nx >= this.worldWidth || ny >= this.worldHeight) continue
+        if (Math.abs(nx - startX) > reach || Math.abs(ny - startY) > reach) continue
         const id = ny * this.worldWidth + nx
         if (seen.has(id) || !isWaterChar(this.groundChar(nx, ny))) continue
         seen.add(id)
