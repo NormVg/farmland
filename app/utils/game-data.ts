@@ -551,6 +551,155 @@ export const QUESTS: readonly QuestDef[] = [
     done: 'Perfect, and not one of them is glowing. The toadstool folk will be thrilled. This is from their purse.',
     goal: { kind: 'collect', item: 'glowcap', count: 5 },
     reward: { coins: 45 }
+  },
+  // ---- The vast lands, east and south ----
+  {
+    id: 'yak-herding',
+    title: 'The Shaggy Herd',
+    giver: 'jarlNpc',
+    giverName: 'Jarl Halvard',
+    offer: 'My yaks wander the fjord like they own it. Truth is, they do. Go and give four of them a good scratch, so they remember whose hall feeds them.',
+    nudge: 'The yaks graze the snowy pastures of Frostfjord.',
+    done: 'Ha! They grunt your name now. Here, apples from the last ship south. A yak will follow anyone who brings it an apple.',
+    goal: { kind: 'interact', types: ['yak'], count: 4, what: 'yaks scratched' },
+    reward: { coins: 40, item: 'apple', count: 3 }
+  },
+  {
+    id: 'longhouse-feast',
+    title: 'A Feast in the Hall',
+    giver: 'jarlNpc',
+    giverName: 'Jarl Halvard',
+    offer: 'Tonight the hall roasts a whole fish and sings until the ice cracks. Knock on four longhouse doors and tell everyone they are welcome.',
+    nudge: 'The longhouses stand along the fjords of Frostfjord.',
+    done: 'Every bench will be full! Drink this before the singing. Trust me, you will need it.',
+    goal: { kind: 'interact', types: ['longhouse'], count: 4, what: 'longhouses invited' },
+    reward: { coins: 50, item: 'potion', count: 1 },
+    after: ['yak-herding']
+  },
+  {
+    id: 'caravan-count',
+    title: 'Counting the Caravan',
+    giver: 'nomadNpc',
+    giverName: 'Zahir the Wanderer',
+    offer: 'Before we cross the long grass, I count my camels. Three have strayed toward the acacias again. Say hello to three camels so I know they are well.',
+    nudge: 'Camels drift across the Sunscorch Savanna and the Redrock Canyons.',
+    done: 'All accounted for, and in good humour too. Take these seeds. A camel will walk to the end of the world for a pumpkin.',
+    goal: { kind: 'interact', types: ['camel'], count: 3, what: 'camels greeted' },
+    reward: { coins: 40, item: 'pumpkinSeeds', count: 3 }
+  },
+  {
+    id: 'redrock-echoes',
+    title: 'Echoes of Redrock',
+    giver: 'prospectorNpc',
+    giverName: 'Old Clem',
+    offer: 'Every mesa out here answers back different. That is how I find the gold seams: by the echo. Holler at three mesas for me and listen good.',
+    nudge: 'The red mesas rise all over the Redrock Canyons.',
+    done: 'Deep and hollow, you say? That is the sound of gold, friend. Here is your cut.',
+    goal: { kind: 'interact', types: ['mesa'], count: 3, what: 'mesas hollered at' },
+    reward: { coins: 55 }
+  },
+  {
+    id: 'harbour-log',
+    title: 'The Harbour Log',
+    giver: 'harbormasterNpc',
+    giverName: 'Harbourmaster Odessa',
+    offer: 'Every vessel in Saltmere must be logged, and my knees are not what they were. Hail five ships for me, big or small, and I will write them down.',
+    nudge: 'Galleons and sailboats are moored along the quays of Port Saltmere and out on the open sea.',
+    done: 'Five ships, five names, one tidy log. You have a sailor\'s eye. Take your wages.',
+    goal: { kind: 'interact', types: ['galleon', 'pirateShip', 'sailboat'], count: 5, what: 'ships hailed' },
+    reward: { coins: 50 }
+  },
+  {
+    id: 'whale-song',
+    title: 'The Whalesong',
+    giver: 'harbormasterNpc',
+    giverName: 'Harbourmaster Odessa',
+    offer: 'Sailors say the whales sing the weather before it comes. Watch three of them surface out in the Whalesong Sea and tell me what they sang.',
+    nudge: 'Whales surface around Whale Rock in the Whalesong Sea.',
+    done: 'Long and low? Then fair winds for a week. The whole harbour owes you. This is from the captains.',
+    goal: { kind: 'interact', types: ['whale'], count: 3, what: 'whales watched' },
+    reward: { coins: 60, item: 'potion', count: 1 },
+    after: ['harbour-log']
+  },
+  {
+    id: 'x-marks-the-spot',
+    title: 'X Marks the Spot',
+    giver: 'pirateCaptainNpc',
+    giverName: 'Captain Redwake',
+    offer: 'My old crew buried our loot all over these isles and then forgot where, the fools. Dig up five of the X marks and you may keep what you find. I only want the story.',
+    nudge: 'Look for X marks scratched in the sand of the Corsair Isles and other beaches.',
+    done: 'Five! You have the luck of a cat with nine lives. Here, a little extra from the captain\'s chest.',
+    goal: { kind: 'interact', types: ['digSpot'], count: 5, what: 'treasures dug up' },
+    reward: { coins: 60, item: 'potion', count: 1 }
+  },
+  {
+    id: 'broadside',
+    title: 'A Proper Broadside',
+    giver: 'pirateCaptainNpc',
+    giverName: 'Captain Redwake',
+    offer: 'The fort\'s cannons have not spoken since the old days. Fire three of them so every gull on the sea knows the Blackflag is back!',
+    nudge: 'Cannons line the walls of the Blackflag Fort and the quays of Port Saltmere.',
+    done: 'BOOM! Ah, that takes me back. You would make a fine first mate.',
+    goal: { kind: 'interact', types: ['cannon'], count: 3, what: 'cannons fired' },
+    reward: { coins: 45 },
+    after: ['x-marks-the-spot']
+  },
+  {
+    id: 'bayou-lights',
+    title: 'Lights on the Bayou',
+    giver: 'herbalistNpc',
+    giverName: 'Herbalist Odile',
+    offer: 'The wisps know where the best roots grow, but they only show you if you follow. Follow three of them for me, cher, and I will brew you something good.',
+    nudge: 'Wisps drift over the creeks of Mangrove Bayou after dark, and over other misty places too.',
+    done: 'They led you true! Here, two bottles of my best. One for you, one for whoever you love.',
+    goal: { kind: 'interact', types: ['willOWisp'], count: 3, what: 'wisps followed' },
+    reward: { item: 'potion', count: 2 }
+  },
+  {
+    id: 'turtle-tally',
+    title: 'Turtle Tally',
+    giver: 'pearlDiverNpc',
+    giverName: 'Kai the Pearl Diver',
+    offer: 'The turtles come up on the beaches to rest, and I like to know they are all right. Say hello to five of them? Gently. They are very old.',
+    nudge: 'Sea turtles rest on the sandy beaches of the Coral Atolls and the Turquoise Lagoon.',
+    done: 'Five sleepy turtles, all well. Thank you! Bring one three fish and it might carry you across the water.',
+    goal: { kind: 'interact', types: ['seaTurtle'], count: 5, what: 'turtles visited' },
+    reward: { coins: 40 }
+  },
+  {
+    id: 'coral-gardens',
+    title: 'The Coral Gardens',
+    giver: 'pearlDiverNpc',
+    giverName: 'Kai the Pearl Diver',
+    offer: 'The glowing coral is where the pearls hide. Wade out to six patches and look closely. You might not find pearls, but you will find something.',
+    nudge: 'Glowing coral grows in the shallows of the Coral Atolls and the Sunken Kingdom.',
+    done: 'You have the sea in your eyes now. That is worth more than pearls, but here are some coins anyway.',
+    goal: { kind: 'interact', types: ['glowCoral'], count: 6, what: 'coral gardens visited' },
+    reward: { coins: 35, item: 'potion', count: 1 },
+    after: ['turtle-tally']
+  },
+  {
+    id: 'singing-crystals',
+    title: 'The Singing Crystals',
+    giver: 'crystalSageNpc',
+    giverName: 'Sage Orrin',
+    offer: 'Each crystal on this isle hums a single note. Together they make a song I have spent forty years trying to hear. Listen to six of them for me.',
+    nudge: 'Crystal clusters glitter all over the Crystal Isle.',
+    done: 'Six notes... yes, I hear the beginning of it now. Thank you, young one.',
+    goal: { kind: 'interact', types: ['crystalCluster'], count: 6, what: 'crystals heard' },
+    reward: { coins: 50 }
+  },
+  {
+    id: 'rune-ring',
+    title: 'The Rune Ring',
+    giver: 'crystalSageNpc',
+    giverName: 'Sage Orrin',
+    offer: 'The rest of the song is written on the old rune stones. Read four of them and I may finally hear the whole thing before I am too old to dance to it.',
+    nudge: 'Rune stones stand on the Crystal Isle and on the Heatherfell Moors.',
+    done: 'There it is, the whole song! Now I can rest. Take this, and some of my old savings.',
+    goal: { kind: 'interact', types: ['runeStone'], count: 4, what: 'rune stones read' },
+    reward: { coins: 70, item: 'potion', count: 2 },
+    after: ['singing-crystals']
   }
 ]
 
