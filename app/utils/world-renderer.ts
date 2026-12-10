@@ -88,7 +88,7 @@ export interface RenderCrop { x: number; y: number; stage: number; kind?: 'carro
 /** What Willow is saying: a want, a gift, treasure nearby (with its direction), or a hiss. */
 export interface RenderCatBubble { kind: 'heart' | 'fish' | 'gift' | 'sense' | 'hiss' | 'love'; dx?: number; dy?: number; bornAt: number }
 export interface RenderFishing { x: number; y: number; castAt: number; bite: boolean }
-export interface RenderProjectile { x: number; y: number; vx: number; vy: number; bornAt: number; kind?: 'bone' | 'orb' }
+export interface RenderProjectile { x: number; y: number; vx: number; vy: number; bornAt: number; kind?: 'bone' | 'orb' | 'knife' | 'shard' | 'shot' }
 export interface RenderFloater { x: number; y: number; text: string; color: string; bornAt: number }
 /** A dash: a streak of afterimage sparks from where it began. */
 export interface RenderDash { fromX: number; fromY: number; toX: number; toY: number; bornAt: number }
@@ -3751,6 +3751,33 @@ export class WorldRenderer {
         ctx.fillStyle = '#e6ccff'
         ctx.fillRect(Math.round(x - sc * 1.5), Math.round(y - sc * 1.5), sc * 3, sc * 3)
         ctx.fillStyle = '#8a3cff'
+        ctx.fillRect(Math.round(x - sc * 0.5), Math.round(y - sc * 0.5), sc, sc)
+        continue
+      }
+      if (b.kind === 'knife' || b.kind === 'shard') {
+        // A thrown knife (steel) or a flung crystal shard (icy cyan), pointed along its flight.
+        const knife = b.kind === 'knife'
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'
+        ctx.fillRect(Math.round(x - 2 * sc), Math.round(y + 6 * sc), 4 * sc, sc)
+        ctx.save()
+        ctx.translate(Math.round(x), Math.round(y))
+        ctx.rotate(Math.atan2(b.vy, b.vx))
+        ctx.fillStyle = knife ? '#2a2420' : '#1a4a6a'
+        ctx.fillRect(-4 * sc, -1.5 * sc, 8 * sc, 3 * sc)
+        ctx.fillStyle = knife ? '#d8dce4' : '#9ef4ff'
+        ctx.fillRect(-1 * sc, -0.5 * sc, 4 * sc, sc)
+        ctx.fillStyle = knife ? '#7a4a2a' : '#e8ffff'
+        ctx.fillRect(-3 * sc, -0.5 * sc, 2 * sc, sc)
+        ctx.restore()
+        continue
+      }
+      if (b.kind === 'shot') {
+        // A pistol ball: dark lead with a hot spark trailing it.
+        ctx.fillStyle = 'rgba(255, 170, 60, 0.5)'
+        ctx.fillRect(Math.round(x - b.vx * sc * 0.6 - sc), Math.round(y - b.vy * sc * 0.6 - sc), 2 * sc, 2 * sc)
+        ctx.fillStyle = '#1e1e24'
+        ctx.fillRect(Math.round(x - sc * 1.5), Math.round(y - sc * 1.5), sc * 3, sc * 3)
+        ctx.fillStyle = '#8a8a96'
         ctx.fillRect(Math.round(x - sc * 0.5), Math.round(y - sc * 0.5), sc, sc)
         continue
       }

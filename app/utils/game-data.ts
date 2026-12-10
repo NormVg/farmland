@@ -73,6 +73,12 @@ export const MOUNTS: Readonly<Record<MountId, { name: string; sprite: string; wa
 /** What the shipwright asks for a boat. */
 export const BOAT_PRICE = 120
 
+/** What a foe throws: bones, cursed orbs, knives, crystal or ice shards, pistol shot. */
+export type ProjectileKind = 'bone' | 'orb' | 'knife' | 'shard' | 'shot'
+
+/** A boss's one-time spoils on its first defeat. */
+export interface BossReward { coins: number; item?: ItemId; count?: number; text: string }
+
 export interface EnemyDef {
   name: string
   /** Sprite key. */
@@ -88,9 +94,9 @@ export interface EnemyDef {
   flies?: boolean
   coins: number
   /** Throws a projectile from range: bones, for skeletons. */
-  ranged?: { range: number; cooldownMs: number; speed: number; volley?: number; kind?: 'bone' | 'orb' }
+  ranged?: { range: number; cooldownMs: number; speed: number; volley?: number; kind?: ProjectileKind }
   /** Bosses: drawn larger with a crown, one per lair, slow to return. */
-  boss?: { scale: number; respawnMs: number; title: string }
+  boss?: { scale: number; respawnMs: number; title: string; reward?: BossReward }
 }
 
 export const ENEMIES: Readonly<Record<string, EnemyDef>> = {
@@ -102,7 +108,30 @@ export const ENEMIES: Readonly<Record<string, EnemyDef>> = {
   slimeKing: { name: 'King of Slimes', sprite: 'slime', hp: 24, damage: 2, speed: 1.1, aggro: 9, coins: 40, boss: { scale: 3, respawnMs: 300000, title: 'The King of Slimes' } },
   boneKing: { name: 'Bone King', sprite: 'skeleton', hp: 32, damage: 3, speed: 1.4, aggro: 10, coins: 60, ranged: { range: 8, cooldownMs: 1800, speed: 5.5, volley: 3 }, boss: { scale: 2, respawnMs: 300000, title: 'The Bone King' } },
   wraithQueen: { name: 'Wraith Queen', sprite: 'wraith', hp: 40, damage: 3, speed: 1.7, aggro: 11, flies: true, coins: 80, ranged: { range: 8, cooldownMs: 1500, speed: 4.5, volley: 5, kind: 'orb' }, boss: { scale: 2, respawnMs: 300000, title: 'The Wraith Queen' } },
-  scorpion: { name: 'Scorpion', sprite: 'scorpion', hp: 4, damage: 2, speed: 1.9, aggro: 7, coins: 2 }
+  scorpion: { name: 'Scorpion', sprite: 'scorpion', hp: 4, damage: 2, speed: 1.9, aggro: 7, coins: 2 },
+  // The vast lands: roaming foes.
+  iceWolf: { name: 'Ice Wolf', sprite: 'iceWolf', hp: 5, damage: 2, speed: 2.6, aggro: 9, coins: 3 },
+  hyena: { name: 'Hyena', sprite: 'hyena', hp: 4, damage: 2, speed: 2.4, aggro: 8, coins: 2 },
+  bandit: { name: 'Bandit', sprite: 'bandit', hp: 6, damage: 2, speed: 1.7, aggro: 9, coins: 4, ranged: { range: 6, cooldownMs: 2600, speed: 6, kind: 'knife' } },
+  pirate: { name: 'Pirate', sprite: 'pirate', hp: 6, damage: 2, speed: 1.8, aggro: 8, coins: 4 },
+  crab: { name: 'Crab', sprite: 'crab', hp: 3, damage: 1, speed: 1.6, aggro: 6, coins: 2 },
+  raven: { name: 'Raven', sprite: 'raven', hp: 2, damage: 1, speed: 3, aggro: 9, flies: true, coins: 1 },
+  viper: { name: 'Viper', sprite: 'viper', hp: 3, damage: 2, speed: 2.2, aggro: 6, coins: 2 },
+  shardling: { name: 'Shardling', sprite: 'shardling', hp: 5, damage: 2, speed: 1.6, aggro: 8, coins: 3, ranged: { range: 5, cooldownMs: 3000, speed: 5, kind: 'shard' } },
+  drownedKnight: { name: 'Drowned Knight', sprite: 'drownedKnight', hp: 7, damage: 2, speed: 1.3, aggro: 8, coins: 5 },
+  bogSlime: { name: 'Bog Slime', sprite: 'bogSlime', hp: 3, damage: 1, speed: 1.3, aggro: 6, coins: 2 },
+  // The vast lands: one boss in each wild region, at its lair.
+  frostTroll: { name: 'Frost Troll', sprite: 'frostTroll', hp: 48, damage: 3, speed: 1.2, aggro: 10, coins: 90, ranged: { range: 7, cooldownMs: 2600, speed: 5, volley: 3, kind: 'shard' }, boss: { scale: 2, respawnMs: 300000, title: 'The Frost Troll', reward: { coins: 120, item: 'potion', count: 2, text: 'Under its bed of furs: two potions and a jarl\'s purse.' } } },
+  iceWyrm: { name: 'Ice Wyrm', sprite: 'iceWyrm', hp: 60, damage: 3, speed: 1.5, aggro: 11, coins: 120, ranged: { range: 8, cooldownMs: 1900, speed: 4.5, volley: 5, kind: 'orb' }, boss: { scale: 1.8, respawnMs: 300000, title: 'The Ice Wyrm', reward: { coins: 160, item: 'heartContainer', count: 1, text: 'A frozen heart, still beating, lies on the throne.' } } },
+  duneLion: { name: 'Dune Lion', sprite: 'duneLion', hp: 44, damage: 3, speed: 2.2, aggro: 11, coins: 90, boss: { scale: 1.8, respawnMs: 300000, title: 'The Dune Lion', reward: { coins: 120, item: 'potion', count: 2, text: 'The kraal elders send two potions and their thanks.' } } },
+  banditKing: { name: 'Bandit King', sprite: 'banditKing', hp: 44, damage: 3, speed: 1.6, aggro: 10, coins: 100, ranged: { range: 7, cooldownMs: 2100, speed: 6.5, volley: 3, kind: 'knife' }, boss: { scale: 2, respawnMs: 300000, title: 'The Bandit King', reward: { coins: 200, text: 'The gang\'s stolen gold spills from his saddlebags.' } } },
+  snapjaw: { name: 'Old Snapjaw', sprite: 'snapjaw', hp: 52, damage: 4, speed: 1.3, aggro: 9, coins: 100, boss: { scale: 2.6, respawnMs: 300000, title: 'Old Snapjaw', reward: { coins: 120, item: 'potion', count: 3, text: 'In the croc\'s nest: three potions from swallowed travellers.' } } },
+  captainBones: { name: 'Captain Bones', sprite: 'captainBones', hp: 50, damage: 3, speed: 1.5, aggro: 10, coins: 110, ranged: { range: 8, cooldownMs: 2000, speed: 7, volley: 3, kind: 'shot' }, boss: { scale: 2, respawnMs: 300000, title: 'Captain Bones', reward: { coins: 250, text: 'The captain\'s treasure chest bursts open: doubloons everywhere!' } } },
+  ravenKnight: { name: 'Raven Knight', sprite: 'ravenKnight', hp: 52, damage: 3, speed: 1.6, aggro: 10, coins: 110, ranged: { range: 7, cooldownMs: 2200, speed: 5.5, volley: 5, kind: 'knife' }, boss: { scale: 2, respawnMs: 300000, title: 'The Raven Knight', reward: { coins: 130, item: 'heartContainer', count: 1, text: 'A heart sealed in black feathers falls from his helm.' } } },
+  drownedKing: { name: 'Drowned King', sprite: 'drownedKing', hp: 56, damage: 3, speed: 1.3, aggro: 10, coins: 120, ranged: { range: 8, cooldownMs: 1800, speed: 4.5, volley: 4, kind: 'orb' }, boss: { scale: 2.2, respawnMs: 300000, title: 'The Drowned King', reward: { coins: 150, item: 'relic', count: 1, text: 'His sunken crown hides a golden relic.' } } },
+  phantomCaptain: { name: 'Phantom Captain', sprite: 'phantomCaptain', hp: 50, damage: 3, speed: 1.7, aggro: 11, flies: true, coins: 110, ranged: { range: 8, cooldownMs: 1600, speed: 4.5, volley: 5, kind: 'orb' }, boss: { scale: 2, respawnMs: 300000, title: 'The Phantom Captain', reward: { coins: 140, item: 'heartContainer', count: 1, text: 'The ghost ship\'s bell rings once. A heart glows where he fell.' } } },
+  jadeGuardian: { name: 'Jade Guardian', sprite: 'jadeGuardian', hp: 70, damage: 4, speed: 1.1, aggro: 10, coins: 150, ranged: { range: 8, cooldownMs: 2200, speed: 5, volley: 3, kind: 'shard' }, boss: { scale: 2, respawnMs: 300000, title: 'The Jade Guardian', reward: { coins: 180, item: 'heartContainer', count: 1, text: 'The temple opens its heart to you.' } } },
+  crystalColossus: { name: 'Crystal Colossus', sprite: 'crystalColossus', hp: 80, damage: 4, speed: 1, aggro: 11, coins: 160, ranged: { range: 9, cooldownMs: 2000, speed: 5.5, volley: 6, kind: 'shard' }, boss: { scale: 1.8, respawnMs: 300000, title: 'The Crystal Colossus', reward: { coins: 200, item: 'heartContainer', count: 1, text: 'Its core cools into a heart of living crystal.' } } }
 }
 
 /** Which enemies roam each wild region, and how many at once. Towns are safe. */
@@ -125,15 +154,45 @@ export const ENEMY_ZONES: Readonly<Record<string, { types: readonly string[]; co
   'old-peaks': { types: ['batEnemy', 'skeleton', 'slime'], count: 22 },
   'frozen-crags': { types: ['wraith', 'batEnemy', 'slime'], count: 18 },
   'coral-coast': { types: ['scorpion', 'slime', 'batEnemy'], count: 18 },
-  'temple-of-dawn': { types: ['skeleton', 'scorpion'], count: 34 }
+  'temple-of-dawn': { types: ['skeleton', 'scorpion'], count: 34 },
+  // The vast lands. Port Saltmere, the Whalesong Sea and the Coral Atolls stay safe.
+  frostfjord: { types: ['iceWolf', 'iceWolf', 'raven'], count: 26 },
+  'aurora-tundra': { types: ['iceWolf', 'shardling', 'batEnemy'], count: 24 },
+  'sunscorch-savanna': { types: ['hyena', 'hyena', 'scorpion'], count: 26 },
+  'redrock-canyons': { types: ['bandit', 'scorpion', 'viper'], count: 28 },
+  'mangrove-bayou': { types: ['bogSlime', 'viper', 'batEnemy'], count: 26 },
+  'corsair-isles': { types: ['pirate', 'crab', 'crab'], count: 24 },
+  'heatherfell-moors': { types: ['raven', 'raven', 'skeleton'], count: 26 },
+  'sunken-kingdom': { types: ['drownedKnight', 'crab'], count: 20 },
+  'fogbound-isles': { types: ['wraith', 'drownedKnight', 'batEnemy'], count: 22 },
+  'emerald-isle': { types: ['viper', 'batEnemy', 'bogSlime'], count: 26 },
+  'crystal-isle': { types: ['shardling', 'shardling', 'batEnemy'], count: 24 }
 }
 
 /** Each boss and the region it haunts. */
 export const BOSS_LAIRS: Readonly<Record<string, string>> = {
   slimeKing: 'elderwood',
   boneKing: 'temple-of-dawn',
-  wraithQueen: 'nightfall-reach'
+  wraithQueen: 'nightfall-reach',
+  // region@landmark: the boss keeps to its lair, falling back to the region.
+  frostTroll: 'frostfjord@trollCave',
+  iceWyrm: 'aurora-tundra@giantsThrone',
+  duneLion: 'sunscorch-savanna@lionRock',
+  banditKing: 'redrock-canyons@banditHideout',
+  snapjaw: 'mangrove-bayou@snapjawPool',
+  captainBones: 'corsair-isles@skullRock',
+  ravenKnight: 'heatherfell-moors@ravenKeep',
+  drownedKing: 'sunken-kingdom@drownedThrone',
+  phantomCaptain: 'fogbound-isles@phantomPier',
+  jadeGuardian: 'emerald-isle@jadePyramid',
+  crystalColossus: 'crystal-isle@prismCitadel'
 }
+
+/** The bosses of the vast lands, for the trophy that wants them all. */
+export const VAST_BOSSES: readonly string[] = [
+  'frostTroll', 'iceWyrm', 'duneLion', 'banditKing', 'snapjaw', 'captainBones',
+  'ravenKnight', 'drownedKing', 'phantomCaptain', 'jadeGuardian', 'crystalColossus'
+]
 
 /** Market stalls sell potions. */
 export const POTION_PRICE = 15
