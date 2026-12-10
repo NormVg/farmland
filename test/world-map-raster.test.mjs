@@ -130,6 +130,25 @@ test('the chart buffer matches the old fillRect chart, foam and edges included',
   assert.deepEqual(cpx, oldChart(corner, S))
 })
 
+test('painting the chart in strips gives the same pixels as painting it whole', () => {
+  const S = 4
+  const W = 48
+  const H = 48
+  const ground = world.ground.slice(112, 160).map((row) => row.slice(16, 64))
+  const whole = new Uint8ClampedArray(W * S * H * S * 4)
+  paintChartFloor(whole, ground, W, H, S, paletteByCode(PALETTE), hexRgb(FALLBACK), mapHash)
+  // An odd strip height, so the last strip is a short one.
+  const STRIP = 7
+  const strip = new Uint8ClampedArray(W * S * STRIP * S * 4)
+  const stitched = new Uint8ClampedArray(whole.length)
+  for (let y0 = 0; y0 < H; y0 += STRIP) {
+    const y1 = Math.min(H, y0 + STRIP)
+    paintChartFloor(strip, ground, W, H, S, paletteByCode(PALETTE), hexRgb(FALLBACK), mapHash, y0, y1)
+    stitched.set(strip.subarray(0, W * S * (y1 - y0) * S * 4), W * S * y0 * S * 4)
+  }
+  assert.deepEqual(stitched, whole)
+})
+
 test('the vast map rasterises in well under a second', () => {
   const W = world.width
   const H = world.height

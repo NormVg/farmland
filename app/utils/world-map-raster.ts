@@ -75,7 +75,9 @@ const CLIFF = 88 // 'X'
 /**
  * The chart floor, S pixels per tile: each tile gently shaded by `hash`, a
  * foam line on the water side of every shore, a faint rim on cliff tops.
- * `px` is (W*S) x (H*S) RGBA.
+ * `px` is (W*S) x ((rowEnd-rowStart)*S) RGBA: the tile rows from rowStart
+ * up to rowEnd, so a big chart can be painted in strips through one small
+ * buffer instead of one buffer the size of the whole chart.
  */
 export function paintChartFloor(
   px: Uint8ClampedArray,
@@ -85,9 +87,12 @@ export function paintChartFloor(
   S: number,
   groundRgb: ReadonlyArray<PixelRgb | undefined>,
   fallback: PixelRgb,
-  hash: (x: number, y: number) => number
+  hash: (x: number, y: number) => number,
+  rowStart = 0,
+  rowEnd = H
 ): void {
   const PW = W * S
+  const oy = rowStart * S
   // Past the top and bottom rows reads as sea; past the side edges as
   // nothing, so the side rims keep their foam line as they always have.
   const code = (x: number, y: number): number => {
@@ -98,14 +103,14 @@ export function paintChartFloor(
   const blend = (x0: number, y0: number, w: number, h: number, r: number, g: number, b: number, a: number): void => {
     for (let yy = y0; yy < y0 + h; yy++) {
       for (let xx = x0; xx < x0 + w; xx++) {
-        const i = (yy * PW + xx) * 4
+        const i = ((yy - oy) * PW + xx) * 4
         px[i] = Math.round(r * a + px[i]! * (1 - a))
         px[i + 1] = Math.round(g * a + px[i + 1]! * (1 - a))
         px[i + 2] = Math.round(b * a + px[i + 2]! * (1 - a))
       }
     }
   }
-  for (let y = 0; y < H; y += 1) {
+  for (let y = rowStart; y < rowEnd; y += 1) {
     for (let x = 0; x < W; x += 1) {
       const ch = code(x, y)
       const c = groundRgb[ch] ?? fallback
@@ -115,7 +120,7 @@ export function paintChartFloor(
       const g = Math.max(0, Math.min(255, Math.round(c[1] * f)))
       const b = Math.max(0, Math.min(255, Math.round(c[2] * f)))
       for (let yy = y * S; yy < y * S + S; yy++) {
-        let i = (yy * PW + x * S) * 4
+        let i = ((yy - oy) * PW + x * S) * 4
         for (let k = 0; k < S; k++, i += 4) {
           px[i] = r
           px[i + 1] = g

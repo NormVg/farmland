@@ -2716,10 +2716,16 @@ function buildBigMapBase(): void {
   const W = worldMap.width
   const H = worldMap.height
   // The floor goes straight into a pixel buffer: four million fillRect calls
-  // on the vast map would hold the main thread for over a second.
-  const image = ctx.createImageData(W * S, H * S)
-  paintChartFloor(image.data, worldMap.ground, W, H, S, GROUND_RGB, GROUND_FALLBACK, mapHash)
-  ctx.putImageData(image, 0, 0)
+  // on the vast map would hold the main thread for over a second. It is
+  // painted in strips through one small buffer, not one the chart's size
+  // (64 MB on the vast map), to keep the memory peak low on phones.
+  const STRIP = 64
+  const image = ctx.createImageData(W * S, Math.min(STRIP, H) * S)
+  for (let y0 = 0; y0 < H; y0 += STRIP) {
+    const y1 = Math.min(H, y0 + STRIP)
+    paintChartFloor(image.data, worldMap.ground, W, H, S, GROUND_RGB, GROUND_FALLBACK, mapHash, y0, y1)
+    ctx.putImageData(image, 0, y0 * S, 0, 0, W * S, (y1 - y0) * S)
+  }
   for (const object of worldMap.objects) {
     const w = Math.max(1, Math.floor(object.width ?? 1))
     const h = Math.max(1, Math.floor(object.height ?? 1))
