@@ -18,6 +18,7 @@ import { wildlandSprites } from '~/utils/pixel-sprite-wildlands'
 import { harborSprites } from '~/utils/pixel-sprite-harbor'
 import { eastSetpieceSprites } from '~/utils/pixel-sprite-setpieces-east'
 import { setpieceSouthSprites } from '~/utils/pixel-sprite-setpieces-south'
+import { grandShipSprites } from '~/utils/pixel-sprite-grandships'
 import { mountSprites } from '~/utils/pixel-sprite-mounts'
 import { foeSprites } from '~/utils/pixel-sprite-foes'
 import { terrainSpriteSet as baseTerrainSprites } from '~/utils/pixel-sprite-terrain'
@@ -368,6 +369,7 @@ export const propSprites = {
   ...harborSprites,
   ...eastSetpieceSprites,
   ...setpieceSouthSprites,
+  ...grandShipSprites,
   ...mountSprites,
   ...foeSprites,
   ...hamletSprites,
