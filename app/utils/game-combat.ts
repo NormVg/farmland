@@ -5,7 +5,7 @@
  *
  * Units: world pixels and milliseconds. Positions mark an enemy's feet.
  */
-import { BOSS_LAIRS, ENEMIES, ENEMY_ZONES } from '~/utils/game-data'
+import { BOSS_LAIRS, ENEMIES, ENEMY_ZONES, type ProjectileKind } from '~/utils/game-data'
 
 export interface Enemy {
   id: number
@@ -66,7 +66,7 @@ export interface Projectile {
   vy: number
   bornAt: number
   damage: number
-  kind: 'bone' | 'orb'
+  kind: ProjectileKind
 }
 
 export interface Floater {

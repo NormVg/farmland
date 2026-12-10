@@ -215,6 +215,8 @@ export const BOUNTIES: readonly BountyDef[] = [
 export interface TrophyStats {
   totalKills: number
   bosses: number
+  /** Bosses of the vast lands beaten, out of eleven. */
+  vastBosses: number
   chests: number
   relics: number
   gates: number
@@ -234,7 +236,9 @@ export const TROPHIES: readonly { id: string; name: string; text: string; test: 
   { id: 'first-blood', name: 'First Swing', text: 'Defeat your first monster', test: (s) => s.totalKills >= 1 },
   { id: 'centurion', name: 'Centurion', text: 'Defeat 100 monsters', test: (s) => s.totalKills >= 100 },
   { id: 'kingslayer', name: 'Kingslayer', text: 'Defeat a boss', test: (s) => s.bosses >= 1 },
-  { id: 'crowns', name: 'Three Crowns', text: 'Defeat all three bosses', test: (s) => s.bosses >= 3 },
+  { id: 'crowns', name: 'Three Crowns', text: 'Defeat three bosses', test: (s) => s.bosses >= 3 },
+  { id: 'far-crowns', name: 'Far-Flung Crowns', text: 'Defeat five bosses of the vast lands', test: (s) => s.vastBosses >= 5 },
+  { id: 'vast-hero', name: 'Hero of the Vast Lands', text: 'Defeat all eleven bosses of the vast lands', test: (s) => s.vastBosses >= 11 },
   { id: 'night-owl', name: 'Night Owl', text: 'Defeat 20 monsters after dark', test: (s) => s.nightKills >= 20 },
   { id: 'treasure', name: 'Treasure Nose', text: 'Open 15 chests', test: (s) => s.chests >= 15 },
   { id: 'relics', name: 'Keeper of Relics', text: 'Find all 12 relics', test: (s) => s.relics >= 12 },

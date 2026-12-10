@@ -10,6 +10,7 @@ import {
   MAX_HEARTS,
   QUESTS,
   START_HEARTS,
+  VAST_BOSSES,
   type AbilityId,
   type MountId,
   type ItemId,
@@ -446,6 +447,7 @@ function checkTrophies(): string[] {
   const s: TrophyStats = {
     totalKills: state.totalKills,
     bosses: state.bosses.length,
+    vastBosses: state.bosses.filter((b) => VAST_BOSSES.includes(b)).length,
     chests: state.chestsOpened,
     relics: state.taken.filter((k) => k.startsWith('relic:')).length,
     gates: state.gatesUsed.length,
