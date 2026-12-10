@@ -1,6 +1,6 @@
 {
-  "width": 512,
-  "height": 540,
+  "width": 1024,
+  "height": 1024,
   "spawn": {
     "x": 192,
     "y": 112
@@ -606,6 +606,249 @@
         "turtleAtoll",
         "pearlReef",
         "coralCauseway"
+      ]
+    },
+    {
+      "id": "frostfjord",
+      "label": "Frostfjord",
+      "x0": 512,
+      "y0": 0,
+      "x1": 767,
+      "y1": 179,
+      "biome": "snowy fjords",
+      "focal": "Jarlhold, a walled Viking stronghold round its mead hall; longships at the quay; the rune yard; the Troll Cave",
+      "landmarks": [
+        "fjordhold",
+        "yakPastures",
+        "iceHoles",
+        "fjordSpring",
+        "longshipHarbour",
+        "trollCave"
+      ]
+    },
+    {
+      "id": "aurora-tundra",
+      "label": "The Aurora Tundra",
+      "x0": 768,
+      "y0": 0,
+      "x1": 1023,
+      "y1": 179,
+      "biome": "a frozen tundra under the aurora",
+      "focal": "the Giant's Throne in its ring of ice spires; the mammoth graveyard; the Ice Wyrm",
+      "landmarks": [
+        "auroraFields",
+        "mammothTrail",
+        "iglooCamp",
+        "needleIce",
+        "giantsThrone",
+        "mammothGraveyard"
+      ]
+    },
+    {
+      "id": "sunscorch-savanna",
+      "label": "Sunscorch Savanna",
+      "x0": 512,
+      "y0": 180,
+      "x1": 767,
+      "y1": 359,
+      "biome": "golden savanna",
+      "focal": "Sunstone Kraal, a walled trading kraal round the great baobab; herds at the watering hole; Lion Rock",
+      "landmarks": [
+        "wateringHole",
+        "nomadCamp",
+        "acaciaGrove",
+        "longGrassRise",
+        "lionRock"
+      ]
+    },
+    {
+      "id": "redrock-canyons",
+      "label": "Redrock Canyons",
+      "x0": 768,
+      "y0": 180,
+      "x1": 1023,
+      "y1": 359,
+      "biome": "red canyons and mesas",
+      "focal": "Deadwater Gulch, a frontier boomtown: saloon, sheriff, water tower; the ore line to the mine; the Bandit Hideout",
+      "landmarks": [
+        "redMesa",
+        "canyonOutpost",
+        "echoGorge",
+        "boneFlats",
+        "deadwaterMine",
+        "banditHideout"
+      ]
+    },
+    {
+      "id": "port-saltmere",
+      "label": "Port Saltmere",
+      "x0": 512,
+      "y0": 360,
+      "x1": 767,
+      "y1": 539,
+      "biome": "a busy harbour city",
+      "focal": "Saltmere City, a walled harbour city: the fort, the shipyard, warehouses, quays with galleons, the fish market",
+      "landmarks": [
+        "saltmereQuay",
+        "shipyard",
+        "fishMarket",
+        "harbourBridge",
+        "saltmereFort",
+        "saltmereSquare"
+      ]
+    },
+    {
+      "id": "mangrove-bayou",
+      "label": "Mangrove Bayou",
+      "x0": 768,
+      "y0": 360,
+      "x1": 1023,
+      "y1": 539,
+      "biome": "a misty mangrove bayou",
+      "focal": "Croaker's Landing, a stilt town on boardwalks; the Swamp Shrine; Snapjaw Pool",
+      "landmarks": [
+        "stiltTown",
+        "crocCreek",
+        "glowflyBend",
+        "mangroveMaze",
+        "swampShrine",
+        "snapjawPool"
+      ]
+    },
+    {
+      "id": "corsair-isles",
+      "label": "The Corsair Isles",
+      "x0": 0,
+      "y0": 540,
+      "x1": 255,
+      "y1": 779,
+      "biome": "pirate islands",
+      "focal": "Blackflag Fort and its dock; Skull Rock and Captain Bones' vault; treasure on every beach",
+      "landmarks": [
+        "blackflagFort",
+        "treasureBeach",
+        "skullRock",
+        "rumrunnerWreck",
+        "piratesDock"
+      ]
+    },
+    {
+      "id": "whalesong-sea",
+      "label": "The Whalesong Sea",
+      "x0": 256,
+      "y0": 540,
+      "x1": 511,
+      "y1": 779,
+      "biome": "the open sea",
+      "focal": "the Drifting Bazaar, market rafts moored round Whale Rock; whales and sailboats",
+      "landmarks": [
+        "whaleRock",
+        "spoutingGrounds",
+        "whaleWalkLanding",
+        "driftingBazaar"
+      ]
+    },
+    {
+      "id": "heatherfell-moors",
+      "label": "Heatherfell Moors",
+      "x0": 512,
+      "y0": 540,
+      "x1": 767,
+      "y1": 779,
+      "biome": "heather moors",
+      "focal": "Ravenmoor village and its drystone fields; the henge of menhirs; Raven Keep on its hill",
+      "landmarks": [
+        "standingStones",
+        "heatherfellVillage",
+        "greyCairns",
+        "heatherKeep",
+        "ravenKeep"
+      ]
+    },
+    {
+      "id": "sunken-kingdom",
+      "label": "The Sunken Kingdom",
+      "x0": 768,
+      "y0": 540,
+      "x1": 1023,
+      "y1": 779,
+      "biome": "a drowned city in the shallows",
+      "focal": "the Drowned Capital: the sunken palace, the Drowned Throne, causeways of columns",
+      "landmarks": [
+        "drownedTemple",
+        "fallenKing",
+        "columnIsle",
+        "serpentShoals",
+        "drownedThrone"
+      ]
+    },
+    {
+      "id": "fogbound-isles",
+      "label": "The Fogbound Isles",
+      "x0": 0,
+      "y0": 780,
+      "x1": 255,
+      "y1": 1023,
+      "biome": "misty, haunted islands",
+      "focal": "Ghost Harbour and the Phantom Pier, a ghost ship at the quay; the fog chapel; the graveyard isle",
+      "landmarks": [
+        "ghostHarbour",
+        "mistGraves",
+        "hollowIsle",
+        "wispLights",
+        "phantomPier"
+      ]
+    },
+    {
+      "id": "coral-atolls",
+      "label": "The Coral Atolls",
+      "x0": 256,
+      "y0": 780,
+      "x1": 511,
+      "y1": 1023,
+      "biome": "ring atolls and coral gardens",
+      "focal": "Pearlhaven and the Coral Palace; pearl-divers' huts; the giant clam beds; turtle beaches",
+      "landmarks": [
+        "greatAtoll",
+        "turtleBeach",
+        "coralGardens",
+        "palmIslet",
+        "pearlhaven"
+      ]
+    },
+    {
+      "id": "emerald-isle",
+      "label": "The Emerald Isle",
+      "x0": 512,
+      "y0": 780,
+      "x1": 767,
+      "y1": 1023,
+      "biome": "a jungle island",
+      "focal": "the Temple of the Jade Serpent on its plaza; the explorers' camp; vine ruins and waterfalls",
+      "landmarks": [
+        "jungleTemple",
+        "emeraldFalls",
+        "greenRiver",
+        "treantGrove",
+        "jadePyramid",
+        "explorersCamp"
+      ]
+    },
+    {
+      "id": "crystal-isle",
+      "label": "The Crystal Isle",
+      "x0": 768,
+      "y0": 780,
+      "x1": 1023,
+      "y1": 1023,
+      "biome": "an island of living crystal",
+      "focal": "the Prism Citadel in its walled crystal city; the crystal mines",
+      "landmarks": [
+        "crystalCaves",
+        "starshardCrater",
+        "prismSpires",
+        "crystalRuneRing",
+        "prismCitadel"
       ]
     }
   ]

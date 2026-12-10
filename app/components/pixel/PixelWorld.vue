@@ -8,8 +8,10 @@ import { MAP_REV } from '~/utils/world-shift'
 import { propSprites } from '~/utils/pixel-sprite-bank'
 import { useGameState } from '~/composables/useGameState'
 import { createCombat } from '~/utils/game-combat'
-import { ENEMIES } from '~/utils/game-data'
-import { ARMOR_TIERS, AUTOPLAY_REWARD, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, CROPS, ENERGY_PER_S, FOOD, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollCatch, type CropKind } from '~/utils/game-life'
+import { BOAT_PRICE, ENEMIES, ITEMS, MOUNTS, type MountId } from '~/utils/game-data'
+import { havenTiles, lairSpawnTiles } from '~/utils/game-lairs'
+import { FERRY_FARE, FERRY_REACH, ferryEndNames, findWaterRoute, nearestFerryEnd, pointAlong, routeLength, type FerryChoice, type FerryEnd } from '~/utils/ferry-routes'
+import { ARMOR_TIERS, AUTOPLAY_REWARD, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, CROPS, ENERGY_PER_S, FOOD, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollRegionalCatch, type CropKind } from '~/utils/game-life'
 import { BOND_LEVELS, FISH_TREATS, GIFT_EVERY_MS, GRUMPY_BELOW, HISS_EVERY_MS, HISS_RANGE_TILES, MOOD_PER_S, PET_BOND, PET_BOND_COOLDOWN_MS, PET_MOOD, PURR_COOLDOWN_MS, SNIFF_EVERY_MS, SNIFF_RANGE_TILES, TRAVEL_ENERGY_COST, TRAVEL_MOOD_COST, TRAVEL_MOOD_NEEDED, WANT_BELOW, bondLevel, rollGift } from '~/utils/game-willow'
 import type { RenderCatBubble } from '~/utils/world-renderer'
 import GameHud from '~/components/pixel/GameHud.vue'
@@ -19,6 +21,7 @@ import { isTouchDevice } from '~/utils/touch-device'
 import { LEVEL_NOTES, readSeenNotes, saveSeenNotes, willowNote, type WillowNoteId } from '~/utils/willow-notes'
 import { useWorldRoamers } from '~/composables/useWorldRoamers'
 import { frameAt, playerWalkAnimation } from '~/utils/world-animation'
+import { hexRgb, paintChartFloor, paintMinimap, paletteByCode } from '~/utils/world-map-raster'
 import { createCollisionGrid, getLandmarkAt, getObjectFootprint, solidObjectTypes, worldMap, type WorldObject } from '~/utils/world-map'
 import { WorldClock, formatHour, regionAt, skyAt, type RegionBox } from '~/utils/world-atmosphere'
 import worldRegions from '~/utils/world-regions.json'
@@ -58,6 +61,8 @@ const emit = defineEmits<{
   'discovery': [found: { id: string | null; label: string | null; count: number; total: number }]
   /** The full-screen world map opened or closed. */
   'map-open': [open: boolean]
+  /** The first frame of the world is on screen: the loading card can go. */
+  'ready': []
 }>()
 
 const rootEl = ref<HTMLElement | null>(null)
@@ -468,11 +473,13 @@ function dispatchCatMeow(): void {
 function dispatchPlayerMoveCue(now: number): void {
   if (typeof window === 'undefined') return
   if (player.moving) {
-    if (!moveCueMoving || now - lastMoveCueAt >= MOVE_CUE_MS) {
+    // Hooves beat quicker than feet; a boat or turtle glides in silence.
+    const ridingCue = riding ? (afloat ? 'water' : 'land') : undefined
+    if (!moveCueMoving || now - lastMoveCueAt >= (ridingCue === 'land' ? 170 : MOVE_CUE_MS)) {
       moveCueMoving = true
       lastMoveCueAt = now
       window.dispatchEvent(
-        new CustomEvent('pw:player-move', { detail: { x: player.x, y: player.y, moving: true } })
+        new CustomEvent('pw:player-move', { detail: { x: player.x, y: player.y, moving: true, riding: ridingCue } })
       )
     }
   } else if (moveCueMoving) {
@@ -739,7 +746,8 @@ const ROAMER_TYPES = new Set([
   'villagerMan', 'villagerWoman', 'villagerChild', 'farmerNpc', 'merchantNpc', 'elderNpc', 'smithNpc', 'minerNpc', 'foremanNpc', 'snowVillager',
   'vampireLord', 'nightHunter', 'ghoul', 'legionary', 'senator',
   'astronomerNpc', 'teaMasterNpc', 'ferrymanNpc', 'beachcomberNpc', 'shepherdNpc',
-  'perfumerNpc', 'mycologistNpc'
+  'perfumerNpc', 'mycologistNpc',
+  'jarlNpc', 'nomadNpc', 'prospectorNpc', 'pirateCaptainNpc', 'harbormasterNpc', 'herbalistNpc', 'pearlDiverNpc', 'crystalSageNpc'
 ])
 
 const interactions = useWorldInteractions({
@@ -1089,15 +1097,28 @@ function updateNearby(tileX: number, tileY: number): void {
 
 const game = useGameState()
 const zoneTiles = new Map<string, Array<readonly [number, number]>>()
+let havens: Set<number> | null = null
 function spawnTilesFor(zone: string): readonly (readonly [number, number])[] {
   const cached = zoneTiles.get(zone)
   if (cached) return cached
+  if (zone.includes('@')) {
+    // A boss lair by a landmark, or its whole region when the landmark is missing.
+    const tiles = lairSpawnTiles(zone, {
+      landmarks: worldMap.landmarks,
+      regionTiles: spawnTilesFor,
+      free: (x, y) => x >= 0 && y >= 0 && x < worldMap.width && y < worldMap.height && !collisionGrid[y]?.[x] && worldMap.ground[y]?.charAt(x) !== '-'
+    })
+    zoneTiles.set(zone, [...tiles])
+    return tiles
+  }
   const out: Array<readonly [number, number]> = []
   const region = regions.find((r) => r.id === zone)
   if (region) {
+    // Roaming foes keep clear of villagers and gates, so towns stay calm.
+    havens ??= havenTiles(worldMap.objects, worldMap.width)
     for (let y = region.y0; y <= region.y1; y++) {
       for (let x = region.x0; x <= region.x1; x++) {
-        if (!collisionGrid[y]?.[x] && worldMap.ground[y]?.charAt(x) !== '-') out.push([x, y])
+        if (!collisionGrid[y]?.[x] && worldMap.ground[y]?.charAt(x) !== '-' && !havens.has(y * worldMap.width + x)) out.push([x, y])
       }
     }
   }
@@ -1210,6 +1231,7 @@ function adventureInteract(target: AdvTarget, now: number): boolean {
   if (autopilot.status.value.active) return false
   game.noteAction(target.type)
   if (game.talkTo(target.type)) return true
+  if ((target.type === 'ferryBell' || target.type === 'ferryBoat') && boardFerry(target, now)) return true
   const life = lifeInteract(target, now)
   if (life) return true
   const scene = (text: string, consequence: Parameters<typeof interactions.arrive>[2]): void => {
@@ -1250,6 +1272,29 @@ function adventureInteract(target: AdvTarget, now: number): boolean {
       scene('A golden relic from a lost age. Old Inga in the Frozen Crags collects these.', 'temple-light')
       return true
     }
+    case 'digSpot': {
+      if (!game.take(target.key)) return true
+      renderer.setObjectHidden(target.key, true)
+      game.state.life.dug += 1
+      sfx('chest')
+      const roll = keyRoll(target.key, 11)
+      let text: string
+      if (roll < 0.06 && game.state.maxHearts < 12) {
+        game.addItem('heartContainer')
+        text = 'You dig up an iron box... a Heart Container! Your life grows.'
+        game.banner('Buried treasure!', 'A Heart Container')
+      } else if (roll < 0.31) {
+        game.addItem('potion')
+        text = 'Under the X: a stoppered bottle, still good. A healing potion!'
+      } else {
+        const coins = 15 + Math.floor(keyRoll(target.key, 13) * 31)
+        game.addItem('coin', coins)
+        text = `You dig and dig... clunk! A sea chest with ${coins} gold coins.`
+        if (coins >= 38) game.banner('Buried treasure!', `${coins} gold coins`)
+      }
+      scene(text, 'ship-coins')
+      return true
+    }
     case 'glowcap': {
       if (!game.take(target.key)) return true
       renderer.setObjectHidden(target.key, true)
@@ -1276,10 +1321,240 @@ function adventureInteract(target: AdvTarget, now: number): boolean {
 }
 
 /* ------------------------------------------------------------------ */
+/* Ferries: ring the bell on a pier and a boat carries you across      */
+/* ------------------------------------------------------------------ */
+
+/** Boat routes, found on first use: `${ferry id}:${side}` to the route, or null. */
+const ferryRoutes = new Map<string, FerryEnd[] | null>()
+/** The crossing under way, if any: input waits and the camera rides along. */
+let ferryRide: { route: FerryEnd[]; startAt: number; duration: number; far: FerryEnd; place: string } | null = null
+/** How far (tiles) a bell or moored ferry may stand from the pier end it serves. */
+const FERRY_OBJECT_REACH = FERRY_REACH + 2
+/** Brisk crossing pace, in tiles a second, and the time bounds on any crossing. */
+const FERRY_TILES_PER_S = 30
+const FERRY_MIN_MS = 1800
+const FERRY_MAX_MS = 4600
+
+/** The ferry a bell or boat at (x, y) serves; null when it serves none. */
+function ferryAt(x: number, y: number): FerryChoice | null {
+  return nearestFerryEnd(worldMap.ferries, x, y, FERRY_OBJECT_REACH)
+}
+
+/**
+ * Where a ferry lands: the far end's own name from the ferry's name
+ * ("A – B Ferry"), else the nearest landmark close by, else its region.
+ */
+function ferryPlaceName(pick: FerryChoice): string {
+  const names = ferryEndNames(pick.ferry)
+  if (names) return pick.side === 'a' ? names.b : names.a
+  const end = pick.far
+  let best: string | null = null
+  let bestD = 16 * 16
+  for (const landmark of worldMap.landmarks) {
+    const d = (landmark.x - end.x) ** 2 + (landmark.y - end.y) ** 2
+    if (d < bestD) {
+      bestD = d
+      best = landmark.label
+    }
+  }
+  return best ?? regionAt(regions, end.x, end.y)?.label ?? 'the far shore'
+}
+
+/** The prompt for a ferry bell or boat: where it will take you. */
+function ferryPrompt(type: string, x: number, y: number): string | null {
+  const pick = ferryAt(x, y)
+  if (!pick) return null
+  const place = ferryPlaceName(pick)
+  return type === 'ferryBoat' ? `Board the ferry – sail to ${place}` : `Ring the bell – sail to ${place}`
+}
+
+function ferryRoute(pick: FerryChoice): FerryEnd[] | null {
+  const key = `${pick.ferry.id}:${pick.side}`
+  if (!ferryRoutes.has(key)) ferryRoutes.set(key, findWaterRoute(worldMap.ground, pick.near, pick.far))
+  return ferryRoutes.get(key) ?? null
+}
+
+/** Ring the bell (or step aboard): pay the fare and cast off. */
+function boardFerry(target: AdvTarget, now: number): boolean {
+  if (ferryRide) return true
+  const pick = ferryAt(target.x + Math.floor(target.width / 2), target.y + Math.floor(target.height / 2))
+  if (!pick) return false
+  const place = ferryPlaceName(pick)
+  const paid = game.state.coins >= FERRY_FARE
+  if (paid) game.state.coins -= FERRY_FARE
+  if (paid) sfx('coin')
+  interactions.stand()
+  if (fishing) stopFishing()
+  // A horse does not fit on the ferry: you lead it aboard and ride on foot.
+  riding = false
+  interactions.arrive(target, paid
+    ? `Clang! The ferry pulls alongside. ${FERRY_FARE} coins, and you are off to ${place}.`
+    : `Clang! The ferryman eyes your empty purse and waves you aboard anyway. Off to ${place}.`, 'bell-ring')
+  window.dispatchEvent(new CustomEvent('pw:interact', { detail: { cue: 'interact', type: target.type, x: target.x, y: target.y } }))
+  const route = ferryRoute(pick)
+  if (!route) {
+    // No water joins the two piers (a map in the making): a quick fade across.
+    warpUntil = now + 900
+    warpFlash.value = false
+    requestAnimationFrame(() => { warpFlash.value = true })
+    window.setTimeout(() => landFerry(pick.far, place), 260)
+    window.setTimeout(() => { warpFlash.value = false }, 1100)
+    return true
+  }
+  const duration = Math.max(FERRY_MIN_MS, Math.min(FERRY_MAX_MS, (routeLength(route) / FERRY_TILES_PER_S) * 1000))
+  // A short beat for the bell to ring out before the boat pulls away.
+  ferryRide = { route, startAt: now + 450, duration, far: pick.far, place }
+  combat.grantInvuln(now, duration + 2000)
+  refreshPrompt()
+  return true
+}
+
+/** One frame of the crossing: glide along the route, eased in and out of each pier. */
+function stepFerry(now: number): void {
+  const ride = ferryRide
+  if (!ride) return
+  autopilot.noteUserInput(now)
+  player.moving = false
+  const t = Math.max(0, Math.min(1, (now - ride.startAt) / ride.duration))
+  const eased = t * t * (3 - 2 * t)
+  const at = pointAlong(ride.route, eased)
+  player.x = at.x * tileSize + tileSize / 2
+  player.y = at.y * tileSize + tileSize / 2
+  if (at.dx !== 0) player.direction = at.dx > 0 ? 'right' : 'left'
+  // Willow curls up aboard, as she does on any boat.
+  cat.x = player.x
+  cat.y = player.y
+  cat.targetX = cat.x
+  cat.targetY = cat.y
+  if (t >= 1) {
+    ferryRide = null
+    landFerry(ride.far, ride.place)
+  }
+}
+
+/** Step off onto the far pier (or the first open tile beside it). */
+function landFerry(end: FerryEnd, place: string): void {
+  let placed = false
+  for (let r = 0; r < 4 && !placed; r++) {
+    for (let dy = -r; dy <= r && !placed; dy++) {
+      for (let dx = -r; dx <= r && !placed; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
+        const x = (end.x + dx) * tileSize + tileSize / 2
+        const y = (end.y + dy) * tileSize + tileSize / 2
+        if (!boxBlocked(x, y)) {
+          player.x = x
+          player.y = y
+          placed = true
+        }
+      }
+    }
+  }
+  for (const [ox, oy] of [[-1, 0], [1, 0], [0, 1], [0, -1], [0, 0]] as const) {
+    const cx = player.x + ox * tileSize
+    const cy = player.y + oy * tileSize
+    if (!catBoxBlocked(cx, cy)) {
+      cat.x = cx
+      cat.y = cy
+      break
+    }
+  }
+  cat.targetX = cat.x
+  cat.targetY = cat.y
+  resetCatSteering()
+  knockback.active = false
+  const target = cameraTarget()
+  camera.x = target.x
+  camera.y = target.y
+  updateNearby(Math.floor(player.x / tileSize), Math.floor(player.y / tileSize))
+  combat.grantInvuln(performance.now(), 1500)
+  say(`The ferry bumps against the pier at ${place}. Mind the step!`)
+  refreshPrompt()
+}
+
+/** Ferry routes on a map: a dotted line from pier to pier, a little boat midway. */
+function drawFerryLayer(ctx: CanvasRenderingContext2D, S: number): void {
+  const ferries = worldMap.ferries
+  if (!ferries || ferries.length === 0) return
+  ctx.save()
+  for (const ferry of ferries) {
+    // The real route once sailed; until then, a straight line between piers.
+    const route = ferryRoutes.get(`${ferry.id}:a`) ?? ferryRoutes.get(`${ferry.id}:b`)?.slice().reverse() ?? [ferry.a, ferry.b]
+    const pts = route.map((p) => ({ x: p.x * S + S / 2, y: p.y * S + S / 2 }))
+    ctx.setLineDash([Math.max(2, S * 1.5), Math.max(2, S * 1.5)])
+    ctx.lineWidth = Math.max(1.5, S * 0.6)
+    ctx.strokeStyle = 'rgba(44, 36, 22, 0.55)'
+    ctx.beginPath()
+    pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x + 1, p.y + 1) : ctx.lineTo(p.x + 1, p.y + 1)))
+    ctx.stroke()
+    ctx.strokeStyle = 'rgba(255, 248, 224, 0.95)'
+    ctx.beginPath()
+    pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)))
+    ctx.stroke()
+    ctx.setLineDash([])
+    // A little boat at the halfway point of the line.
+    const mid = pointAlong(route, 0.5)
+    const bx = mid.x * S + S / 2
+    const by = mid.y * S + S / 2
+    const u = Math.max(1, Math.round(S / 2))
+    ctx.fillStyle = '#2c2416'
+    ctx.fillRect(bx - 4 * u, by - u, 8 * u, 3 * u)
+    ctx.fillStyle = '#94603a'
+    ctx.fillRect(bx - 3 * u, by, 6 * u, u)
+    ctx.fillStyle = '#fbf6e6'
+    ctx.fillRect(bx - u, by - 4 * u, 2 * u, 3 * u)
+  }
+  ctx.restore()
+}
+
+/* ------------------------------------------------------------------ */
 /* Life: fishing, farming, cooking, sleeping, riding, shops, boards    */
 /* ------------------------------------------------------------------ */
 
 let riding = false
+/** The mount drawn under you right now, picked by the ground underfoot. */
+let mount: MountId = 'horse'
+/** Riding a turtle or a boat across open water. */
+let afloat = false
+
+function hasMount(m: MountId): boolean {
+  return m === 'horse' ? game.hasAbility('ride') : game.state.mounts.includes(m)
+}
+function anyMount(): boolean {
+  return (Object.keys(MOUNTS) as MountId[]).some(hasMount)
+}
+/** The best mount for open water: the boat outruns the turtle. */
+function waterMount(): MountId | null {
+  return hasMount('boat') ? 'boat' : hasMount('turtle') ? 'turtle' : null
+}
+const isSnowy = (ch: string): boolean => ch === 'n' || ch === 'i'
+const isSandy = (ch: string): boolean => ch === 's' || ch === 'r'
+/** The best land mount for this ground: yak on snow, camel on sand, else the horse. */
+function landMount(ch: string): MountId | null {
+  if (isSnowy(ch) && hasMount('yak')) return 'yak'
+  if (isSandy(ch) && hasMount('camel')) return 'camel'
+  if (hasMount('horse')) return 'horse'
+  return hasMount('yak') ? 'yak' : hasMount('camel') ? 'camel' : null
+}
+/** How many times walking pace each mount makes over this ground. */
+function rideSpeed(m: MountId, ch: string): number {
+  switch (m) {
+    case 'horse': return isSnowy(ch) || isSandy(ch) ? 1.3 : 1.9
+    case 'yak': return 1.6
+    case 'camel': return isSandy(ch) ? 1.7 : 1.4
+    case 'turtle': return afloat ? 1.5 : 1
+    case 'boat': return afloat ? 2.2 : 0.9
+  }
+}
+/** The ground character under the player's feet. */
+function groundUnder(): string {
+  return worldMap.ground[Math.floor(player.y / tileSize)]?.charAt(Math.floor(player.x / tileSize)) ?? '.'
+}
+function winMount(m: MountId, target: AdvTarget, text: string): void {
+  if (!game.state.mounts.includes(m)) game.state.mounts.push(m)
+  game.banner(`You won a ${MOUNTS[m].name}!`, MOUNTS[m].water ? 'Press R by the water and ride out to sea' : 'Press R to ride: the right mount comes for the ground')
+  sfx('ability')
+  interactions.arrive(target, text, 'harvest-pop')
+}
 let fishing: RenderFishing & { biteAt: number; strikeUntil: number } | null = null
 const crops: RenderCrop[] = []
 let cropsAt = 0
@@ -1360,7 +1635,11 @@ let shownPrompt = ''
 function refreshPrompt(): void {
   const object = interactions.prompt.value
   const life = fishing || farmTile() || !object ? lifeHint() : null
-  const next = life ?? (object ? { label: object.spec.label, verb: object.spec.verb, type: object.type } : null)
+  const ferryLabel = object && (object.type === 'ferryBell' || object.type === 'ferryBoat')
+    ? ferryPrompt(object.type, object.x + Math.floor((object.width ?? 1) / 2), object.y + Math.floor((object.height ?? 1) / 2))
+    : null
+  // Aboard the ferry there is nothing to do but watch the sea go by.
+  const next = ferryRide ? null : life ?? (object ? { label: ferryLabel ?? object.spec.label, verb: object.spec.verb, type: object.type } : null)
   const key = next ? `${next.type}|${next.label}` : ''
   if (key === shownPrompt) return
   shownPrompt = key
@@ -1369,6 +1648,7 @@ function refreshPrompt(): void {
 
 /** E, Space, a tap on the prompt, or the touch button. */
 function pressInteract(now: number): void {
+  if (ferryRide) return
   if (game.ui.dialog) {
     game.ui.dialog = null
     return
@@ -1376,6 +1656,10 @@ function pressInteract(now: number): void {
   if (fishing || farmTile() || !interactions.prompt.value) {
     if (freeAction(now)) return
   }
+  // Ringing a ferry bell is your own doing: it takes the helm back from the
+  // idle show, which otherwise keeps menus, shops and voyages to itself.
+  const target = interactions.prompt.value?.type
+  if (target === 'ferryBell' || target === 'ferryBoat') autopilot.noteUserInput(now)
   interactions.interact(now)
 }
 
@@ -1387,16 +1671,19 @@ function stopFishing(text?: string): void {
 function freeAction(now: number): boolean {
   if (fishing) {
     if (fishing.bite && now <= fishing.strikeUntil) {
-      const got = rollCatch(Math.random())
+      const got = rollRegionalCatch(Math.random(), Math.random(), activeRegionId)
       fishing = null
       game.state.life.fishCaught += got === 'junk' ? 0 : 1
+      if (got !== 'junk') game.state.caught[got] = (game.state.caught[got] ?? 0) + 1
       if (got === 'junk') {
         game.addItem('coin', 2)
         say('You reel in an old boot... with two coins inside!')
       } else {
         game.addItem(got)
         if (got === 'goldenFish') game.banner('A Golden Fish!', 'The merchant will pay a fortune')
-        say(`You caught a ${got === 'fish' ? 'fish' : got === 'bigFish' ? 'big pike' : 'golden fish'}! Cook it at a campfire.`)
+        const local = got === 'icefish' || got === 'parrotfish' || got === 'mudEel'
+        if (local && (game.state.caught[got] ?? 0) === 1) game.banner(`A ${ITEMS[got].name}!`, 'These only bite in these waters')
+        say(`You caught a ${got === 'fish' ? 'fish' : got === 'bigFish' ? 'big pike' : got === 'goldenFish' ? 'golden fish' : ITEMS[got].name.toLowerCase()}! Cook it at a campfire.`)
       }
       sfx(got === 'goldenFish' ? 'relic' : 'coin')
       return true
@@ -1474,7 +1761,7 @@ function updateLife(now: number): void {
   } else if (fishing && fishing.bite && now > fishing.strikeUntil) {
     stopFishing('It got away! Press E the moment the float dips.')
   }
-  if (riding && swimming) { riding = false; say('Your horse will not swim. You hop off.') }
+  if (riding && swimming && !afloat) { riding = false; say(`Your ${MOUNTS[mount].name.toLowerCase()} will not swim. You hop off.`) }
   // Crops near the view, refreshed every second.
   if (now - cropsAt > 1000) {
     cropsAt = now
@@ -1504,10 +1791,15 @@ function updateLife(now: number): void {
 }
 
 function toggleRide(now: number): void {
-  if (!game.hasAbility('ride')) { say('You need a horse. Bring one a carrot to win it over.'); return }
-  if (swimming || fishing) return
+  if (!anyMount()) { say('You need a mount. Bring a horse a carrot to win it over.'); return }
+  if (fishing) return
+  if (!riding && swimming && !waterMount()) return
+  if (riding && afloat && !game.hasAbility('swim')) { say('Not out here! Ride to the shore before you climb down.'); return }
   riding = !riding
-  if (riding) game.state.life.rides += 1
+  if (riding) {
+    game.state.life.rides += 1
+    mount = (swimming ? waterMount() : landMount(groundUnder()) ?? waterMount()) ?? mount
+  }
   sfx('dash')
   autopilot.noteUserInput(now)
 }
@@ -1883,8 +2175,11 @@ function updateNeeds(now: number, dt: number): void {
   const active = !autopilot.status.value.active && !fallen && !sleepScene.value && !game.ui.dialog && !game.ui.panel
   updateWillow(now, dt, active)
   if (active) {
-    const drain = riding ? 0.8 : 1
-    game.state.hunger = Math.max(0, game.state.hunger - HUNGER_PER_S * dt)
+    const ground = groundUnder()
+    // A yak keeps you warm in the snow; a camel hardly lets you hunger on the sand.
+    const drain = riding ? (mount === 'yak' && isSnowy(ground) ? 0.5 : 0.8) : 1
+    const hungerDrain = riding && mount === 'camel' && isSandy(ground) ? 0.3 : 1
+    game.state.hunger = Math.max(0, game.state.hunger - HUNGER_PER_S * dt * hungerDrain)
     game.state.energy = Math.max(0, game.state.energy - ENERGY_PER_S * dt * drain)
   }
   const hp = game.state.health
@@ -2054,6 +2349,42 @@ function lifeInteract(target: AdvTarget, now: number): boolean {
     interactions.arrive(target, 'The horse munches the carrot and nuzzles you. It will come when you whistle.', 'harvest-pop')
     return true
   }
+  if (t === 'yak') {
+    if (hasMount('yak')) return false
+    if (game.count('apple') <= 0) { interactions.arrive(target, 'The yak snorts a cloud of frost at your empty hands. It looks like an apple sort of yak.', 'harvest-pop'); return true }
+    game.state.items.apple = game.count('apple') - 1
+    winMount('yak', target, 'The yak crunches the apple and leans its shaggy head on you. It will carry you through the snow.')
+    return true
+  }
+  if (t === 'camel') {
+    if (hasMount('camel')) return false
+    if (game.count('pumpkin') <= 0) { interactions.arrive(target, 'The camel looks down its long nose at you. Rumour says camels would do anything for a pumpkin.', 'harvest-pop'); return true }
+    game.state.items.pumpkin = game.count('pumpkin') - 1
+    winMount('camel', target, 'The camel devours the pumpkin, rind and all, and kneels for you. The sands are yours.')
+    return true
+  }
+  if (t === 'seaTurtle') {
+    if (hasMount('turtle')) return false
+    const fish = game.count('fish')
+    if (fish < 3) { interactions.arrive(target, `The turtle blinks at your basket. Three fish might win it over${fish > 0 ? ` (you have ${fish})` : ''}.`, 'harvest-pop'); return true }
+    game.state.items.fish = fish - 3
+    winMount('turtle', target, 'The turtle gulps down three fish and grows and grows... a giant sea turtle! It will carry you across the sea.')
+    return true
+  }
+  if (t === 'shipwrightNpc') {
+    if (hasMount('boat')) {
+      interactions.arrive(target, '"She handles well? Mind the reefs out past the atolls, and wave to the whales for me."', 'villager-chat')
+      return true
+    }
+    if (game.state.coins < BOAT_PRICE) {
+      interactions.arrive(target, `"A sailboat of your own? Finest hulls on the coast: ${BOAT_PRICE} coins. Come back when your purse is heavier."`, 'villager-chat')
+      return true
+    }
+    game.state.coins -= BOAT_PRICE
+    sfx('coin')
+    winMount('boat', target, `"Sold! She's moored and waiting. Press R at the water's edge and the sea is yours." (-${BOAT_PRICE} coins)`)
+    return true
+  }
   if (HOUSE_TYPES.has(t) && (isNightHour(now) || game.state.health < game.state.maxHearts * 2 || game.state.energy < 70)) {
     sleep(now, target)
     interactions.arrive(target, isNightHour(now) ? 'You curl up in a warm bed and sleep till morning...' : 'You lie down for a quick nap...', 'harvest-pop')
@@ -2221,7 +2552,13 @@ function onKills(now: number, killed: readonly string[]): void {
     jolt(now, 9, 500, 160)
     if (!game.state.bosses.includes(type)) {
       game.state.bosses.push(type)
-      game.banner(`${def.name} defeated!`, 'Its treasure scatters across the ground')
+      // The vast-land bosses leave spoils on their first fall.
+      const spoils = def.boss.reward
+      if (spoils) {
+        if (spoils.coins) game.addItem('coin', spoils.coins)
+        if (spoils.item) game.addItem(spoils.item, spoils.count ?? 1)
+      }
+      game.banner(`${def.name} defeated!`, spoils?.text ?? 'Its treasure scatters across the ground')
     } else {
       game.banner(`${def.name} defeated!`, 'It will return, in time')
     }
@@ -2232,11 +2569,21 @@ function onKills(now: number, killed: readonly string[]): void {
 function updateAdventure(now: number, dt: number): void {
   // Reading a quest or the bag counts as being at the controls.
   if (game.ui.dialog || game.ui.panel) autopilot.noteUserInput(now)
-  canSwim = game.hasAbility('swim')
+  // A turtle or a boat under the saddle crosses open water like a swimmer.
+  const waterRide = riding && waterMount() !== null
+  canSwim = game.hasAbility('swim') || waterRide
   const ptx = Math.floor(player.x / tileSize)
   const pty = Math.floor(player.y / tileSize)
   swimming = canSwim && swimmable[pty]?.[ptx] === true && collisionGrid[pty]?.[ptx] === true
-  const hostile = !autopilot.status.value.active && !fallen && now >= warpUntil && !game.ui.dialog
+  afloat = swimming && waterRide
+  if (riding) {
+    // With no land mount, a boat is dragged and a turtle crawls down to the shore.
+    const next = afloat ? waterMount() : landMount(worldMap.ground[pty]?.charAt(ptx) ?? '.') ?? waterMount()
+    if (next) mount = next
+  }
+  // The idle show never takes the helm at sea: it plans on land only.
+  if (afloat) autopilot.noteUserInput(now)
+  const hostile = !autopilot.status.value.active && !fallen && now >= warpUntil && !game.ui.dialog && !ferryRide
   const events = combat.update(now, now < hitStopUntil ? 0 : dt * 1000, player.x, player.y, hostile)
   for (const p of events.picked) {
     if (p.kind === 'coin') game.addItem('coin', Math.round(p.value * (game.buffActive('lucky') ? 2 : 1) * (bondLevel(game.state.willow.bond) >= 5 ? 1.25 : 1)))
@@ -2323,13 +2670,15 @@ function tick(now: number): void {
   const autoplay = autopilot.status.value.active
   if (game.ui.autoplay !== autoplay) game.ui.autoplay = autoplay
 
-  if (now < warpUntil) {
+  if (ferryRide) {
+    stepFerry(now)
+  } else if (now < warpUntil) {
     player.moving = false
   } else if (!knockback.active) {
     player.moving = moveX !== 0 || moveY !== 0
     if (player.moving) {
       player.direction = directionFrom(moveX, moveY)
-      const speed = (riding ? MOVE_SPEED * 1.9 : MOVE_SPEED) * speedFactor()
+      const speed = (riding ? MOVE_SPEED * rideSpeed(mount, groundUnder()) : MOVE_SPEED) * speedFactor()
       tryMove(moveX * speed * dt, moveY * speed * dt)
       if (fishing) stopFishing('You reel in your line.')
 
@@ -2349,6 +2698,13 @@ function tick(now: number): void {
 
   dispatchPlayerMoveCue(now)
   updateCat(now, dt)
+  if (afloat) {
+    // Willow will not swim: at sea she curls up aboard and steps off with you.
+    cat.x = player.x
+    cat.y = player.y
+    cat.targetX = cat.x
+    cat.targetY = cat.y
+  }
   updateRoamers(now, dt, player.x, player.y)
   updateAdventure(now, dt)
   updateLife(now)
@@ -2358,6 +2714,10 @@ function tick(now: number): void {
   const follow = 1 - Math.exp(-CAMERA_LERP * dt)
   camera.x += (target.x - camera.x) * follow
   camera.y += (target.y - camera.y) * follow
+  if (ferryRide) {
+    camera.x = target.x
+    camera.y = target.y
+  }
 
   updateNearby(Math.floor(player.x / tileSize), Math.floor(player.y / tileSize))
   updateWorldTime(now)
@@ -2372,8 +2732,17 @@ function tick(now: number): void {
     renderState.player.sitting = interactions.sitting.value
     renderState.player.actionPose = interactions.action.value !== null
     renderState.player.hurt = combat.invulnerable(now) && Date.now() - game.ui.hurtAt < 1000
-    renderState.player.swimming = swimming
+    renderState.player.swimming = swimming && !afloat
     renderState.player.riding = riding
+    renderState.player.mount = mount
+    renderState.player.afloat = afloat
+    if (ferryRide) {
+      renderState.player.riding = true
+      renderState.player.mount = 'ferry'
+      renderState.player.afloat = true
+      renderState.player.swimming = false
+      renderState.player.sitting = false
+    }
     renderState.player.tired = game.state.energy < TIRED
     renderState.cooking = cooking
     renderState.eating = eating
@@ -2401,11 +2770,19 @@ function tick(now: number): void {
     companionState.staring = cat.staring
     companionState.frame = cat.frame
     companionState.direction = cat.direction
+    companionState.aboard = afloat
     renderer.render(ctx2d, renderState, now)
     placeWillowOverlays()
+    if (!firstFrameDrawn) {
+      firstFrameDrawn = true
+      performance.mark('pw:first-frame')
+      emit('ready')
+    }
   }
   drawMinimap(now)
 }
+/** Set once the first world frame is drawn. */
+let firstFrameDrawn = false
 
 /* ------------------------------------------------------------------ */
 /* Minimap                                                             */
@@ -2415,6 +2792,11 @@ const minimapEl = ref<HTMLCanvasElement | null>(null)
 let minimapCtx: CanvasRenderingContext2D | null = null
 let minimapBase: HTMLCanvasElement | null = null
 let minimapNextAt = 0
+/** The minimap shows a window round the player, not the whole vast world. */
+const MINI_SPAN = 120
+/** Canvas pixels per tile in the minimap window. */
+const MINI_PX = 3
+const MINI_SIZE = MINI_SPAN * MINI_PX
 /** The M key folds the minimap away and brings it back. */
 const minimapVisible = ref(true)
 /** The M key opens the whole continent as a full-screen map. */
@@ -2473,35 +2855,42 @@ function minimapObjectColor(type: string): string | null {
   return null
 }
 
-/** Rasterize the whole continent once: biome floors, then object footprints. */
+/** Ground colours by character code, read once per tile while rasterising. */
+const GROUND_RGB = paletteByCode(MINIMAP_GROUND)
+const GROUND_FALLBACK = hexRgb('#6fae5c')
+
+/**
+ * Rasterize the whole continent once: biome floors, then object footprints.
+ * Pixels are written straight into one buffer: a million fillRect calls on
+ * the vast map took the best part of a second, this takes a few ms.
+ */
 function buildMinimapBase(): void {
   const minimap = minimapEl.value
   if (!minimap) return
   minimapCtx = minimap.getContext('2d')
   if (!minimapCtx) return
+  const W = worldMap.width
+  const H = worldMap.height
   const base = document.createElement('canvas')
-  base.width = worldMap.width
-  base.height = worldMap.height
+  base.width = W
+  base.height = H
   const baseCtx = base.getContext('2d')
   if (!baseCtx) return
-  for (let y = 0; y < worldMap.height; y += 1) {
-    const row = worldMap.ground[y] ?? ''
-    for (let x = 0; x < worldMap.width; x += 1) {
-      baseCtx.fillStyle = MINIMAP_GROUND[row.charAt(x)] ?? '#6fae5c'
-      baseCtx.fillRect(x, y, 1, 1)
-    }
-  }
-  for (const object of worldMap.objects) {
-    const color = minimapObjectColor(object.type)
-    if (color === null) continue
-    const width = Math.max(1, Math.floor(object.width ?? 1))
-    const height = Math.max(1, Math.floor(object.height ?? 1))
-    baseCtx.fillStyle = color
-    baseCtx.fillRect(object.x, object.y, width, height)
-  }
+  const image = baseCtx.createImageData(W, H)
+  paintMinimap(image.data, worldMap.ground, W, H, GROUND_RGB, GROUND_FALLBACK, worldMap.objects, minimapObjectColor)
+  baseCtx.putImageData(image, 0, 0)
   minimapBase = base
-  buildBigMapBase()
+  // The full chart is only needed once the map opens: paint it when the
+  // browser is idle after the first frames, or on the first open.
+  scheduleBigMapBase()
   drawMinimap(performance.now(), true)
+}
+
+let bigMapIdle = 0
+function scheduleBigMapBase(): void {
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback
+  if (idle) bigMapIdle = idle(() => { if (!bigMapBase) buildBigMapBase() }, { timeout: 8000 })
+  else bigMapIdle = window.setTimeout(() => { if (!bigMapBase) buildBigMapBase() }, 3000)
 }
 
 /* ---- The full-size world map: four pixels per tile, drawn like a chart ---- */
@@ -2539,27 +2928,18 @@ function buildBigMapBase(): void {
   base.height = worldMap.height * S
   const ctx = base.getContext('2d')
   if (!ctx || !bigMapCtx) return
-  const ground = (x: number, y: number): string => worldMap.ground[y]?.charAt(x) ?? '~'
-  const isWater = (ch: string): boolean => ch === '~'
-  for (let y = 0; y < worldMap.height; y += 1) {
-    for (let x = 0; x < worldMap.width; x += 1) {
-      const ch = ground(x, y)
-      const color = MINIMAP_GROUND[ch] ?? '#6fae5c'
-      // Gentle per-tile variation so big fields read as terrain, not paint.
-      ctx.fillStyle = shadeHex(color, 0.94 + mapHash(x, y) * 0.1)
-      ctx.fillRect(x * S, y * S, S, S)
-      if (isWater(ch)) {
-        // Foam where water meets land, on the water side.
-        ctx.fillStyle = 'rgba(214, 238, 248, 0.75)'
-        if (!isWater(ground(x, y - 1))) ctx.fillRect(x * S, y * S, S, 1)
-        if (!isWater(ground(x, y + 1))) ctx.fillRect(x * S, y * S + S - 1, S, 1)
-        if (!isWater(ground(x - 1, y))) ctx.fillRect(x * S, y * S, 1, S)
-        if (!isWater(ground(x + 1, y))) ctx.fillRect(x * S + S - 1, y * S, 1, S)
-      } else if (ch === 'X') {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)'
-        if (ground(x, y - 1) !== 'X') ctx.fillRect(x * S, y * S, S, 1)
-      }
-    }
+  const W = worldMap.width
+  const H = worldMap.height
+  // The floor goes straight into a pixel buffer: four million fillRect calls
+  // on the vast map would hold the main thread for over a second. It is
+  // painted in strips through one small buffer, not one the chart's size
+  // (64 MB on the vast map), to keep the memory peak low on phones.
+  const STRIP = 64
+  const image = ctx.createImageData(W * S, Math.min(STRIP, H) * S)
+  for (let y0 = 0; y0 < H; y0 += STRIP) {
+    const y1 = Math.min(H, y0 + STRIP)
+    paintChartFloor(image.data, worldMap.ground, W, H, S, GROUND_RGB, GROUND_FALLBACK, mapHash, y0, y1)
+    ctx.putImageData(image, 0, y0 * S, 0, 0, W * S, (y1 - y0) * S)
   }
   for (const object of worldMap.objects) {
     const w = Math.max(1, Math.floor(object.width ?? 1))
@@ -2655,6 +3035,7 @@ function drawHomePin(ctx: CanvasRenderingContext2D, S: number, labelled: boolean
 }
 
 function drawBigMap(now: number): void {
+  if (!bigMapBase) buildBigMapBase()
   const ctx = bigMapCtx
   if (!ctx || !bigMapBase) return
   const S = MAP_SCALE
@@ -2677,6 +3058,7 @@ function drawBigMap(now: number): void {
       ctx.fillRect(x - 1, y - 1, 3, 3)
     }
   }
+  drawFerryLayer(ctx, S)
   drawPortalLayer(ctx, S, now)
   drawHomePin(ctx, S, true)
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
@@ -3045,43 +3427,67 @@ function drawMinimap(now: number, force = false): void {
     return
   }
   const ctx = minimapCtx
-  ctx.clearRect(0, 0, worldMap.width, worldMap.height)
-  ctx.drawImage(minimapBase, 0, 0)
+  const S = MINI_PX
+  const span = MINI_SPAN
+  // A window that follows you: three screens of world round your feet,
+  // held inside the map at the edges.
+  const ox = clampTile(Math.round(player.x / tileSize - span / 2), worldMap.width - span)
+  const oy = clampTile(Math.round(player.y / tileSize - span / 2), worldMap.height - span)
+  ctx.imageSmoothingEnabled = false
+  ctx.clearRect(0, 0, MINI_SIZE, MINI_SIZE)
+  ctx.drawImage(minimapBase, ox, oy, span, span, 0, 0, span * S, span * S)
+  ctx.save()
+  ctx.translate(-ox * S, -oy * S)
+  const inView = (x: number, y: number): boolean => x >= ox - 2 && y >= oy - 2 && x <= ox + span + 2 && y <= oy + span + 2
   // Found landmarks are gold pins; the rest are faint, waiting to be found.
   discoveredCount.value = discovered.size
   for (const landmark of worldMap.landmarks) {
+    if (!inView(landmark.x, landmark.y)) continue
+    const lx = landmark.x * S + S / 2
+    const ly = landmark.y * S + S / 2
     if (discovered.has(landmark.id)) {
       ctx.fillStyle = '#2c2416'
-      ctx.fillRect(landmark.x - 2, landmark.y - 2, 5, 5)
+      ctx.fillRect(lx - 4, ly - 4, 9, 9)
       ctx.fillStyle = '#ffd700'
-      ctx.fillRect(landmark.x - 1, landmark.y - 1, 3, 3)
+      ctx.fillRect(lx - 3, ly - 3, 7, 7)
     } else {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
-      ctx.fillRect(landmark.x, landmark.y, 1, 1)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'
+      ctx.fillRect(lx - 1, ly - 1, 3, 3)
     }
   }
-  drawPortalLayer(ctx, 1, now)
-  drawHomePin(ctx, 1, false)
+  drawFerryLayer(ctx, S)
+  drawPortalLayer(ctx, S, now)
+  drawHomePin(ctx, S, false)
   // The camera frame: what the main canvas is showing right now.
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
-  ctx.lineWidth = 1
+  ctx.lineWidth = 2
   ctx.strokeRect(
-    Math.max(0.5, camera.x / tileSize),
-    Math.max(0.5, camera.y / tileSize),
-    Math.min(worldMap.width * tileSize - camera.x, VIEW_W) / tileSize,
-    Math.min(worldMap.height * tileSize - camera.y, VIEW_H) / tileSize
+    (camera.x / tileSize) * S,
+    (camera.y / tileSize) * S,
+    (Math.min(worldMap.width * tileSize - camera.x, VIEW_W) / tileSize) * S,
+    (Math.min(worldMap.height * tileSize - camera.y, VIEW_H) / tileSize) * S
   )
   // Willow trails the player in orange.
   ctx.fillStyle = '#ff9c40'
-  ctx.fillRect(Math.round(cat.x / tileSize), Math.round(cat.y / tileSize), 1, 1)
+  ctx.fillRect(Math.round((cat.x / tileSize) * S) - 2, Math.round((cat.y / tileSize) * S) - 2, 5, 5)
   // The player: a pulsing white ring with a red core, readable on any biome.
-  const px = Math.round(player.x / tileSize)
-  const py = Math.round(player.y / tileSize)
-  const pulse = 1 + Math.round(Math.abs(Math.sin(now / 350)))
+  const px = Math.round((player.x / tileSize) * S)
+  const py = Math.round((player.y / tileSize) * S)
+  const pulse = 8 + Math.round(Math.abs(Math.sin(now / 350)) * 3)
+  ctx.fillStyle = '#2c2416'
+  ctx.fillRect(px - pulse - 2, py - pulse - 2, pulse * 2 + 5, pulse * 2 + 5)
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(px - pulse, py - pulse, pulse * 2 + 1, pulse * 2 + 1)
+  ctx.fillStyle = '#2c2416'
+  ctx.fillRect(px - 6, py - 6, 13, 13)
   ctx.fillStyle = '#ff3b30'
-  ctx.fillRect(px, py, 1, 1)
+  ctx.fillRect(px - 5, py - 5, 11, 11)
+  ctx.restore()
+}
+
+/** Clamp a window origin (in tiles) between 0 and max. */
+function clampTile(v: number, max: number): number {
+  return Math.max(0, Math.min(max, v))
 }
 
 function focus(): void {
@@ -3113,6 +3519,8 @@ function onInteractionKey(event: KeyboardEvent): void {
   }
   if (!ownsEventTarget(event)) return
   const now = performance.now()
+  // Aboard the ferry the only controls are the map and the menus.
+  if (ferryRide && !['Escape', 'KeyI', 'KeyB', 'KeyJ', 'KeyG', 'KeyH'].includes(event.code)) return
   if (event.code === 'Escape' && (game.ui.dialog || game.ui.panel)) {
     event.preventDefault()
     game.ui.dialog = null
@@ -3140,6 +3548,7 @@ function onInteractionKey(event: KeyboardEvent): void {
     return
   }
   if (event.code === 'KeyJ') { event.preventDefault(); game.ui.panel = game.ui.panel === 'journal' ? null : 'journal'; return }
+  if (event.code === 'KeyG') { event.preventDefault(); game.ui.panel = game.ui.panel === 'guide' ? null : 'guide'; return }
   if (event.code !== 'KeyE' && event.code !== 'Space') return
   event.preventDefault()
   pressInteract(now)
@@ -3153,6 +3562,7 @@ function updateWorldTime(now: number): void {
   const regionId = region?.id ?? null
   if (regionId !== activeRegionId) {
     activeRegionId = regionId
+    if (regionId && !game.state.regionsSeen.includes(regionId)) game.state.regionsSeen.push(regionId)
     emit('region-change', region ? { id: region.id, label: region.label, biome: region.biome } : null)
   }
   const hour = clock.hourAt(now)
@@ -3177,7 +3587,7 @@ onMounted(() => {
   window.addEventListener('resize', onViewportChange)
   window.addEventListener('orientationchange', onViewportChange)
   // Dev-only handle for poking at live state from the console or a test.
-  if (import.meta.dev) Object.assign(window, { __pw: { autopilot, player, cat, roamers, controls, clock, renderer, combat, game, interactions } })
+  if (import.meta.dev) Object.assign(window, { __pw: { autopilot, player, cat, roamers, controls, clock, renderer, combat, game, interactions, worldMap, boardFerry } })
   window.addEventListener('keydown', onInteractionKey)
   window.addEventListener('pw:act', onTouchAct)
   window.addEventListener('pw:cook', onCookEvent)
@@ -3224,6 +3634,9 @@ function onPageHide(): void {
 }
 
 onBeforeUnmount(() => {
+  const cancelIdle = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback
+  if (cancelIdle) cancelIdle(bigMapIdle)
+  else window.clearTimeout(bigMapIdle)
   persist(performance.now())
   window.removeEventListener('pagehide', onPageHide)
   window.removeEventListener('resize', onViewportChange)
@@ -3320,8 +3733,8 @@ defineExpose({
           v-show="!mapOpen"
           ref="minimapEl"
           class="pixel-world__minimap"
-          :width="worldMap.width"
-          :height="worldMap.height"
+          :width="MINI_SIZE"
+          :height="MINI_SIZE"
           aria-hidden="true"
         />
         <canvas

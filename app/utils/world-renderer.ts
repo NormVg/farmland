@@ -13,6 +13,7 @@ import { AmbientLife, type AmbientView } from '~/utils/world-ambient'
 import { CHUNK_TILES, GroundBaker, hashCoordinates, type Texels } from '~/utils/world-ground-baker'
 import { PAD_TILES as BRIDGE_PAD_TILES, paintBridge, type BridgeBlock, type BridgeKind } from '~/utils/world-bridge-painter'
 import { Atmosphere, LIGHT_SPECS, skyAt, type SkyState, type WorldLight } from '~/utils/world-atmosphere'
+import { SkyFx } from '~/utils/world-skyfx'
 
 /**
  * Canvas renderer for the 2.5D pixel world.
@@ -52,8 +53,12 @@ export interface RenderPlayerState {
   hurt?: boolean
   /** Waist-deep in water: the legs are hidden under a ripple. */
   swimming?: boolean
-  /** In the saddle: a horse is drawn under the player. */
+  /** In the saddle: a mount is drawn under the player. */
   riding?: boolean
+  /** Which mount: horse, yak, camel, turtle or boat. */
+  mount?: string
+  /** Carried across open water by that mount (a boat on the sand is not). */
+  afloat?: boolean
   /** Low on energy: little z's drift up. */
   tired?: boolean
 }
@@ -83,7 +88,7 @@ export interface RenderCrop { x: number; y: number; stage: number; kind?: 'carro
 /** What Willow is saying: a want, a gift, treasure nearby (with its direction), or a hiss. */
 export interface RenderCatBubble { kind: 'heart' | 'fish' | 'gift' | 'sense' | 'hiss' | 'love'; dx?: number; dy?: number; bornAt: number }
 export interface RenderFishing { x: number; y: number; castAt: number; bite: boolean }
-export interface RenderProjectile { x: number; y: number; vx: number; vy: number; bornAt: number; kind?: 'bone' | 'orb' }
+export interface RenderProjectile { x: number; y: number; vx: number; vy: number; bornAt: number; kind?: 'bone' | 'orb' | 'knife' | 'shard' | 'shot' }
 export interface RenderFloater { x: number; y: number; text: string; color: string; bornAt: number }
 /** A dash: a streak of afterimage sparks from where it began. */
 export interface RenderDash { fromX: number; fromY: number; toX: number; toY: number; bornAt: number }
@@ -171,6 +176,8 @@ export interface RenderCompanionState {
   /** Pose frame index, chosen by the gameplay layer. */
   frame: number
   direction: PlayerDirection
+  /** Tucked aboard the player's boat or turtle: not drawn on her own. */
+  aboard?: boolean
 }
 
 /** Everything the renderer needs to draw one frame. */
@@ -584,6 +591,21 @@ const BUG_TYPES: ReadonlySet<string> = new Set([
   'gull',
   'bird'
 ])
+
+/**
+ * How each mount is drawn under the rider: its sprite, which way the art
+ * faces, how high the saddle sits (share of the sprite's height), and for
+ * water mounts how deep the hull or shell rides in the water.
+ */
+const RIDE_STYLES: Readonly<Record<string, { sprite: string; facesRight: boolean; saddle: number; water: boolean; sink: number }>> = {
+  horse: { sprite: 'horse', facesRight: false, saddle: 0.33, water: false, sink: 0 },
+  yak: { sprite: 'yak', facesRight: true, saddle: 0.3, water: false, sink: 0 },
+  camel: { sprite: 'camel', facesRight: true, saddle: 0.42, water: false, sink: 0 },
+  turtle: { sprite: 'giantTurtle', facesRight: true, saddle: 0.3, water: true, sink: 3 },
+  boat: { sprite: 'sailboat', facesRight: true, saddle: 0.06, water: true, sink: 2 },
+  // The ferry: you sit on its deck, forward of the canopy, as it crosses.
+  ferry: { sprite: 'ferryBoat', facesRight: true, saddle: 0.22, water: true, sink: 2 }
+}
 
 /** Water-bound floaters: anchored like furniture, but never cast a shadow. */
 const FLOATER_TYPES: ReadonlySet<string> = new Set(['lily', 'lilyPad', 'railH', 'railV', 'stoneWall', 'skatingPond', 'spellCircle', 'ghost', 'floatingCandles'])
@@ -1431,7 +1453,6 @@ export class WorldRenderer {
   private readonly overlayCache = new Map<string, RasterSprite>()
   /** Swim rings per fish anchor tile, so each fish loops the water it was placed in. */
   private readonly pondRingCache = new Map<number, { path: PondWaypoint[]; cx: number; cy: number }>()
-  private readonly fishSchedule: AnimationFrameSchedule
   private readonly butterflySchedule: AnimationFrameSchedule
   private vignette: CanvasGradient | null = null
   private vignetteCtx: CanvasRenderingContext2D | null = null
@@ -1441,6 +1462,8 @@ export class WorldRenderer {
   private readonly texelCache = new WeakMap<RasterFrame, Texels>()
   /** Light, weather and drifting air over the finished frame. */
   readonly atmosphere: Atmosphere
+  /** Region sky moments: aurora, fog banks, heat haze, sea glow, shooting stars. */
+  readonly skyFx = new SkyFx()
   private readonly lightScratch: WorldLight[] = []
   private readonly lavaScratch: Array<readonly [number, number]> = []
 
@@ -1464,6 +1487,10 @@ export class WorldRenderer {
       (frame) => {
         const sprite = this.propSprite('hotAirBalloon')
         return sprite.frames.length ? this.frameCanvas('prop', 'hotAirBalloon', sprite, frame % sprite.frames.length) : null
+      },
+      (frame, mirror) => {
+        const sprite = this.propSprite('galleon')
+        return sprite.frames.length ? this.frameCanvas('prop', 'galleon', sprite, frame % sprite.frames.length, mirror) : null
       }
     )
 
@@ -1493,7 +1520,6 @@ export class WorldRenderer {
 
     // Tail and wing flaps are slowed a touch so the gliding fish and the
     // hovering bugs never read as frantic, whatever the shared schedules say.
-    this.fishSchedule = this.pacedSchedule(WORLD_ANIMATION_SCHEDULES.fish, 'fish', 1.5)
     this.butterflySchedule = this.pacedSchedule(WORLD_ANIMATION_SCHEDULES.butterfly, 'butterfly', 1.4)
 
     const entries: SceneEntry[] = []
@@ -1782,6 +1808,20 @@ export class WorldRenderer {
     this.atmosphere.update(frame)
     this.atmosphere.drawCloudShadows(ctx, frame)
     this.atmosphere.drawLighting(ctx, frame)
+    this.skyFx.draw(ctx, {
+      now: time,
+      camX,
+      camY,
+      w: this.viewWidth,
+      h: this.viewHeight,
+      tileSize: this.tileSize,
+      hour: sky.hour,
+      darkness: sky.darkness,
+      rain: this.atmosphere.rainLevel(),
+      regionId: frame.regionId,
+      reducedMotion: frame.reducedMotion,
+      groundAt: (tx, ty) => this.groundChar(tx, ty)
+    })
     this.atmosphere.drawParticles(ctx, frame)
     if (state.reducedMotion !== true) this.life.drawHigh(ctx, this.ambientView(state, camX, camY, time))
   }
@@ -2298,9 +2338,16 @@ export class WorldRenderer {
   /* ---------------------------------------------------------------- */
 
   /** A connected water region: its tile ids plus the bounding box. */
+  /**
+   * The water connected to a fish's anchor, flooded only as far as `reach`
+   * tiles out. A fish never swims further than six tiles from its anchor,
+   * and on a world with one great connected sea an unbounded flood would
+   * walk half a million tiles for every fish.
+   */
   private pondRegion(
     startX: number,
-    startY: number
+    startY: number,
+    reach = 9
   ): { ids: number[]; minX: number; minY: number; maxX: number; maxY: number } | null {
     let originX = -1
     let originY = -1
@@ -2345,6 +2392,7 @@ export class WorldRenderer {
       ]
       for (const [nx, ny] of neighbors) {
         if (nx < 0 || ny < 0 || nx >= this.worldWidth || ny >= this.worldHeight) continue
+        if (Math.abs(nx - startX) > reach || Math.abs(ny - startY) > reach) continue
         const id = ny * this.worldWidth + nx
         if (seen.has(id) || !isWaterChar(this.groundChar(nx, ny))) continue
         seen.add(id)
@@ -2445,9 +2493,8 @@ export class WorldRenderer {
       cx: ring.cx,
       cy: ring.cy,
       ringScale: 0.62 + (hash % 31) / 100,
-      // One unhurried lap of the pond takes the better part of a minute;
-      // koi glide, they do not race.
-      loopMs: 26000 + (hash % 14000),
+      // A lap takes a quarter of a minute or so, darts not counted.
+      loopMs: 16000 + (hash % 9000),
       phase: (hash % 6283) / 1000
     }
   }
@@ -2735,13 +2782,15 @@ export class WorldRenderer {
     const px = this.projectX(state.player.x, state.player.y, camX, camY)
     const py =
       this.projectY(state.player.y, camY)
-    if (px >= -this.cullMargin && px <= this.viewWidth + this.cullMargin && py >= -this.cullMargin && py <= this.viewHeight + this.cullMargin) {
+    // Afloat, the hull or shell casts no ground shadow: its wake ring stands in.
+    const atSea = state.player.riding === true && state.player.afloat === true
+    if (!atSea && px >= -this.cullMargin && px <= this.viewWidth + this.cullMargin && py >= -this.cullMargin && py <= this.viewHeight + this.cullMargin) {
       const sprite = this.playerSprite(state.player.direction)
       const base = sprite.frames[0]
       this.drawStructureShadow(ctx, px, py, (base?.width ?? this.tileSize) * this.spriteScale, 'player')
     }
     const companion = state.companion
-    if (companion) {
+    if (companion && !companion.aboard) {
       const cx = this.projectX(companion.x, companion.y, camX, camY)
       const cy =
         this.projectY(companion.y, camY)
@@ -2810,11 +2859,55 @@ export class WorldRenderer {
       c.drawImage(canvas, 0, 0)
       // Seen through water: colours sink toward the water's own blue-green.
       c.globalCompositeOperation = 'source-atop'
-      c.fillStyle = 'rgba(28, 92, 128, 0.58)'
+      c.fillStyle = 'rgba(30, 100, 140, 0.32)'
       c.fillRect(0, 0, out.width, out.height)
     }
     this.submergedCache.set(canvas, out)
     return out
+  }
+
+  /** Lap progress (unbounded; whole numbers are full laps) with darts. */
+  private fishProgress(motion: FishMotion, time: number): number {
+    const t = time + motion.phase * 1000
+    const cruise = t / motion.loopMs
+    // Every few seconds a dart: a smoothstep that adds a burst of progress.
+    const period = 2600 + (motion.phase * 997) % 2400
+    const beat = t / period
+    const k = beat - Math.floor(beat)
+    const window = 0.16
+    const dart = k < window ? (() => { const u = k / window; return u * u * (3 - 2 * u) })() : 1
+    return cruise + (Math.floor(beat) + dart) * (0.045 / motion.path.length) * 6
+  }
+
+  /** A point on the fish's lap: a smooth curve through the pond waypoints. */
+  private fishPoint(motion: FishMotion, progress: number): { x: number; y: number } {
+    const path = motion.path
+    const n = path.length
+    const step = (((progress % 1) + 1) % 1) * n
+    const i = Math.floor(step) % n
+    const f = step - Math.floor(step)
+    const p0 = path[(i - 1 + n) % n]
+    const p1 = path[i]
+    const p2 = path[(i + 1) % n]
+    const p3 = path[(i + 2) % n]
+    // Catmull-Rom: no stop at each waypoint, just a continuous glide.
+    const cr = (a: number, b: number, c: number, d: number): number =>
+      0.5 * (2 * b + (-a + c) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (-a + 3 * b - 3 * c + d) * f * f * f)
+    let x = cr(p0.x, p1.x, p2.x, p3.x)
+    let y = cr(p0.y, p1.y, p2.y, p3.y)
+    // Spread the shoal: each fish swims its own squeezed ring.
+    x = motion.cx + (x - motion.cx) * motion.ringScale
+    y = motion.cy + (y - motion.cy) * motion.ringScale
+    if (!isWaterChar(this.groundChar(Math.floor(x / this.tileSize), Math.floor(y / this.tileSize)))) {
+      // The curve bowed over a sandbar: take the straight chord instead,
+      // and the waypoint itself (always water) if even that is dry.
+      x = motion.cx + (p1.x + (p2.x - p1.x) * f - motion.cx) * motion.ringScale
+      y = motion.cy + (p1.y + (p2.y - p1.y) * f - motion.cy) * motion.ringScale
+      if (!isWaterChar(this.groundChar(Math.floor(x / this.tileSize), Math.floor(y / this.tileSize)))) {
+        return { x: p1.x, y: p1.y }
+      }
+    }
+    return { x, y }
   }
 
   /**
@@ -2833,16 +2926,23 @@ export class WorldRenderer {
     width: number,
     time: number
   ): void {
-    // 0 is deep, 1 is just under the skin of the water.
-    const swing = 0.5 + 0.5 * Math.sin(time / (motion.loopMs * 0.23) + motion.phase * 3.1)
-    const rise = swing * swing * swing
-    const sink = Math.round((1 - rise) * 3 * this.spriteScale)
+    // 0 is deep, 1 is just under the skin of the water: a fish surfaces
+    // every several seconds, so a pond always shows some colour.
+    const swing = 0.5 + 0.5 * Math.sin(time / (1100 + (motion.phase * 211) % 600) + motion.phase * 3.1)
+    const rise = swing * swing
+    const sink = Math.round((1 - rise) * 2 * this.spriteScale)
     ctx.save()
-    ctx.globalAlpha = 0.34 + rise * 0.3
+    // A dark shape on the bed below gives the fish contrast on bright water.
+    ctx.globalAlpha = 0.22
+    ctx.fillStyle = '#0a2238'
+    ctx.beginPath()
+    ctx.ellipse(cx + 2, cy + 3 + sink, width * 0.3, Math.max(2, this.tileSize * 0.1 * ROW_COMPRESS), 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.globalAlpha = 0.72 + rise * 0.28
     ctx.drawImage(this.submergedCanvas(canvas), sx, sy + sink)
-    if (rise > 0.45) {
+    if (rise > 0.3) {
       // Near the top its true colours come through.
-      ctx.globalAlpha = (rise - 0.45) * 1.3
+      ctx.globalAlpha = Math.min(1, (rise - 0.3) * 1.5)
       ctx.drawImage(canvas, sx, sy + sink)
     }
     ctx.restore()
@@ -2869,32 +2969,19 @@ export class WorldRenderer {
     camY: number,
     time: number
   ): DynamicItem {
-    const n = motion.path.length
-    const cycle = (time / motion.loopMs + motion.phase) % 1
-    const step = cycle * n
-    const index = Math.floor(step) % n
-    const nextIndex = (index + 1) % n
-    const frac = step - Math.floor(step)
-    // Smooth in and out of each waypoint so the loop reads as a lazy glide.
-    const ease = frac * frac * (3 - 2 * frac)
-    const from = motion.path[index]
-    const to = motion.path[nextIndex]
-    let px = from.x + (to.x - from.x) * ease
-    let py = from.y + (to.y - from.y) * ease
-    // Each fish squeezes its ring a little toward the pond center so the
-    // shoal spreads out instead of stacking on one line.
-    px = motion.cx + (px - motion.cx) * motion.ringScale
-    py = motion.cy + (py - motion.cy) * motion.ringScale
-    // The ring hugs the pond's own shape, but if an eased chord ever clips
-    // a sandbar notch, fall back to the waypoint, which is guaranteed water.
-    if (!isWaterChar(this.groundChar(Math.floor(px / this.tileSize), Math.floor(py / this.tileSize)))) {
-      px = from.x
-      py = from.y
-    }
-    // Sprite faces left; flip it whenever it travels right.
-    const mirror = to.x >= from.x
-    const bob = Math.sin(time * 0.0012 + motion.phase) * 1.5
-    const frame = frameAt(time + motion.phase * 900, this.fishSchedule)
+    // Where along its lap the fish is: an easy cruise, broken by darts,
+    // quick bursts that carry it a good stretch in a moment.
+    const progress = this.fishProgress(motion, time)
+    const here = this.fishPoint(motion, progress)
+    const ahead = this.fishPoint(motion, progress + 0.004)
+    const px = here.x
+    const py = here.y
+    // Face the way it is actually going (the sprite faces left).
+    const mirror = ahead.x >= here.x
+    const bob = Math.sin(time * 0.003 + motion.phase) * 1.2
+    // The tail beats with distance swum: lazy at a cruise, a flurry in a dart.
+    const frameCount = Math.max(1, motion.sprite.frames.length)
+    const frame = Math.floor(progress * motion.path.length * 6 + motion.phase * 10) % frameCount
     const base = motion.sprite.frames[0]
     const width = (base?.width ?? this.tileSize) * this.spriteScale
     const height = (base?.height ?? this.tileSize) * this.spriteScale
@@ -3168,6 +3255,74 @@ export class WorldRenderer {
     if (!behind) this.drawSwing(ctx, state, camX, camY, time)
   }
 
+  /** Where the ferry has been lately, in world pixels, for its foaming wake. */
+  private ferryWake: { x: number; y: number; t: number }[] = []
+
+  /**
+   * A ferry's wake: a fading V of foam left behind as it crosses. The trail
+   * is kept here from the player's own positions, so gameplay need only say
+   * the player is aboard.
+   */
+  private drawFerryWake(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number, hullWidth: number): void {
+    const wake = this.ferryWake
+    const last = wake[wake.length - 1]
+    if (!last || Math.hypot(state.player.x - last.x, state.player.y - last.y) > this.tileSize * 0.35) {
+      wake.push({ x: state.player.x, y: state.player.y, t: time })
+    }
+    // A long jump (a new crossing) starts a fresh wake.
+    if (last && Math.hypot(state.player.x - last.x, state.player.y - last.y) > this.tileSize * 12) wake.splice(0, wake.length - 1)
+    // A still ferry leaves no wake: old foam fades out after a moment.
+    while (wake.length > 1 && time - wake[0]!.t > 1600) wake.shift()
+    // The wake is measured in tiles behind the boat, not in time, so it
+    // reads the same at a crawl and at a brisk crossing.
+    const LENGTH = this.tileSize * 9
+    const pts: { x: number; y: number; k: number }[] = []
+    let run = 0
+    let prevX = state.player.x
+    let prevY = state.player.y
+    pts.push({ x: prevX, y: prevY, k: 0 })
+    for (let i = wake.length - 1; i >= 0 && run < LENGTH; i--) {
+      const p = wake[i]!
+      run += Math.hypot(p.x - prevX, p.y - prevY)
+      prevX = p.x
+      prevY = p.y
+      pts.push({ x: p.x, y: p.y, k: Math.min(1, run / LENGTH) })
+    }
+    if (pts.length < 2) return
+    const screen = pts.map((p) => ({ x: this.projectX(p.x, p.y, camX, camY), y: this.projectY(p.y, camY) + this.spriteScale, k: p.k }))
+    ctx.save()
+    ctx.lineCap = 'round'
+    for (let i = 1; i < screen.length; i++) {
+      const a = screen[i - 1]!
+      const b = screen[i]!
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
+      // Perpendicular to the track: the two arms of the V spread behind.
+      const nx = -(b.y - a.y) / len
+      const ny = (b.x - a.x) / len
+      const fade = 1 - b.k
+      const spreadA = hullWidth * (0.16 + a.k * 0.45)
+      const spreadB = hullWidth * (0.16 + b.k * 0.45)
+      ctx.strokeStyle = `rgba(232, 248, 255, ${(0.7 * fade).toFixed(3)})`
+      ctx.lineWidth = Math.max(1, this.spriteScale * (1.4 - b.k * 0.6))
+      for (const side of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(a.x + nx * spreadA * 0.5 * side, a.y + ny * spreadA * 0.25 * side)
+        ctx.lineTo(b.x + nx * spreadB * 0.5 * side, b.y + ny * spreadB * 0.25 * side)
+        ctx.stroke()
+      }
+      // A churned white seam right behind the stern.
+      if (a.k < 0.35) {
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.45 * (1 - a.k / 0.35)).toFixed(3)})`
+        ctx.lineWidth = this.spriteScale * 2
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.stroke()
+      }
+    }
+    ctx.restore()
+  }
+
   private drawPlayerBody(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
     const action = state.action
     const actionLive = action && time >= action.bornAt && time < action.bornAt + (action.poseMs ?? action.durationMs)
@@ -3203,21 +3358,47 @@ export class WorldRenderer {
     const sitDrop = sitting ? 6 * this.spriteScale : 0
     if (state.player.hurt && Math.floor(time / 70) % 2 === 0) return
     if (mounted) {
-      const horse = this.propSprite('horse')
-      const hc = horse ? this.frameCanvas('prop', 'horse', horse, 0, this.rideSide === 'right') : null
-      const hf = horse?.frames[0]
+      const style = RIDE_STYLES[state.player.mount ?? 'horse'] ?? RIDE_STYLES.horse!
+      // A water mount hauled over land sits on the ground like any other.
+      const ride = style.water && state.player.afloat === false ? { ...style, water: false, sink: 0 } : style
+      const horse = this.propSprite(ride.sprite)
+      // The horse is painted facing left; the others face right.
+      const mirror = ride.facesRight ? this.rideSide === 'left' : this.rideSide === 'right'
+      const mountFrame = ride.water || state.player.moving ? Math.floor(time / (ride.water ? 420 : 160)) % Math.max(1, horse?.frames.length ?? 1) : 0
+      const hc = horse ? this.frameCanvas('prop', ride.sprite, horse, mountFrame, mirror) : null
+      const hf = horse?.frames[mountFrame]
       if (hc && hf) {
-        const trot = state.player.moving ? Math.round(Math.abs(Math.sin(time / 90)) * 2 * this.spriteScale) : 0
+        const trot = ride.water
+          ? Math.round(Math.sin(time / 380) * this.spriteScale)
+          : state.player.moving ? Math.round(Math.abs(Math.sin(time / 90)) * 2 * this.spriteScale) : 0
         const hp = frameBottomPad(hf) * this.spriteScale
         const hx = Math.round(feetX - hc.width / 2)
-        const hy = Math.round(feetY - hc.height + hp - trot)
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'
-        ctx.beginPath()
-        ctx.ellipse(feetX, feetY, hc.width * 0.36, 3 * this.spriteScale, 0, 0, Math.PI * 2)
-        ctx.fill()
+        const hy = Math.round(feetY - hc.height + hp - trot + (ride.water ? ride.sink * this.spriteScale : 0))
+        if (ride.water && state.player.mount === 'ferry') this.drawFerryWake(ctx, state, camX, camY, time, hc.width)
+        if (ride.water) {
+          // A wake ring spreads on the water instead of a shadow.
+          ctx.strokeStyle = 'rgba(224, 246, 255, 0.7)'
+          ctx.lineWidth = this.spriteScale
+          ctx.beginPath()
+          ctx.ellipse(feetX, feetY + this.spriteScale, hc.width * (0.42 + Math.sin(time / 260) * 0.03), 3.5 * this.spriteScale, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        } else {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'
+          ctx.beginPath()
+          ctx.ellipse(feetX, feetY, hc.width * 0.36, 3 * this.spriteScale, 0, 0, Math.PI * 2)
+          ctx.fill()
+          if (state.player.moving && Math.floor(time / 120) % 3 === 0) {
+            // A puff of dust kicked up behind the hooves.
+            const back = this.rideSide === 'left' ? 1 : -1
+            ctx.fillStyle = 'rgba(214, 196, 160, 0.38)'
+            ctx.beginPath()
+            ctx.ellipse(feetX + back * hc.width * 0.42, feetY - this.spriteScale, 3 * this.spriteScale, 2 * this.spriteScale, 0, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        }
         ctx.drawImage(hc, hx, hy)
-        // Sit in the saddle: the rider's legs hang behind the horse's back.
-        const saddle = Math.round(hc.height * 0.33) + trot
+        // Sit in the saddle: the rider's legs hang behind the mount's back.
+        const saddle = Math.round(hc.height * ride.saddle) + trot - (ride.water ? ride.sink * this.spriteScale : 0)
         const sx = Math.round(feetX - width / 2 + (this.rideSide === 'left' ? 3 : -3) * this.spriteScale)
         const sy = Math.round(feetY - height + basePad - saddle)
         const legs = Math.round(height * 0.3)
@@ -3679,6 +3860,33 @@ export class WorldRenderer {
         ctx.fillRect(Math.round(x - sc * 0.5), Math.round(y - sc * 0.5), sc, sc)
         continue
       }
+      if (b.kind === 'knife' || b.kind === 'shard') {
+        // A thrown knife (steel) or a flung crystal shard (icy cyan), pointed along its flight.
+        const knife = b.kind === 'knife'
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'
+        ctx.fillRect(Math.round(x - 2 * sc), Math.round(y + 6 * sc), 4 * sc, sc)
+        ctx.save()
+        ctx.translate(Math.round(x), Math.round(y))
+        ctx.rotate(Math.atan2(b.vy, b.vx))
+        ctx.fillStyle = knife ? '#2a2420' : '#1a4a6a'
+        ctx.fillRect(-4 * sc, -1.5 * sc, 8 * sc, 3 * sc)
+        ctx.fillStyle = knife ? '#d8dce4' : '#9ef4ff'
+        ctx.fillRect(-1 * sc, -0.5 * sc, 4 * sc, sc)
+        ctx.fillStyle = knife ? '#7a4a2a' : '#e8ffff'
+        ctx.fillRect(-3 * sc, -0.5 * sc, 2 * sc, sc)
+        ctx.restore()
+        continue
+      }
+      if (b.kind === 'shot') {
+        // A pistol ball: dark lead with a hot spark trailing it.
+        ctx.fillStyle = 'rgba(255, 170, 60, 0.5)'
+        ctx.fillRect(Math.round(x - b.vx * sc * 0.6 - sc), Math.round(y - b.vy * sc * 0.6 - sc), 2 * sc, 2 * sc)
+        ctx.fillStyle = '#1e1e24'
+        ctx.fillRect(Math.round(x - sc * 1.5), Math.round(y - sc * 1.5), sc * 3, sc * 3)
+        ctx.fillStyle = '#8a8a96'
+        ctx.fillRect(Math.round(x - sc * 0.5), Math.round(y - sc * 0.5), sc, sc)
+        continue
+      }
       // A spinning bone with a little shadow under its flight.
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'
       ctx.fillRect(Math.round(x - 3 * sc), Math.round(y + 7 * sc), 6 * sc, 2 * sc)
@@ -3757,7 +3965,7 @@ export class WorldRenderer {
 
   private drawCompanion(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
     const companion = state.companion
-    if (!companion) return
+    if (!companion || companion.aboard) return
     const kind = this.catKind(companion)
     const sprite = this.catSprite(kind)
     const count = sprite.frames.length

@@ -1324,6 +1324,310 @@ const mycologistSpec: PersonSpec = {
   },
 }
 
+/** Port Saltmere's shipwright: a leather apron, rolled sleeves, a mallet. */
+const shipwrightSpec: PersonSpec = {
+  skin: SKIN.ruddy!,
+  torso: DENIM,
+  sleeve: LINEN,
+  hands: SKIN.ruddy!,
+  legs: GREY_CLOTH,
+  boots: LEATHER,
+  belt: LEATHER[1]!,
+  deco: (p, c) => {
+    // a leather apron over the shirt
+    for (let y = c.tt + 1; y <= c.tb + 2; y++) for (let x = 5; x <= 10; x++) if (p.get(x, y)) p.set(x, y, LEATHER[2 + ((x + y) % 3 === 0 ? 1 : 0)]!)
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.ruddy!)
+    hairCap(p, c, HAIR.grey!, -0.5, 0.2)
+    eyes(p, c, SKIN.ruddy!, { mouth: true })
+    // a red knit cap
+    for (let x = 4; x <= 11; x++) for (let y = c.ht - 2; y <= c.ht; y++) p.set(x, y, RED[y === c.ht ? 1 : 2]!)
+  },
+  propR: (p, c) => {
+    // a wooden mallet
+    const [hx, hy] = c.handR
+    p.rect(hx, hy - 4, 1, 6, WOOD[2]!)
+    p.rect(hx - 1, hy - 6, 3, 2, WOOD[3]!)
+  },
+}
+
+/* ============================ the vast lands ============================ */
+
+const FUR: Ramp = ['#3a2a1c', '#5e4630', '#86684a', '#b0946e']
+const ROBE_SAND: Ramp = ['#7a6040', '#a88a5e', '#d2b884', '#efdcae']
+const INDIGO: Ramp = ['#1a1c4a', '#2c3278', '#4450a8', '#6a78cc']
+const NAVY: Ramp = ['#0e1a30', '#1a2c4e', '#2a4270', '#405c94']
+const CORAL_RED: Ramp = ['#5a1018', '#8e1c22', '#c4302c', '#e85a44']
+const VIOLET: Ramp = ['#24143e', '#3e2468', '#5e3a98', '#8a62c8']
+const SEA: Ramp = ['#0e3a46', '#16606a', '#228c8e', '#48b8ae']
+const DUSTY_HAT: Ramp = ['#5a4632', '#7e6446', '#a68a62', '#c8ae84']
+
+/** Frostfjord's jarl: a fur cloak, a round steel cap, a long braided beard. */
+const jarlSpec: PersonSpec = {
+  skin: SKIN.pale!,
+  torso: RUST,
+  sleeve: FUR,
+  hands: LEATHER,
+  legs: GREY_CLOTH,
+  boots: FUR,
+  belt: LEATHER[0]!,
+  buckle: GOLD[3]!,
+  back: (p, c) => fillRows(p, 3, 12, c.tt - 1, c.tb + 4, lit(FUR, 0.6, 0.3, 0.15)),
+  deco: (p, c) => {
+    // a thick fur collar over the shoulders
+    for (let x = 4; x <= 11; x++) { p.set(x, c.tt, FUR[3 - (x % 2)]!); p.set(x, c.tt + 1, FUR[2]!) }
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.pale!)
+    eyes(p, c, SKIN.pale!, { brow: HAIR.red![1]! })
+    beard(p, c, HAIR.red!, 4, true)
+    // two beard braids with bronze rings
+    p.set(c.hc - 2, c.ht + 11, HAIR.red![2]!); p.set(c.hc + 1, c.ht + 11, HAIR.red![2]!)
+    p.set(c.hc - 2, c.ht + 12, GOLD[2]!); p.set(c.hc + 1, c.ht + 12, GOLD[2]!)
+    // a rounded steel cap with a nose guard, no horns
+    p.ellipse(c.hc, c.ht + 1.8, 3.9, 2.6, litE(STEEL, 0.68, 0.4))
+    for (let x = c.hc - 4; x <= c.hc + 3; x++) p.set(x, c.ht + 3, GOLD[1]!)
+    p.set(c.hc - 1, c.ht + 4, STEEL[3]!)
+    p.set(c.hc - 2, c.ht + 4, EYE)
+    p.set(c.hc + 1, c.ht + 4, EYE)
+  },
+  propR: (p, c) => {
+    // a round shield on the arm
+    const [hx, hy] = c.handR
+    shieldRound(p, hx + 1, hy - 1, 3, RED, WOOD[1]!, STEEL[4]!)
+  },
+}
+
+/** Sunscorch's nomad: a sand robe, an indigo headscarf wound round the face, a tall staff. */
+const nomadSpec: PersonSpec = {
+  skin: SKIN.dark!,
+  torso: ROBE_SAND,
+  sleeve: ROBE_SAND,
+  hands: SKIN.dark!,
+  legs: ROBE_SAND,
+  boots: LEATHER,
+  skirt: { ramp: ROBE_SAND, flare: 1.2, hem: INDIGO[2]! },
+  belt: INDIGO[2]!,
+  head: (p, c) => {
+    faceBase(p, c, SKIN.dark!)
+    eyes(p, c, SKIN.dark!, { mouth: false })
+    // a wrapped headscarf: crown, a tail down the back, a veil over the mouth
+    p.ellipse(c.hc, c.ht + 2.4, 4.1, 3, litE(INDIGO, 0.62, 0.35))
+    for (let x = c.hc - 3; x <= c.hc + 2; x++) p.set(x, c.ht + 6, INDIGO[x % 2 ? 2 : 3]!)
+    for (let x = c.hc - 2; x <= c.hc + 1; x++) p.set(x, c.ht + 7, INDIGO[2]!)
+    for (let y = c.ht + 3; y <= c.ht + 9; y++) p.set(c.hc + 4, y, INDIGO[1]!)
+    p.set(c.hc - 2, c.ht + 4, EYE)
+    p.set(c.hc + 1, c.ht + 4, EYE)
+  },
+  propL: (p, c) => {
+    // a tall walking staff topped with a tassel
+    const [hx, hy] = c.handL
+    for (let y = hy - 14; y <= hy + 7; y++) p.set(hx, y, WOOD[(y % 4) ? 2 : 3]!)
+    p.set(hx, hy - 15, INDIGO[3]!)
+    p.set(hx - 1, hy - 14, INDIGO[2]!)
+  },
+}
+
+/** Redrock's prospector: dusty overalls, a battered wide hat, a pickaxe on the shoulder. */
+const prospectorSpec: PersonSpec = {
+  skin: SKIN.tan!,
+  torso: DENIM,
+  sleeve: RUST,
+  hands: LEATHER,
+  legs: DENIM,
+  boots: LEATHER,
+  belt: LEATHER[1]!,
+  deco: (p, c) => {
+    // overall straps and a bib pocket
+    for (let y = c.tt; y <= c.tt + 3; y++) { p.set(6, y, DENIM[3]!); p.set(9, y, DENIM[3]!) }
+    p.rect(7, c.tt + 4, 2, 2, DENIM[1]!)
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.tan!)
+    eyes(p, c, SKIN.tan!, { brow: HAIR.grey![1]! })
+    beard(p, c, HAIR.grey!, 1, true)
+    brimHat(p, c, DUSTY_HAT, RUST[1]!, 7)
+  },
+  propR: (p, c) => {
+    // a pickaxe resting on the shoulder
+    const [hx, hy] = c.handR
+    for (let i = 0; i < 9; i++) p.set(hx - Math.floor(i / 3), hy - i, WOOD[2]!)
+    for (let x = -3; x <= 3; x++) p.set(hx - 3 + x, hy - 9 + Math.floor(Math.abs(x) / 2), Math.abs(x) === 3 ? STEEL[4]! : STEEL[2]!)
+  },
+}
+
+/** The Corsair Isles' captain: a red greatcoat, a tricorn, an eyepatch and a black beard. */
+const pirateCaptainSpec: PersonSpec = {
+  skin: SKIN.ruddy!,
+  torso: CORAL_RED,
+  sleeve: CORAL_RED,
+  hands: SKIN.ruddy!,
+  legs: SOOT,
+  boots: SOOT,
+  belt: LEATHER[0]!,
+  buckle: GOLD[3]!,
+  skirt: { ramp: CORAL_RED, flare: 0.8, hem: GOLD[3]! },
+  deco: (p, c) => {
+    // gold buttons down the coat and a white shirt at the throat
+    for (let y = c.tt + 2; y <= c.tb; y += 2) p.set(7, y, GOLD[4]!)
+    p.set(7, c.tt, LINEN[3]!); p.set(8, c.tt, LINEN[3]!); p.set(7, c.tt + 1, LINEN[2]!)
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.ruddy!)
+    eyes(p, c, SKIN.ruddy!, { brow: '#1a1418' })
+    beard(p, c, HAIR.black!, 2, true)
+    // an eyepatch and its strap
+    p.set(c.hc - 2, c.ht + 3, '#0c0a10'); p.set(c.hc - 3, c.ht + 3, '#0c0a10')
+    p.set(c.hc - 2, c.ht + 4, '#0c0a10')
+    // the tricorn: a wide upturned brim with a gold edge and a crown
+    p.ellipse(c.hc - 0.5, c.ht + 0.6, 3.2, 1.8, litE(SOOT, 0.6, 0.35))
+    for (let x = c.hc - 6; x <= c.hc + 5; x++) {
+      const lift = Math.abs(x - c.hc + 0.5) > 4 ? 1 : 0
+      p.set(x, c.ht + 2 - lift, SOOT[1]!)
+      p.set(x, c.ht + 1 - lift, x % 2 ? GOLD[3]! : GOLD[2]!)
+    }
+    p.set(c.hc, c.ht - 1, '#f4f0e8')
+  },
+  propR: (p, c) => {
+    // a cutlass
+    const [hx, hy] = c.handR
+    swordProp(p, hx, hy, 7, STEEL, GOLD[3]!, LEATHER[1]!)
+  },
+}
+
+/** Port Saltmere's harbourmaster: a navy coat with brass buttons, a peaked cap, a spyglass. */
+const harbormasterSpec: PersonSpec = {
+  skin: SKIN.olive!,
+  torso: NAVY,
+  sleeve: NAVY,
+  hands: SKIN.olive!,
+  legs: LINEN,
+  boots: SOOT,
+  belt: SOOT[0]!,
+  buckle: GOLD[3]!,
+  deco: (p, c) => {
+    // two rows of brass buttons and a light collar
+    for (let y = c.tt + 1; y <= c.tb; y += 2) { p.set(6, y, GOLD[3]!); p.set(9, y, GOLD[3]!) }
+    for (let x = 5; x <= 10; x++) p.set(x, c.tt, NAVY[3]!)
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.olive!)
+    eyes(p, c, SKIN.olive!, { brow: HAIR.grey![2]! })
+    beard(p, c, HAIR.grey!, 1, true)
+    // a peaked captain's cap: white crown, navy band, black visor, gold badge
+    p.ellipse(c.hc, c.ht + 1.2, 4, 1.9, litE(LINEN, 0.82, 0.3))
+    for (let x = c.hc - 4; x <= c.hc + 3; x++) p.set(x, c.ht + 2, NAVY[1]!)
+    for (let x = c.hc - 5; x <= c.hc; x++) p.set(x, c.ht + 3, '#0c0a10')
+    p.set(c.hc - 1, c.ht + 2, GOLD[4]!)
+    p.set(c.hc - 2, c.ht + 4, EYE)
+    p.set(c.hc + 1, c.ht + 4, EYE)
+  },
+  propR: (p, c) => {
+    // a brass spyglass
+    const [hx, hy] = c.handR
+    for (let i = 0; i < 6; i++) p.set(hx + 1, hy - 4 + i, i < 2 ? GOLD[4]! : i < 4 ? GOLD[3]! : GOLD[2]!)
+    p.set(hx + 2, hy - 4, GOLD[4]!)
+  },
+}
+
+/** Mangrove Bayou's herbalist: a plum skirt, a sea-green shawl, a basket of herbs and roots. */
+const herbalistSpec: PersonSpec = {
+  skin: SKIN.dark!,
+  torso: MOSS,
+  sleeve: MOSS,
+  hands: SKIN.dark!,
+  legs: PLUM,
+  boots: LEATHER,
+  skirt: { ramp: PLUM, flare: 1.5, hem: GOLD[2]! },
+  belt: LEATHER[1]!,
+  deco: (p, c) => {
+    // a knotted shawl over the shoulders
+    for (let y = c.tt; y <= c.tt + 4; y++) {
+      const w = 4 - Math.floor((y - c.tt) / 2)
+      for (let x = 8 - w; x <= 7 + w; x++) if (p.get(x, y)) p.set(x, y, SEA[(x + y) % 2 ? 2 : 1]!)
+    }
+    p.set(7, c.tt + 5, SEA[3]!); p.set(8, c.tt + 5, SEA[3]!)
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.dark!)
+    hairCap(p, c, HAIR.black!, -0.2, 0.3)
+    eyes(p, c, SKIN.dark!, { mouth: true })
+    // a headwrap tied on top, a feather tucked in
+    p.ellipse(c.hc, c.ht + 1.6, 4, 2.2, litE(SEA, 0.6, 0.35))
+    p.set(c.hc + 2, c.ht - 1, SEA[3]!); p.set(c.hc + 3, c.ht - 1, SEA[2]!)
+    p.set(c.hc - 3, c.ht - 1, GOLD[3]!); p.set(c.hc - 3, c.ht - 2, GOLD[4]!)
+  },
+  propL: (p, c) => {
+    // a basket of herbs and roots
+    const [hx, hy] = c.handL
+    p.rect(hx - 2, hy + 1, 5, 3, WOOD[2]!)
+    p.rect(hx - 2, hy + 1, 5, 1, WOOD[3]!)
+    p.set(hx - 1, hy, GREEN[3]!); p.set(hx, hy - 1, GREEN[2]!); p.set(hx + 1, hy, GREEN[3]!); p.set(hx + 2, hy - 1, PLUM[3]!)
+  },
+}
+
+/** The Coral Atolls' pearl diver: a sea-green swimsuit, bare legs, goggles pushed up, a net of pearls. */
+const pearlDiverSpec: PersonSpec = {
+  skin: SKIN.tan!,
+  torso: SEA,
+  sleeve: SKIN.tan!,
+  hands: SKIN.tan!,
+  legs: SEA,
+  boots: SKIN.tan!,
+  bareLegs: true,
+  deco: (p, c) => {
+    // a shell necklace
+    for (let x = 6; x <= 9; x++) p.set(x, c.tt + (x === 6 || x === 9 ? 0 : 1), x % 2 ? '#f4e2d0' : '#e8a8a0')
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.tan!)
+    hairCap(p, c, HAIR.black!, -0.1, 0.4)
+    eyes(p, c, SKIN.tan!, { mouth: true, blush: true })
+    // diving goggles pushed up on the forehead
+    for (let x = c.hc - 4; x <= c.hc + 3; x++) p.set(x, c.ht + 2, SOOT[2]!)
+    p.rect(c.hc - 3, c.ht + 1, 2, 2, '#9ce0f0')
+    p.rect(c.hc + 1, c.ht + 1, 2, 2, '#9ce0f0')
+    p.set(c.hc - 3, c.ht + 1, '#e8fbff'); p.set(c.hc + 1, c.ht + 1, '#e8fbff')
+  },
+  propR: (p, c) => {
+    // a little net bag with pearls
+    const [hx, hy] = c.handR
+    p.rect(hx - 1, hy + 1, 4, 4, '#c8b48a')
+    for (const [x, y] of [[0, 2], [2, 2], [1, 3], [1, 4]] as const) p.set(hx - 1 + x, hy + 1 + y, '#fbf6f0')
+  },
+}
+
+/** The Crystal Isle's sage: a violet robe, a silver beard, a staff crowned with a glowing crystal. */
+const crystalSageSpec: PersonSpec = {
+  skin: SKIN.pale!,
+  torso: VIOLET,
+  sleeve: VIOLET,
+  hands: SKIN.pale!,
+  legs: VIOLET,
+  boots: SOOT,
+  skirt: { ramp: VIOLET, flare: 1.4, hem: '#8ef0ff' },
+  belt: '#8ef0ff',
+  deco: (p, c) => {
+    // crystal shards stitched on the robe
+    for (const [x, y] of [[5, 4], [10, 7], [6, 11], [9, 14]] as const) p.set(x, c.tt + y, '#b8f6ff')
+  },
+  head: (p, c) => {
+    faceBase(p, c, SKIN.pale!)
+    eyes(p, c, SKIN.pale!, { brow: HAIR.grey![3]! })
+    beard(p, c, HAIR.grey!, 5, true)
+    // a deep hood
+    p.ellipse(c.hc, c.ht + 2.4, 4.2, 3.2, (x, y, u, v) => (v < 0.15 || Math.abs(u) > 0.78 ? rampDither(VIOLET, clamp01(0.6 - u * 0.3 - v * 0.3), x, y) : null))
+  },
+  propL: (p, c) => {
+    // a staff crowned with a glowing crystal
+    const [hx, hy] = c.handL
+    for (let y = hy - 12; y <= hy + 7; y++) p.set(hx, y, WOOD[(y % 3) ? 1 : 2]!)
+    p.set(hx, hy - 13, '#5ee0f8'); p.set(hx, hy - 14, '#b8f6ff'); p.set(hx, hy - 15, '#5ee0f8')
+    p.set(hx - 1, hy - 14, '#2cb8e0'); p.set(hx + 1, hy - 14, '#2cb8e0')
+  },
+}
+
 /* ------------------------------ exports ------------------------------ */
 
 export const knightSprite: PixelSprite = walker(knightSpec)
@@ -1345,6 +1649,15 @@ export const beachcomberNpcSprite: PixelSprite = walker(beachcomberSpec)
 export const shepherdNpcSprite: PixelSprite = walker(shepherdSpec)
 export const perfumerNpcSprite: PixelSprite = walker(perfumerSpec)
 export const mycologistNpcSprite: PixelSprite = walker(mycologistSpec)
+export const shipwrightNpcSprite: PixelSprite = walker(shipwrightSpec)
+export const jarlNpcSprite: PixelSprite = walker(jarlSpec)
+export const nomadNpcSprite: PixelSprite = walker(nomadSpec)
+export const prospectorNpcSprite: PixelSprite = walker(prospectorSpec)
+export const pirateCaptainNpcSprite: PixelSprite = walker(pirateCaptainSpec)
+export const harbormasterNpcSprite: PixelSprite = walker(harbormasterSpec)
+export const herbalistNpcSprite: PixelSprite = walker(herbalistSpec)
+export const pearlDiverNpcSprite: PixelSprite = walker(pearlDiverSpec)
+export const crystalSageNpcSprite: PixelSprite = walker(crystalSageSpec)
 
 export const peopleSprites = {
   knight: knightSprite,
@@ -1366,4 +1679,13 @@ export const peopleSprites = {
   shepherdNpc: shepherdNpcSprite,
   perfumerNpc: perfumerNpcSprite,
   mycologistNpc: mycologistNpcSprite,
+  shipwrightNpc: shipwrightNpcSprite,
+  jarlNpc: jarlNpcSprite,
+  nomadNpc: nomadNpcSprite,
+  prospectorNpc: prospectorNpcSprite,
+  pirateCaptainNpc: pirateCaptainNpcSprite,
+  harbormasterNpc: harbormasterNpcSprite,
+  herbalistNpc: herbalistNpcSprite,
+  pearlDiverNpc: pearlDiverNpcSprite,
+  crystalSageNpc: crystalSageNpcSprite,
 }

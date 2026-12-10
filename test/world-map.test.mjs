@@ -55,8 +55,8 @@ for (const object of world.objects) {
 }
 
 test('world dimensions and ground rows are valid', () => {
-  assert.equal(world.width, 512, 'the world is 512 tiles wide')
-  assert.equal(world.height, 540, 'the world is 540 tiles tall')
+  assert.equal(world.width, 1024, 'the world is 1024 tiles wide')
+  assert.equal(world.height, 1024, 'the world is 1024 tiles tall')
   assert.equal(world.tileSize, 32)
   assert.equal(world.ground.length, world.height)
   for (const row of world.ground) {
@@ -71,7 +71,7 @@ test('world dimensions and ground rows are valid', () => {
 
 test('the twenty-four regions tile the map exactly', () => {
   const regions = regionData.regions
-  assert.equal(regions.length, 40, 'the world declares forty regions')
+  assert.equal(regions.length, 54, 'the world declares fifty-four regions')
   const covered = new Uint8Array(world.width * world.height)
   for (const region of regions) {
     assert.ok(region.x0 >= 0 && region.y0 >= 0 && region.x1 < world.width && region.y1 < world.height)
@@ -111,7 +111,7 @@ test('lake, rivers, delta, and sea form one connected waterway', () => {
       if (fluidChars.has(world.ground[y][x])) fluidTiles.push({ x, y })
     }
   }
-  assert.equal(fluidTiles.length, 68732, 'the waterway should carry 68732 fluid tiles')
+  assert.equal(fluidTiles.length, 519752, 'the waterway should carry 519752 fluid tiles')
 
   const fluidKeys = new Set(fluidTiles.map(({ x, y }) => `${x},${y}`))
   const queue = [fluidTiles[0]]
@@ -205,13 +205,20 @@ test('every landmark is reachable from spawn', () => {
   }
   for (const key of solidTiles.keys()) blocked.add(key)
 
+  // A ferry is an edge: ring the bell at one pier and you step off at the other.
+  const ferryHops = new Map()
+  for (const ferry of world.ferries ?? []) {
+    const a = `${ferry.a.x},${ferry.a.y}`
+    const b = `${ferry.b.x},${ferry.b.y}`
+    ferryHops.set(a, [...(ferryHops.get(a) ?? []), [ferry.b.x, ferry.b.y]])
+    ferryHops.set(b, [...(ferryHops.get(b) ?? []), [ferry.a.x, ferry.a.y]])
+  }
   const queue = [[world.spawn.x, world.spawn.y]]
   const visited = new Set([`${world.spawn.x},${world.spawn.y}`])
   while (queue.length > 0) {
     const [x, y] = queue.shift()
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nextX = x + dx
-      const nextY = y + dy
+    const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy])
+    for (const [nextX, nextY] of [...steps, ...(ferryHops.get(`${x},${y}`) ?? [])]) {
       const key = `${nextX},${nextY}`
       if (nextX < 0 || nextX >= world.width || nextY < 0 || nextY >= world.height) continue
       if (blocked.has(key) || visited.has(key)) continue
@@ -254,13 +261,33 @@ test('the landmark roster carries exactly the sixty-four named places', () => {
     'lavenderRows', 'perfumery', 'lavendaleMill', 'honeyHives',
     'bambooShrine', 'moonPond', 'mistFalls', 'teaPavilion',
     'toadstoolVillage', 'wispPond', 'glowcapGrove', 'faeCircle',
-    'lagoonVillage', 'turtleAtoll', 'pearlReef', 'coralCauseway'
+    'lagoonVillage', 'turtleAtoll', 'pearlReef', 'coralCauseway',
+    // The vast lands: the eastern continent and the southern seas.
+    'fjordhold', 'yakPastures', 'iceHoles', 'fjordSpring',
+    'auroraFields', 'mammothTrail', 'iglooCamp', 'needleIce',
+    'wateringHole', 'nomadCamp', 'acaciaGrove', 'longGrassRise',
+    'redMesa', 'canyonOutpost', 'echoGorge', 'boneFlats',
+    'saltmereQuay', 'shipyard', 'fishMarket', 'harbourBridge',
+    'stiltTown', 'crocCreek', 'glowflyBend', 'mangroveMaze',
+    'blackflagFort', 'treasureBeach', 'skullRock', 'rumrunnerWreck',
+    'whaleRock', 'spoutingGrounds', 'whaleWalkLanding',
+    'standingStones', 'heatherfellVillage', 'greyCairns', 'heatherKeep',
+    'drownedTemple', 'fallenKing', 'columnIsle', 'serpentShoals',
+    'ghostHarbour', 'mistGraves', 'hollowIsle', 'wispLights',
+    'greatAtoll', 'turtleBeach', 'coralGardens', 'palmIslet',
+    'jungleTemple', 'emeraldFalls', 'greenRiver', 'treantGrove',
+    'crystalCaves', 'starshardCrater', 'prismSpires', 'crystalRuneRing',
+    // The set pieces of the vast lands: the boss lairs, then the story places round each heart.
+    'trollCave', 'giantsThrone', 'lionRock', 'banditHideout', 'snapjawPool', 'ravenKeep',
+    'drownedThrone', 'phantomPier', 'jadePyramid', 'prismCitadel',
+    'longshipHarbour', 'mammothGraveyard', 'deadwaterMine', 'saltmereFort', 'saltmereSquare', 'swampShrine',
+    'piratesDock', 'driftingBazaar', 'pearlhaven', 'explorersCamp'
   ]
   for (const id of required) {
     assert.equal(ids.has(id), true, `world needs a ${id} landmark`)
   }
-  assert.equal(ids.size, 127, 'the landmark roster should carry exactly the hundred and twenty-seven named ids')
-  assert.equal(world.landmarks.length, 127, 'the landmark roster should not duplicate ids')
+  assert.equal(ids.size, 202, 'the landmark roster should carry exactly the two hundred and two named ids')
+  assert.equal(world.landmarks.length, 202, 'the landmark roster should not duplicate ids')
 })
 
 test('the great structures sit at their region-scale footprints', () => {
@@ -299,7 +326,7 @@ test('the great structures sit at their region-scale footprints', () => {
 test('the castle is the largest structure in the world', () => {
   // The curtain wall ring owns the whole plateau spur.
   assert.equal(objectsOf('castleWall').length >= 100, true, 'the curtain wall runs around the whole grounds')
-  assert.equal(objectsOf('tower').length, 8, 'the fortress keeps eight towers')
+  assert.equal(objectsOf('tower').filter((t) => t.x < 512 && t.y < 540).length, 8, 'the fortress keeps eight towers')
   // The keep is the largest single building; natural formations are excluded.
   const buildingTypes = new Set([
     'cottage', 'house', 'barn', 'store', 'keep', 'gatehouse', 'chapel', 'stable',
@@ -393,7 +420,7 @@ test('the southern wave carries its creature and structure floors', () => {
 
 test('object footprints stay in bounds, avoid water, cliffs, lava, crossings, and lanes, and anchors are unique', () => {
   const anchors = new Set()
-  const waterDwellers = new Set(['koi', 'bass', 'minnow', 'lily', 'crocodile', 'seaSerpent', 'glowCoral', 'buoy'])
+  const waterDwellers = new Set(['koi', 'bass', 'minnow', 'lily', 'crocodile', 'seaSerpent', 'glowCoral', 'buoy', 'galleon', 'pirateShip', 'ghostShip', 'sailboat', 'whale', 'longship', 'raftHouse', 'giantClam', 'manOWar', 'carrack', 'pierPost', 'ferryBoat'])
   const shoreDwellers = new Set(['gull'])
   const waterStructures = new Set(['waterWheelHouse'])
 
@@ -494,6 +521,45 @@ test('every bridge connects walkable banks and keeps its approaches clear', () =
     else for (let i = 0; i < w; i++) approaches.push([x + i, y - 1], [x + i, y + h])
     for (const [ax, ay] of approaches) {
       assert.equal(solid.has(`${ax},${ay}`), false, `a solid prop blocks the bridge at (${x},${y}) from (${ax},${ay})`)
+    }
+  }
+})
+
+test('the ferries land on walkable piers with a bell at each end', () => {
+  const ferries = world.ferries ?? []
+  assert.ok(ferries.length >= 15 && ferries.length <= 30, `the seas need 15 to 30 ferry routes, found ${ferries.length}`)
+  const ids = new Set()
+  const bells = objectsOf('ferryBell')
+  for (const ferry of ferries) {
+    assert.equal(ids.has(ferry.id), false, `ferry ${ferry.id} is listed twice`)
+    ids.add(ferry.id)
+    assert.ok(typeof ferry.name === 'string' && ferry.name.length > 0, `ferry ${ferry.id} needs a name`)
+    for (const end of [ferry.a, ferry.b]) {
+      const tile = world.ground[end.y]?.[end.x]
+      assert.equal(walkableGround.has(tile), true, `ferry ${ferry.id} ends on blocked ground at (${end.x},${end.y})`)
+      assert.equal(solidTiles.has(`${end.x},${end.y}`), false, `ferry ${ferry.id} ends inside a solid prop at (${end.x},${end.y})`)
+      const bell = bells.some((b) => Math.abs(b.x - end.x) <= 2 && Math.abs(b.y - end.y) <= 2)
+      assert.equal(bell, true, `ferry ${ferry.id} needs a ferry bell within two tiles of (${end.x},${end.y})`)
+    }
+  }
+})
+
+test('no bridge in the new lands runs longer than ten tiles', () => {
+  const isOld = (x, y) => x < 512 && y < 540
+  for (let y = 0; y < world.height; y++) {
+    const row = world.ground[y]
+    for (let x = 0; x < world.width; x++) {
+      if (row[x] !== 'B') continue
+      if (x === 0 || row[x - 1] !== 'B') {
+        let end = x
+        while (end + 1 < world.width && row[end + 1] === 'B') end++
+        if (!(isOld(x, y) && isOld(end, y))) assert.ok(end - x + 1 <= 10, `bridge at (${x},${y}) runs ${end - x + 1} tiles east`)
+      }
+      if (y === 0 || world.ground[y - 1][x] !== 'B') {
+        let end = y
+        while (end + 1 < world.height && world.ground[end + 1][x] === 'B') end++
+        if (!(isOld(x, y) && isOld(x, end))) assert.ok(end - y + 1 <= 10, `bridge at (${x},${y}) runs ${end - y + 1} tiles south`)
+      }
     }
   }
 })

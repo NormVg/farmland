@@ -2,7 +2,8 @@
  * Ambient life: small things happening on their own, so the world feels
  * lived in even when you stand still.
  *
- * - Sailboats tack back and forth along the open water.
+ * - Sailboats tack back and forth along the open water; on the widest
+ *   seas a tall ship sails among them.
  * - Fish leap from the water near you, with a splash.
  * - Hot-air balloons lift off the Balloon Field and drift across the world,
  *   their shadows sliding over the land below.
@@ -28,7 +29,7 @@ export interface AmbientView {
   u: number
 }
 
-interface Lane { y: number; x0: number; x1: number; speed: number; phase: number; sail: string; boats: number }
+interface Lane { y: number; x0: number; x1: number; speed: number; phase: number; sail: string; boats: number; ship: boolean }
 interface Spot { x: number; y: number }
 
 function hash(a: number, b: number, s = 0): number {
@@ -53,7 +54,9 @@ export class AmbientLife {
     lanternSpots: readonly Spot[],
     balloonHome: Spot | null,
     /** The balloon sprite frame, drawn at sprite scale. */
-    private readonly balloonSprite: (frame: number) => HTMLCanvasElement | null
+    private readonly balloonSprite: (frame: number) => HTMLCanvasElement | null,
+    /** A tall ship's frame, mirrored to sail right; drawn at sprite scale. */
+    private readonly shipSprite: (frame: number, mirror: boolean) => HTMLCanvasElement | null = () => null
   ) {
     this.lanterns = lanternSpots.map((s) => ({ x: (s.x + 0.5) * tile, y: (s.y + 0.5) * tile }))
     this.balloonHome = balloonHome ? { x: (balloonHome.x + 0.5) * tile, y: balloonHome.y * tile } : null
@@ -75,7 +78,9 @@ export class AmbientLife {
             speed: 10 + hash(x, y, 4) * 12,
             phase: hash(x, y, 5) * 1000,
             sail: SAILS[Math.floor(hash(x, y, 6) * SAILS.length)]!,
-            boats: Math.max(1, Math.floor(len / 34))
+            boats: Math.max(1, Math.floor(len / 34)),
+            // Only the open sea is wide enough for a galleon to come about.
+            ship: len >= 64 && ground[y - 2]?.charAt(x + (len >> 1)) === '~' && ground[y + 2]?.charAt(x + (len >> 1)) === '~' && hash(x, y, 7) < 0.6
           })
         }
         x = e
@@ -116,6 +121,7 @@ export class AmbientLife {
         const sy = Math.round(lane.y - v.camY + Math.sin(t * 1.6 + lane.phase) * u * 0.6)
         if (sx < -40 || sx > v.w + 40) continue
         const dir = forward ? 1 : -1
+        if (lane.ship && b === 0 && this.drawShip(ctx, sx, sy, dir, t, u)) continue
         // wake
         ctx.fillStyle = 'rgba(255,255,255,0.45)'
         for (let i = 1; i <= 3; i++) {
@@ -144,6 +150,21 @@ export class AmbientLife {
         ctx.fillRect(sx + (dir > 0 ? -2 : 1) * u, sy - 11 * u, 2 * u, u)
       }
     }
+  }
+
+  /** A galleon under sail with a long white wake. False if there is no art for it. */
+  private drawShip(ctx: CanvasRenderingContext2D, sx: number, sy: number, dir: number, t: number, u: number): boolean {
+    const canvas = this.shipSprite(Math.floor(t / 1.4) % 2, dir > 0)
+    if (!canvas) return false
+    ctx.fillStyle = 'rgba(255,255,255,0.4)'
+    for (let i = 1; i <= 6; i++) {
+      const wx = sx - dir * (canvas.width * 0.42 + i * 6 * u)
+      const off = (Math.floor(t * 3 + i) % 2) * u
+      ctx.fillRect(wx, sy + 2 * u + off, 3 * u, u)
+      ctx.fillRect(wx, sy + 6 * u - off, 3 * u, u)
+    }
+    ctx.drawImage(canvas, Math.round(sx - canvas.width / 2), Math.round(sy - canvas.height + 8 * u))
+    return true
   }
 
   /* --------------------------- leaping fish --------------------------- */

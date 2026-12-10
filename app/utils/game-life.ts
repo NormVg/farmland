@@ -24,6 +24,29 @@ export function rollCatch(r: number): ItemId | 'junk' {
   return 'fish'
 }
 
+/** Fish that only bite in some waters, by region id. */
+export const REGIONAL_FISH: readonly { item: ItemId; regions: readonly string[] }[] = [
+  { item: 'icefish', regions: ['frostfjord', 'aurora-tundra', 'frozen-crags', 'old-peaks', 'starfall-highlands', 'cloudwool-downs'] },
+  { item: 'parrotfish', regions: ['coral-coast', 'turquoise-lagoon', 'coral-atolls', 'seashell-isles', 'corsair-isles', 'sunken-kingdom', 'whalesong-sea'] },
+  { item: 'mudEel', regions: ['mistwillow-marsh', 'mangrove-bayou'] }
+]
+/** How often a plain fish turns out to be the local kind. */
+export const REGIONAL_CHANCE = 0.3
+
+/** The local fish of a region, if its waters have one. */
+export function regionalFish(region: string | null | undefined): ItemId | null {
+  if (!region) return null
+  return REGIONAL_FISH.find((f) => f.regions.includes(region))?.item ?? null
+}
+
+/** A catch in a given region: a plain fish is sometimes the local kind. */
+export function rollRegionalCatch(r: number, r2: number, region: string | null | undefined): ItemId | 'junk' {
+  const got = rollCatch(r)
+  if (got !== 'fish') return got
+  const local = regionalFish(region)
+  return local && r2 < REGIONAL_CHANCE ? local : got
+}
+
 /** Milliseconds the float sits before a bite, and the window to strike. */
 export const BITE_MIN_MS = 1600
 export const BITE_MAX_MS = 4200
@@ -44,7 +67,10 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'stew', needs: { fish: 1, carrot: 1, glowcap: 1 }, makes: 'heartyStew' },
   { id: 'feast', needs: { bigFish: 1 }, makes: 'feast' },
   { id: 'sushi', needs: { goldenFish: 1 }, makes: 'goldenSushi' },
-  { id: 'pie', needs: { pumpkin: 1, carrot: 1 }, makes: 'pumpkinPie' }
+  { id: 'pie', needs: { pumpkin: 1, carrot: 1 }, makes: 'pumpkinPie' },
+  { id: 'chowder', needs: { icefish: 1, carrot: 1 }, makes: 'frostChowder' },
+  { id: 'skewer', needs: { parrotfish: 1 }, makes: 'reefSkewer' },
+  { id: 'eelPie', needs: { mudEel: 1, pumpkin: 1 }, makes: 'eelPie' }
 ]
 
 /** How long a meal takes over the fire. */
@@ -82,7 +108,10 @@ export const FOOD: readonly FoodDef[] = [
   { item: 'feast', heal: 10, fill: 100 },
   { item: 'goldenSushi', heal: 24, fill: 100, buff: { id: 'lucky', ms: 120000 } },
   { item: 'pumpkinPie', heal: 6, fill: 90, buff: { id: 'mending', ms: 150000 } },
-  { item: 'apple', heal: 1, fill: 18 }
+  { item: 'apple', heal: 1, fill: 18 },
+  { item: 'frostChowder', heal: 6, fill: 50, buff: { id: 'mending', ms: 90000 } },
+  { item: 'reefSkewer', heal: 6, fill: 30 },
+  { item: 'eelPie', heal: 4, fill: 60, buff: { id: 'lucky', ms: 60000 } }
 ]
 
 export const BUFFS: Readonly<Record<BuffId, { name: string; text: string }>> = {
@@ -129,7 +158,10 @@ export const SELL_PRICES: Partial<Record<ItemId, number>> = {
   goldenFish: 80,
   carrot: 5,
   pumpkin: 14,
-  glowcap: 6
+  glowcap: 6,
+  icefish: 9,
+  parrotfish: 10,
+  mudEel: 8
 }
 
 /** Market stalls by colour. */
@@ -183,6 +215,8 @@ export const BOUNTIES: readonly BountyDef[] = [
 export interface TrophyStats {
   totalKills: number
   bosses: number
+  /** Bosses of the vast lands beaten, out of eleven. */
+  vastBosses: number
   chests: number
   relics: number
   gates: number
@@ -202,7 +236,9 @@ export const TROPHIES: readonly { id: string; name: string; text: string; test: 
   { id: 'first-blood', name: 'First Swing', text: 'Defeat your first monster', test: (s) => s.totalKills >= 1 },
   { id: 'centurion', name: 'Centurion', text: 'Defeat 100 monsters', test: (s) => s.totalKills >= 100 },
   { id: 'kingslayer', name: 'Kingslayer', text: 'Defeat a boss', test: (s) => s.bosses >= 1 },
-  { id: 'crowns', name: 'Three Crowns', text: 'Defeat all three bosses', test: (s) => s.bosses >= 3 },
+  { id: 'crowns', name: 'Three Crowns', text: 'Defeat three bosses', test: (s) => s.bosses >= 3 },
+  { id: 'far-crowns', name: 'Far-Flung Crowns', text: 'Defeat five bosses of the vast lands', test: (s) => s.vastBosses >= 5 },
+  { id: 'vast-hero', name: 'Hero of the Vast Lands', text: 'Defeat all eleven bosses of the vast lands', test: (s) => s.vastBosses >= 11 },
   { id: 'night-owl', name: 'Night Owl', text: 'Defeat 20 monsters after dark', test: (s) => s.nightKills >= 20 },
   { id: 'treasure', name: 'Treasure Nose', text: 'Open 15 chests', test: (s) => s.chests >= 15 },
   { id: 'relics', name: 'Keeper of Relics', text: 'Find all 12 relics', test: (s) => s.relics >= 12 },

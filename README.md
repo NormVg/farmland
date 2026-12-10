@@ -35,8 +35,8 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 
 ### ⚔️ Adventure
 - **Light, snappy combat.** Swing your sword with `F`. Hits freeze for a beat and the camera jolts, so every strike lands with weight. Knock thrown bones out of the air.
-- **Six kinds of foes** (slimes, fire slimes, bats, skeletons, wraiths, scorpions) roam every wild region. **Villages are always safe.**
-- **Three bosses**: the King of Slimes (splits when struck), the Bone King (bone volleys) and the Wraith Queen (cursed orbs).
+- **Sixteen kinds of foes.** Slimes, fire slimes, bats, skeletons, wraiths and scorpions roam the old lands; out in the vast lands you meet ice wolves, hyenas, knife-throwing bandits, pirates, crabs, ravens, vipers, crystal shardlings, drowned knights and bog slimes. **Villages and towns are always safe.**
+- **Fourteen bosses**, each waiting in its own lair: the King of Slimes, the Bone King and the Wraith Queen, then the Frost Troll, the Ice Wyrm, the Dune Lion, the Bandit King, Old Snapjaw, Captain Bones, the Raven Knight, the Drowned King, the Phantom Captain, the Jade Guardian and the Crystal Colossus. Each has a title banner and a one-time reward; beat them all to become **Hero of the Vast Lands**.
 - **Twenty quests** from the people of the world, starting with Elder Bram in Hearthwick. A bouncing **!** marks anyone with work for you.
 - **Bounty boards** in five towns hand out endless repeatable jobs.
 - **Dangerous nights**: wraiths and bats rise after dark and monsters grow bold, but coins drop double.
@@ -45,9 +45,11 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 - **Grow stronger** with heart containers, from 3 hearts up to 12.
 
 ### 🗺️ Exploration
-- **40 regions, 127 landmarks.** Snowy peaks, a dragon's gorge, a haunted jungle, a walled castle, volcanoes, a fae forest, a coral coast, a gothic night realm, desert temple ruins and a Roman city. Beyond the old edges lie the gentle far country: alpine highlands, sheep downs, a lantern marsh, apple orchards, cherry-blossom terraces, a fishing coast and a chain of sandy isles. Further still, across the channel and the southern sea, lie the wildlands: autumn maple woods, lavender fields, a misty bamboo vale, a giant-mushroom hollow and a turquoise lagoon.
+- **54 regions, 202 landmarks, on a 1024×1024 world.** Snowy peaks, a dragon's gorge, a haunted jungle, a walled castle, volcanoes, a fae forest, a coral coast, a gothic night realm, desert temple ruins and a Roman city. Beyond the old edges lie the gentle far country: alpine highlands, sheep downs, a lantern marsh, apple orchards, cherry-blossom terraces, a fishing coast and a chain of sandy isles. Further still, across the channel and the southern sea, lie the wildlands: autumn maple woods, lavender fields, a misty bamboo vale, a giant-mushroom hollow and a turquoise lagoon. Beyond them lie the **vast lands**: fourteen themed places, each built around a set piece, from a Viking stronghold and a frontier boomtown to a sunken palace, a jade jungle pyramid and a crystal citadel.
 - **33 treasure chests, 12 golden relics, 3 sealed vaults.** Your collection is tracked in your bag.
-- **12 portal gates** link the corners of the world. Step in and wake up somewhere new, and watch the jump streak across your minimap.
+- **50 portal gates**, one in every land. Step in and wake up somewhere new: the gates shuffle, so you are sent somewhere you haven't been lately.
+- **25 ferry routes** cross the open sea. Ring the bell on a pier, pay 5 coins (free if you're broke), and sail across with Willow on deck. Near islands are joined by sandbar causeways and stepping-stone islets; ferry lanes are dotted on the maps.
+- **A minimap that follows you**, zoomed to the land around your feet; the full world map is on `M`.
 - **A journal of discoveries.** Every place you find is pinned on the world map (`M`).
 
 ### 🌾 Life in the world
@@ -63,7 +65,8 @@ And if you just want to relax? Put the controls down. After a few seconds the he
   - **gifts** she brings you
   - a **treasure nose** that points to hidden chests
   - a night-time **hiss** that scares monsters away
-- **Riding**: win over a horse with a carrot, then press `R` anywhere to whistle and ride at double speed.
+- **Riding**: win over a horse with a carrot, then press `R` anywhere to whistle and ride at double speed. Out in the vast lands, win a yak with an apple (snow), a camel with a pumpkin (desert), and a sea turtle with three fish; or buy a boat from the shipwright in Port Saltmere and sail anywhere.
+- **Treasure**: dig spots hide coins and relics on the beaches of the corsair isles and beyond. The **Field Guide** (`G`) records every creature, fish and plant you meet.
 - **Homes with owners**: every village house, cottage, hut and tent belongs to someone. Each has its own roof colour, facing and yard (mailboxes, woodpiles, flower boxes, lanterns). Knock and the owner answers in their own words; quest givers live near their posts.
 - **Sleeping**: sleep in any cottage or tent at night. The moon rises into the sun and you wake on a new day, rested and healed, with a new respawn point. Nap in the day to top up.
 - **The far country**: shake apple trees in the orchards, comb the isles for seashells, gather glowing moon petals, soak in the Cloudsteam Spring (full hearts), sip blossom tea at the Petal Teahouse (energy), use the observatory's telescope at night to find hidden places, and ride a balloon to spot every place for miles. Five new villagers have quests for you.
@@ -72,14 +75,15 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 
 ### 🌙 A living world
 - **Day and night.** An eight-minute day, golden hours, and a deep blue night lit by lamps, campfires, lava and glowing crystals.
-- **Weather and air.** Drifting clouds, rain showers, snow, embers, cherry petals and fireflies.
+- **Weather and air.** Drifting clouds, rain showers, snow, embers, cherry petals and fireflies; auroras over the north, sea fog round the ghost isles, heat haze over the savanna, and glowing seas at night.
+- **Deep water.** The sea shades from bright shallows to dark depths, and fish swim beneath the surface, darting and rising to show their colours.
 - **270 things to interact with.** Sit on benches, pet the animals, ring the bell, toss a coin in the fountain, taunt the sea serpent, knock on the haunted manor.
 - **Things happen on their own.** Sailboats tack across the sea, fish leap, hot-air balloons drift over the land with their shadows sliding below, birds fly past in V's, paper lanterns rise off the lakes at dusk, and shooting stars cross the night.
 - **A companion cat** who follows you everywhere, even through portals.
 - **A world that plays itself.** Go idle and the autopilot takes over: it runs errands, swings at monsters it passes, eats when hungry, grills fish at campfires and looks after Willow. It only goes near places you found on foot and never discovers anything for you, and while it drives, coins and Willow's bond come in at half rate, so playing yourself is always worth more. Touch anything and it hands control straight back.
 
 ### 🎧 Sound
-- **A calm lo-fi chiptune soundtrack**, composed live in your browser, with its own on/off button.
+- **A chiptune soundtrack that changes with the land**: eight moods, from meadow and harbour to frost, desert and the haunted dark, composed live in your browser and crossfading as you travel, with its own on/off button.
 - **Fully procedural ambience.** Wind, river, sea, footsteps and the cat's meow are all synthesized on the fly. There isn't a single audio file in the project.
 
 ## 🏰 The world
@@ -105,6 +109,9 @@ And if you just want to relax? Put the controls down. After a few seconds the he
 | **The Far North** | **Starfall Highlands** (an observatory, a mirror tarn, moon petals, a hot spring) and the **Cloudwool Downs** (sheep, a shepherd, the Balloon Field) |
 | **The Far West** | **Mistwillow Marsh** round Lantern Lake, with its boardwalk and ferryman, and the **Applewood Orchards** with a cider barn and honey meadow |
 | **The Far Shore** | The **Sakura Terraces** (teahouse, koi pond, raked garden), the **Gullwing Coast** lighthouse and harbour, and the **Seashell Isles**, reached by a long causeway from Hearthwick |
+| **The Vast North-East** | **Frostfjord** (Jarlhold, a walled Viking stronghold with a mead hall and a longship quay; the Frost Troll), the **Aurora Tundra** (the Giant's Throne in a ring of ice spires, a mammoth graveyard; the Ice Wyrm), the **Sunscorch Savanna** (Sunstone Kraal round a giant baobab, giraffes, zebras and elephants at the watering hole; the Dune Lion) and the **Redrock Canyons** (Deadwater Gulch, a frontier town with a saloon, sheriff and a rail line to the mine; the Bandit King) |
+| **Port Saltmere** | A walled harbour city: a fort, a shipyard, warehouses, a fountain square, and a bay of piers where a man-o'-war, carracks and galleons are berthed. Safe, and home to the shipwright |
+| **The Southern Seas** | **Mangrove Bayou** (a stilt town; Old Snapjaw), the **Corsair Isles** (Blackflag Fort and Skull Rock; Captain Bones), the **Whalesong Sea** (the Drifting Bazaar, a market of rafts), **Heatherfell Moors** (Ravenmoor, a henge and a ruined keep; the Raven Knight), the **Sunken Kingdom** (the Drowned Palace; the Drowned King), the **Fogbound Isles** (Ghost Harbour; the Phantom Captain), the **Coral Atolls** (Pearlhaven and its coral palace), the **Emerald Isle** (the Temple of the Jade Serpent; the Jade Guardian) and the **Crystal Isle** (the Prism Citadel; the Crystal Colossus) |
 | **The Wildlands** | Over the eastern channel: **Emberleaf Hollow** (red and gold maples, a mill, Ember Falls), **Lavendale** (lavender rows, windmills, the perfumery) and **Mistbamboo Vale** (a moon pond, a shrine, a tea pavilion). Over the southern sea from the isles: **Glowcap Hollow** (toadstool houses, a wisp pond) and **The Turquoise Lagoon** (a stilt village, sea turtles, a pearl reef, the Coral Causeway) |
 
 ## 🎮 How to play
@@ -155,7 +162,7 @@ Farmland uses **no game engine.** Everything is built from scratch: a custom can
 - **Atmosphere** (`app/utils/world-atmosphere.ts`): the clock, the light map (ambient multiply plus additive glows), cloud shadows, weather and pooled particles; it adds about 1–2 ms per frame.
 - **Collision rules** live in one file, `app/utils/world-rules.json`, read by the game, the assembler and the tests.
 - **Sprites**: pure data — equal-width row strings plus palettes. Large buildings are composed programmatically from stone and timber runs; small critters are hand-authored.
-- **Map**: `app/utils/world-map.json` — 540 rows of 512 ground characters, ~12,400 objects, 127 landmarks, assembled from twenty region fragments by `scripts/assemble-world.mjs`, then grown east and south with eight more regions, the portal gates and the adventure placements, and finally grown on every side by the far country (the old map now sits at offset 48,40; `app/utils/world-shift.ts` migrates older saves), then grown east and south once more by the wildlands, without moving anything already there. Deck characters (`B` bridge, `D` dam, `A` arch) are walkable water crossings drawn as whole spans; `n` is snow, `v` is blocked lava.
+- **Map**: `app/utils/world-map.json` — 1024 rows of 1024 ground characters, ~25,800 objects, 202 landmarks and 25 ferry routes, assembled from twenty region fragments by `scripts/assemble-world.mjs`, then grown east and south with eight more regions, the portal gates and the adventure placements, and finally grown on every side by the far country (the old map now sits at offset 48,40; `app/utils/world-shift.ts` migrates older saves), then grown east and south once more by the wildlands, and finally doubled to 1024×1024 by the vast lands, without moving anything already there. It ships to the browser as a JSON string (parsed faster than code), and the minimap and world map are painted from pixel buffers. Deck characters (`B` bridge, `D` dam, `A` arch) are walkable water crossings drawn as whole spans; `n` is snow, `v` is blocked lava.
 - **Audio**: a Web Audio graph built after the first user gesture (`app/composables/useWorldSounds.ts`), with distance-gated ambience bands for the river, sea, and landmarks.
 
 ### Project structure
@@ -233,7 +240,7 @@ pnpm dev
 pnpm build
 node .output/server/index.mjs
 
-# map, interaction, story and engine suite (41 tests)
+# map, interaction, story and engine suite (68 tests)
 pnpm test
 
 # type check (vue-tsc)

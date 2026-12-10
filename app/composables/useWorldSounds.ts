@@ -70,6 +70,7 @@ import {
 
 /** Custom sound ids, kept local so the world layer never needs them. */
 const MOVE_SOUND_ID = 'pw-move'
+const HOOF_SOUND_ID = 'pw-hoof'
 const RUSTLE_SOUND_ID = 'pw-rustle'
 const INTERACT_SOUND_ID = 'pw-interact'
 const LANDMARK_SOUND_ID = 'pw-landmark'
@@ -200,6 +201,19 @@ function moveStep (synth: SynthContext): void {
     freqRampTo: 320,
     q: 0.8,
     peak: 0.11 * synth.volume
+  })
+}
+
+/** A hoof on the ground: a short woody clop, brighter than a footstep. */
+function hoofStep (synth: SynthContext): void {
+  synthHelpers.noiseBurst(synth, {
+    duration: 0.05 * synth.params.decayMult,
+    expDiv: 42,
+    filterType: 'bandpass',
+    filterFreq: 1250 * synth.params.pitchMult,
+    freqRampTo: 700,
+    q: 2.2,
+    peak: 0.1 * synth.volume
   })
 }
 
@@ -925,6 +939,7 @@ function ensureEngine (): void {
   })
 
   registerSound(MOVE_SOUND_ID, moveStep, { throttleMs: 240 })
+  registerSound(HOOF_SOUND_ID, hoofStep, { throttleMs: 150 })
   registerSound(RUSTLE_SOUND_ID, leafRustle, { throttleMs: 500 })
   registerSound(INTERACT_SOUND_ID, interactCue, { throttleMs: 140 })
   registerSound(LANDMARK_SOUND_ID, landmarkChime, { throttleMs: 500 })
@@ -1510,6 +1525,8 @@ export function useWorldSounds (): WorldSounds {
       y: number
       /** True while walking; a final false arrives within ~400 ms of stopping. */
       moving: boolean
+      /** In the saddle on land (hooves), afloat on a water mount (silent), or on foot. */
+      riding?: 'land' | 'water'
     }
 
     /** Payload of the gameplay agent's `pw:landmark` window event. */
@@ -1572,7 +1589,8 @@ export function useWorldSounds (): WorldSounds {
       const tileSize = worldMap.tileSize > 0 ? worldMap.tileSize : 1
       updateProximity(detail.x / tileSize, detail.y / tileSize)
       if (detail.moving === true && !muted.value) {
-        playMove()
+        if (detail.riding === 'land') playUISound(HOOF_SOUND_ID, { randomize: true })
+        else if (detail.riding !== 'water') playMove()
       }
     }
     window.addEventListener('pw:player-move', onPlayerMove)

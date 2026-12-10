@@ -11,6 +11,7 @@ export type ItemId =
   | 'carrotSoup' | 'heartyStew' | 'goldenSushi'
   | 'pumpkinSeeds' | 'pumpkin' | 'pumpkinPie'
   | 'apple' | 'seashell' | 'moonPetal'
+  | 'icefish' | 'parrotfish' | 'mudEel' | 'frostChowder' | 'reefSkewer' | 'eelPie'
 
 export interface ItemDef {
   name: string
@@ -47,10 +48,36 @@ export const ITEMS: Readonly<Record<ItemId, ItemDef>> = {
   pumpkinPie: { name: 'Pumpkin Pie', icon: 'iconPie', description: 'Heals 3 hearts, fills you up, and mends you for a long while.', stack: true },
   seeds: { name: 'Carrot Seeds', icon: 'iconSeeds', description: 'Plant them on soil at your homestead (E on bare soil).', stack: true },
   carrot: { name: 'Carrot', icon: 'iconCarrot', description: 'Horses love them. Sell, or eat for half a heart.', stack: true },
-  horseshoe: { name: 'Horse Whistle', icon: 'iconHorseshoe', description: 'Your horse comes when called. Press R to ride.', stack: false }
+  horseshoe: { name: 'Horse Whistle', icon: 'iconHorseshoe', description: 'Your horse comes when called. Press R to ride.', stack: false },
+  icefish: { name: 'Icefish', icon: 'iconIcefish', description: 'A glassy fish from the cold north. Cook it into chowder with a carrot.', stack: true },
+  parrotfish: { name: 'Parrotfish', icon: 'iconParrotfish', description: 'A bright reef fish from the coral seas. Grill it on a skewer.', stack: true },
+  mudEel: { name: 'Mud Eel', icon: 'iconEel', description: 'A slippery marsh eel. Bake it in a pie with a pumpkin.', stack: true },
+  frostChowder: { name: 'Frost Chowder', icon: 'iconChowder', description: 'Heals 3 hearts, fills you up, and mends you for a long while.', stack: true },
+  reefSkewer: { name: 'Reef Skewer', icon: 'iconSkewer', description: 'A big heal: 3 hearts at once.', stack: true },
+  eelPie: { name: 'Eel Pie', icon: 'iconEelPie', description: 'Heals 2 hearts, fills you right up, and brings luck for a minute.', stack: true }
 }
 
 export type AbilityId = 'dash' | 'swim' | 'unseal' | 'ride'
+
+/** Everything you can ride. The horse comes with the 'ride' ability; the rest are won out in the world. */
+export type MountId = 'horse' | 'yak' | 'camel' | 'turtle' | 'boat'
+
+/** What each mount is, how you win it and what it is good at. */
+export const MOUNTS: Readonly<Record<MountId, { name: string; sprite: string; water: boolean; how: string; perk: string }>> = {
+  horse: { name: 'Horse', sprite: 'horse', water: false, how: 'Bring a horse a carrot.', perk: 'Fastest on grass and lanes.' },
+  yak: { name: 'Woolly Yak', sprite: 'yak', water: false, how: 'Bring a yak an apple, up in the snow.', perk: 'Sure-footed on snow and ice; you tire slower in the cold.' },
+  camel: { name: 'Camel', sprite: 'camel', water: false, how: 'Bring a camel a pumpkin, out on the sand.', perk: 'Quick on sand; hunger barely drains in the desert.' },
+  turtle: { name: 'Giant Sea Turtle', sprite: 'giantTurtle', water: true, how: 'Feed a sea turtle three fish.', perk: 'Carries you across the sea.' },
+  boat: { name: 'Sailboat', sprite: 'sailboat', water: true, how: 'Buy one from the shipwright in Port Saltmere.', perk: 'The fastest way across open water.' }
+}
+/** What the shipwright asks for a boat. */
+export const BOAT_PRICE = 120
+
+/** What a foe throws: bones, cursed orbs, knives, crystal or ice shards, pistol shot. */
+export type ProjectileKind = 'bone' | 'orb' | 'knife' | 'shard' | 'shot'
+
+/** A boss's one-time spoils on its first defeat. */
+export interface BossReward { coins: number; item?: ItemId; count?: number; text: string }
 
 export interface EnemyDef {
   name: string
@@ -67,9 +94,9 @@ export interface EnemyDef {
   flies?: boolean
   coins: number
   /** Throws a projectile from range: bones, for skeletons. */
-  ranged?: { range: number; cooldownMs: number; speed: number; volley?: number; kind?: 'bone' | 'orb' }
+  ranged?: { range: number; cooldownMs: number; speed: number; volley?: number; kind?: ProjectileKind }
   /** Bosses: drawn larger with a crown, one per lair, slow to return. */
-  boss?: { scale: number; respawnMs: number; title: string }
+  boss?: { scale: number; respawnMs: number; title: string; reward?: BossReward }
 }
 
 export const ENEMIES: Readonly<Record<string, EnemyDef>> = {
@@ -81,7 +108,30 @@ export const ENEMIES: Readonly<Record<string, EnemyDef>> = {
   slimeKing: { name: 'King of Slimes', sprite: 'slime', hp: 24, damage: 2, speed: 1.1, aggro: 9, coins: 40, boss: { scale: 3, respawnMs: 300000, title: 'The King of Slimes' } },
   boneKing: { name: 'Bone King', sprite: 'skeleton', hp: 32, damage: 3, speed: 1.4, aggro: 10, coins: 60, ranged: { range: 8, cooldownMs: 1800, speed: 5.5, volley: 3 }, boss: { scale: 2, respawnMs: 300000, title: 'The Bone King' } },
   wraithQueen: { name: 'Wraith Queen', sprite: 'wraith', hp: 40, damage: 3, speed: 1.7, aggro: 11, flies: true, coins: 80, ranged: { range: 8, cooldownMs: 1500, speed: 4.5, volley: 5, kind: 'orb' }, boss: { scale: 2, respawnMs: 300000, title: 'The Wraith Queen' } },
-  scorpion: { name: 'Scorpion', sprite: 'scorpion', hp: 4, damage: 2, speed: 1.9, aggro: 7, coins: 2 }
+  scorpion: { name: 'Scorpion', sprite: 'scorpion', hp: 4, damage: 2, speed: 1.9, aggro: 7, coins: 2 },
+  // The vast lands: roaming foes.
+  iceWolf: { name: 'Ice Wolf', sprite: 'iceWolf', hp: 5, damage: 2, speed: 2.6, aggro: 9, coins: 3 },
+  hyena: { name: 'Hyena', sprite: 'hyena', hp: 4, damage: 2, speed: 2.4, aggro: 8, coins: 2 },
+  bandit: { name: 'Bandit', sprite: 'bandit', hp: 6, damage: 2, speed: 1.7, aggro: 9, coins: 4, ranged: { range: 6, cooldownMs: 2600, speed: 6, kind: 'knife' } },
+  pirate: { name: 'Pirate', sprite: 'pirate', hp: 6, damage: 2, speed: 1.8, aggro: 8, coins: 4 },
+  crab: { name: 'Crab', sprite: 'crab', hp: 3, damage: 1, speed: 1.6, aggro: 6, coins: 2 },
+  raven: { name: 'Raven', sprite: 'raven', hp: 2, damage: 1, speed: 3, aggro: 9, flies: true, coins: 1 },
+  viper: { name: 'Viper', sprite: 'viper', hp: 3, damage: 2, speed: 2.2, aggro: 6, coins: 2 },
+  shardling: { name: 'Shardling', sprite: 'shardling', hp: 5, damage: 2, speed: 1.6, aggro: 8, coins: 3, ranged: { range: 5, cooldownMs: 3000, speed: 5, kind: 'shard' } },
+  drownedKnight: { name: 'Drowned Knight', sprite: 'drownedKnight', hp: 7, damage: 2, speed: 1.3, aggro: 8, coins: 5 },
+  bogSlime: { name: 'Bog Slime', sprite: 'bogSlime', hp: 3, damage: 1, speed: 1.3, aggro: 6, coins: 2 },
+  // The vast lands: one boss in each wild region, at its lair.
+  frostTroll: { name: 'Frost Troll', sprite: 'frostTroll', hp: 48, damage: 3, speed: 1.2, aggro: 10, coins: 90, ranged: { range: 7, cooldownMs: 2600, speed: 5, volley: 3, kind: 'shard' }, boss: { scale: 2, respawnMs: 300000, title: 'The Frost Troll', reward: { coins: 120, item: 'potion', count: 2, text: 'Under its bed of furs: two potions and a jarl\'s purse.' } } },
+  iceWyrm: { name: 'Ice Wyrm', sprite: 'iceWyrm', hp: 60, damage: 3, speed: 1.5, aggro: 11, coins: 120, ranged: { range: 8, cooldownMs: 1900, speed: 4.5, volley: 5, kind: 'orb' }, boss: { scale: 1.8, respawnMs: 300000, title: 'The Ice Wyrm', reward: { coins: 160, item: 'heartContainer', count: 1, text: 'A frozen heart, still beating, lies on the throne.' } } },
+  duneLion: { name: 'Dune Lion', sprite: 'duneLion', hp: 44, damage: 3, speed: 2.2, aggro: 11, coins: 90, boss: { scale: 1.8, respawnMs: 300000, title: 'The Dune Lion', reward: { coins: 120, item: 'potion', count: 2, text: 'The kraal elders send two potions and their thanks.' } } },
+  banditKing: { name: 'Bandit King', sprite: 'banditKing', hp: 44, damage: 3, speed: 1.6, aggro: 10, coins: 100, ranged: { range: 7, cooldownMs: 2100, speed: 6.5, volley: 3, kind: 'knife' }, boss: { scale: 2, respawnMs: 300000, title: 'The Bandit King', reward: { coins: 200, text: 'The gang\'s stolen gold spills from his saddlebags.' } } },
+  snapjaw: { name: 'Old Snapjaw', sprite: 'snapjaw', hp: 52, damage: 4, speed: 1.3, aggro: 9, coins: 100, boss: { scale: 2.6, respawnMs: 300000, title: 'Old Snapjaw', reward: { coins: 120, item: 'potion', count: 3, text: 'In the croc\'s nest: three potions from swallowed travellers.' } } },
+  captainBones: { name: 'Captain Bones', sprite: 'captainBones', hp: 50, damage: 3, speed: 1.5, aggro: 10, coins: 110, ranged: { range: 8, cooldownMs: 2000, speed: 7, volley: 3, kind: 'shot' }, boss: { scale: 2, respawnMs: 300000, title: 'Captain Bones', reward: { coins: 250, text: 'The captain\'s treasure chest bursts open: doubloons everywhere!' } } },
+  ravenKnight: { name: 'Raven Knight', sprite: 'ravenKnight', hp: 52, damage: 3, speed: 1.6, aggro: 10, coins: 110, ranged: { range: 7, cooldownMs: 2200, speed: 5.5, volley: 5, kind: 'knife' }, boss: { scale: 2, respawnMs: 300000, title: 'The Raven Knight', reward: { coins: 130, item: 'heartContainer', count: 1, text: 'A heart sealed in black feathers falls from his helm.' } } },
+  drownedKing: { name: 'Drowned King', sprite: 'drownedKing', hp: 56, damage: 3, speed: 1.3, aggro: 10, coins: 120, ranged: { range: 8, cooldownMs: 1800, speed: 4.5, volley: 4, kind: 'orb' }, boss: { scale: 2.2, respawnMs: 300000, title: 'The Drowned King', reward: { coins: 150, item: 'relic', count: 1, text: 'His sunken crown hides a golden relic.' } } },
+  phantomCaptain: { name: 'Phantom Captain', sprite: 'phantomCaptain', hp: 50, damage: 3, speed: 1.7, aggro: 11, flies: true, coins: 110, ranged: { range: 8, cooldownMs: 1600, speed: 4.5, volley: 5, kind: 'orb' }, boss: { scale: 2, respawnMs: 300000, title: 'The Phantom Captain', reward: { coins: 140, item: 'heartContainer', count: 1, text: 'The ghost ship\'s bell rings once. A heart glows where he fell.' } } },
+  jadeGuardian: { name: 'Jade Guardian', sprite: 'jadeGuardian', hp: 70, damage: 4, speed: 1.1, aggro: 10, coins: 150, ranged: { range: 8, cooldownMs: 2200, speed: 5, volley: 3, kind: 'shard' }, boss: { scale: 2, respawnMs: 300000, title: 'The Jade Guardian', reward: { coins: 180, item: 'heartContainer', count: 1, text: 'The temple opens its heart to you.' } } },
+  crystalColossus: { name: 'Crystal Colossus', sprite: 'crystalColossus', hp: 80, damage: 4, speed: 1, aggro: 11, coins: 160, ranged: { range: 9, cooldownMs: 2000, speed: 5.5, volley: 6, kind: 'shard' }, boss: { scale: 1.8, respawnMs: 300000, title: 'The Crystal Colossus', reward: { coins: 200, item: 'heartContainer', count: 1, text: 'Its core cools into a heart of living crystal.' } } }
 }
 
 /** Which enemies roam each wild region, and how many at once. Towns are safe. */
@@ -104,15 +154,45 @@ export const ENEMY_ZONES: Readonly<Record<string, { types: readonly string[]; co
   'old-peaks': { types: ['batEnemy', 'skeleton', 'slime'], count: 22 },
   'frozen-crags': { types: ['wraith', 'batEnemy', 'slime'], count: 18 },
   'coral-coast': { types: ['scorpion', 'slime', 'batEnemy'], count: 18 },
-  'temple-of-dawn': { types: ['skeleton', 'scorpion'], count: 34 }
+  'temple-of-dawn': { types: ['skeleton', 'scorpion'], count: 34 },
+  // The vast lands. Port Saltmere, the Whalesong Sea and the Coral Atolls stay safe.
+  frostfjord: { types: ['iceWolf', 'iceWolf', 'raven'], count: 26 },
+  'aurora-tundra': { types: ['iceWolf', 'shardling', 'batEnemy'], count: 24 },
+  'sunscorch-savanna': { types: ['hyena', 'hyena', 'scorpion'], count: 26 },
+  'redrock-canyons': { types: ['bandit', 'scorpion', 'viper'], count: 28 },
+  'mangrove-bayou': { types: ['bogSlime', 'viper', 'batEnemy'], count: 26 },
+  'corsair-isles': { types: ['pirate', 'crab', 'crab'], count: 24 },
+  'heatherfell-moors': { types: ['raven', 'raven', 'skeleton'], count: 26 },
+  'sunken-kingdom': { types: ['drownedKnight', 'crab'], count: 20 },
+  'fogbound-isles': { types: ['wraith', 'drownedKnight', 'batEnemy'], count: 22 },
+  'emerald-isle': { types: ['viper', 'batEnemy', 'bogSlime'], count: 26 },
+  'crystal-isle': { types: ['shardling', 'shardling', 'batEnemy'], count: 24 }
 }
 
 /** Each boss and the region it haunts. */
 export const BOSS_LAIRS: Readonly<Record<string, string>> = {
   slimeKing: 'elderwood',
   boneKing: 'temple-of-dawn',
-  wraithQueen: 'nightfall-reach'
+  wraithQueen: 'nightfall-reach',
+  // region@landmark: the boss keeps to its lair, falling back to the region.
+  frostTroll: 'frostfjord@trollCave',
+  iceWyrm: 'aurora-tundra@giantsThrone',
+  duneLion: 'sunscorch-savanna@lionRock',
+  banditKing: 'redrock-canyons@banditHideout',
+  snapjaw: 'mangrove-bayou@snapjawPool',
+  captainBones: 'corsair-isles@skullRock',
+  ravenKnight: 'heatherfell-moors@ravenKeep',
+  drownedKing: 'sunken-kingdom@drownedThrone',
+  phantomCaptain: 'fogbound-isles@phantomPier',
+  jadeGuardian: 'emerald-isle@jadePyramid',
+  crystalColossus: 'crystal-isle@prismCitadel'
 }
+
+/** The bosses of the vast lands, for the trophy that wants them all. */
+export const VAST_BOSSES: readonly string[] = [
+  'frostTroll', 'iceWyrm', 'duneLion', 'banditKing', 'snapjaw', 'captainBones',
+  'ravenKnight', 'drownedKing', 'phantomCaptain', 'jadeGuardian', 'crystalColossus'
+]
 
 /** Market stalls sell potions. */
 export const POTION_PRICE = 15
@@ -551,6 +631,155 @@ export const QUESTS: readonly QuestDef[] = [
     done: 'Perfect, and not one of them is glowing. The toadstool folk will be thrilled. This is from their purse.',
     goal: { kind: 'collect', item: 'glowcap', count: 5 },
     reward: { coins: 45 }
+  },
+  // ---- The vast lands, east and south ----
+  {
+    id: 'yak-herding',
+    title: 'The Shaggy Herd',
+    giver: 'jarlNpc',
+    giverName: 'Jarl Halvard',
+    offer: 'My yaks wander the fjord like they own it. Truth is, they do. Go and give four of them a good scratch, so they remember whose hall feeds them.',
+    nudge: 'The yaks graze the snowy pastures of Frostfjord.',
+    done: 'Ha! They grunt your name now. Here, apples from the last ship south. A yak will follow anyone who brings it an apple.',
+    goal: { kind: 'interact', types: ['yak'], count: 4, what: 'yaks scratched' },
+    reward: { coins: 40, item: 'apple', count: 3 }
+  },
+  {
+    id: 'longhouse-feast',
+    title: 'A Feast in the Hall',
+    giver: 'jarlNpc',
+    giverName: 'Jarl Halvard',
+    offer: 'Tonight the hall roasts a whole fish and sings until the ice cracks. Knock on four longhouse doors and tell everyone they are welcome.',
+    nudge: 'The longhouses stand along the fjords of Frostfjord.',
+    done: 'Every bench will be full! Drink this before the singing. Trust me, you will need it.',
+    goal: { kind: 'interact', types: ['longhouse'], count: 4, what: 'longhouses invited' },
+    reward: { coins: 50, item: 'potion', count: 1 },
+    after: ['yak-herding']
+  },
+  {
+    id: 'caravan-count',
+    title: 'Counting the Caravan',
+    giver: 'nomadNpc',
+    giverName: 'Zahir the Wanderer',
+    offer: 'Before we cross the long grass, I count my camels. Three have strayed toward the acacias again. Say hello to three camels so I know they are well.',
+    nudge: 'Camels drift across the Sunscorch Savanna and the Redrock Canyons.',
+    done: 'All accounted for, and in good humour too. Take these seeds. A camel will walk to the end of the world for a pumpkin.',
+    goal: { kind: 'interact', types: ['camel'], count: 3, what: 'camels greeted' },
+    reward: { coins: 40, item: 'pumpkinSeeds', count: 3 }
+  },
+  {
+    id: 'redrock-echoes',
+    title: 'Echoes of Redrock',
+    giver: 'prospectorNpc',
+    giverName: 'Old Clem',
+    offer: 'Every mesa out here answers back different. That is how I find the gold seams: by the echo. Holler at three mesas for me and listen good.',
+    nudge: 'The red mesas rise all over the Redrock Canyons.',
+    done: 'Deep and hollow, you say? That is the sound of gold, friend. Here is your cut.',
+    goal: { kind: 'interact', types: ['mesa'], count: 3, what: 'mesas hollered at' },
+    reward: { coins: 55 }
+  },
+  {
+    id: 'harbour-log',
+    title: 'The Harbour Log',
+    giver: 'harbormasterNpc',
+    giverName: 'Harbourmaster Odessa',
+    offer: 'Every vessel in Saltmere must be logged, and my knees are not what they were. Hail five ships for me, big or small, and I will write them down.',
+    nudge: 'Galleons and sailboats are moored along the quays of Port Saltmere and out on the open sea.',
+    done: 'Five ships, five names, one tidy log. You have a sailor\'s eye. Take your wages.',
+    goal: { kind: 'interact', types: ['galleon', 'pirateShip', 'sailboat'], count: 5, what: 'ships hailed' },
+    reward: { coins: 50 }
+  },
+  {
+    id: 'whale-song',
+    title: 'The Whalesong',
+    giver: 'harbormasterNpc',
+    giverName: 'Harbourmaster Odessa',
+    offer: 'Sailors say the whales sing the weather before it comes. Watch three of them surface out in the Whalesong Sea and tell me what they sang.',
+    nudge: 'Whales surface around Whale Rock in the Whalesong Sea.',
+    done: 'Long and low? Then fair winds for a week. The whole harbour owes you. This is from the captains.',
+    goal: { kind: 'interact', types: ['whale'], count: 3, what: 'whales watched' },
+    reward: { coins: 60, item: 'potion', count: 1 },
+    after: ['harbour-log']
+  },
+  {
+    id: 'x-marks-the-spot',
+    title: 'X Marks the Spot',
+    giver: 'pirateCaptainNpc',
+    giverName: 'Captain Redwake',
+    offer: 'My old crew buried our loot all over these isles and then forgot where, the fools. Dig up five of the X marks and you may keep what you find. I only want the story.',
+    nudge: 'Look for X marks scratched in the sand of the Corsair Isles and other beaches.',
+    done: 'Five! You have the luck of a cat with nine lives. Here, a little extra from the captain\'s chest.',
+    goal: { kind: 'interact', types: ['digSpot'], count: 5, what: 'treasures dug up' },
+    reward: { coins: 60, item: 'potion', count: 1 }
+  },
+  {
+    id: 'broadside',
+    title: 'A Proper Broadside',
+    giver: 'pirateCaptainNpc',
+    giverName: 'Captain Redwake',
+    offer: 'The fort\'s cannons have not spoken since the old days. Fire three of them so every gull on the sea knows the Blackflag is back!',
+    nudge: 'Cannons line the walls of the Blackflag Fort and the quays of Port Saltmere.',
+    done: 'BOOM! Ah, that takes me back. You would make a fine first mate.',
+    goal: { kind: 'interact', types: ['cannon'], count: 3, what: 'cannons fired' },
+    reward: { coins: 45 },
+    after: ['x-marks-the-spot']
+  },
+  {
+    id: 'bayou-lights',
+    title: 'Lights on the Bayou',
+    giver: 'herbalistNpc',
+    giverName: 'Herbalist Odile',
+    offer: 'The wisps know where the best roots grow, but they only show you if you follow. Follow three of them for me, cher, and I will brew you something good.',
+    nudge: 'Wisps drift over the creeks of Mangrove Bayou after dark, and over other misty places too.',
+    done: 'They led you true! Here, two bottles of my best. One for you, one for whoever you love.',
+    goal: { kind: 'interact', types: ['willOWisp'], count: 3, what: 'wisps followed' },
+    reward: { item: 'potion', count: 2 }
+  },
+  {
+    id: 'turtle-tally',
+    title: 'Turtle Tally',
+    giver: 'pearlDiverNpc',
+    giverName: 'Kai the Pearl Diver',
+    offer: 'The turtles come up on the beaches to rest, and I like to know they are all right. Say hello to five of them? Gently. They are very old.',
+    nudge: 'Sea turtles rest on the sandy beaches of the Coral Atolls and the Turquoise Lagoon.',
+    done: 'Five sleepy turtles, all well. Thank you! Bring one three fish and it might carry you across the water.',
+    goal: { kind: 'interact', types: ['seaTurtle'], count: 5, what: 'turtles visited' },
+    reward: { coins: 40 }
+  },
+  {
+    id: 'coral-gardens',
+    title: 'The Coral Gardens',
+    giver: 'pearlDiverNpc',
+    giverName: 'Kai the Pearl Diver',
+    offer: 'The glowing coral is where the pearls hide. Wade out to six patches and look closely. You might not find pearls, but you will find something.',
+    nudge: 'Glowing coral grows in the shallows of the Coral Atolls and the Sunken Kingdom.',
+    done: 'You have the sea in your eyes now. That is worth more than pearls, but here are some coins anyway.',
+    goal: { kind: 'interact', types: ['glowCoral'], count: 6, what: 'coral gardens visited' },
+    reward: { coins: 35, item: 'potion', count: 1 },
+    after: ['turtle-tally']
+  },
+  {
+    id: 'singing-crystals',
+    title: 'The Singing Crystals',
+    giver: 'crystalSageNpc',
+    giverName: 'Sage Orrin',
+    offer: 'Each crystal on this isle hums a single note. Together they make a song I have spent forty years trying to hear. Listen to six of them for me.',
+    nudge: 'Crystal clusters glitter all over the Crystal Isle.',
+    done: 'Six notes... yes, I hear the beginning of it now. Thank you, young one.',
+    goal: { kind: 'interact', types: ['crystalCluster'], count: 6, what: 'crystals heard' },
+    reward: { coins: 50 }
+  },
+  {
+    id: 'rune-ring',
+    title: 'The Rune Ring',
+    giver: 'crystalSageNpc',
+    giverName: 'Sage Orrin',
+    offer: 'The rest of the song is written on the old rune stones. Read four of them and I may finally hear the whole thing before I am too old to dance to it.',
+    nudge: 'Rune stones stand on the Crystal Isle and on the Heatherfell Moors.',
+    done: 'There it is, the whole song! Now I can rest. Take this, and some of my old savings.',
+    goal: { kind: 'interact', types: ['runeStone'], count: 4, what: 'rune stones read' },
+    reward: { coins: 70, item: 'potion', count: 2 },
+    after: ['singing-crystals']
   }
 ]
 
