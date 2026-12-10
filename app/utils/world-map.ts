@@ -1,5 +1,6 @@
 import worldMapData from './world-map.json'
 import worldRules from './world-rules.json'
+import type { Ferry } from './ferry-routes'
 
 /**
  * A prop or critter placed on the world grid.
@@ -38,6 +39,8 @@ interface WorldMapData {
   ground: string[]
   objects: WorldObject[]
   landmarks: Landmark[]
+  /** Ferry crossings between pier ends; absent means none. */
+  ferries?: Ferry[]
 }
 
 /** The complete world definition, typed straight from the JSON. */

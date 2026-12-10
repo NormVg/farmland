@@ -3147,5 +3147,25 @@
     "particle": "sparkle",
     "response": "\"Listen. Can you hear them humming? The crystals never stop singing.\"",
     "consequence": "villager-chat"
+  },
+  "ferryBell": {
+    "verb": "Ring",
+    "label": "Ring the ferry bell",
+    "effect": "open",
+    "cooldownMs": 1500,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The bell clangs out over the water. No ferry answers from this pier.",
+    "consequence": "bell-ring"
+  },
+  "ferryBoat": {
+    "verb": "Board",
+    "label": "Board the ferry",
+    "effect": "watch",
+    "cooldownMs": 1500,
+    "sound": "interact",
+    "particle": "sparkle",
+    "response": "The ferry knocks gently against the pier, waiting for a fare.",
+    "consequence": "bell-ring"
   }
 }

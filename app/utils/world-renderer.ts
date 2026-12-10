@@ -602,7 +602,9 @@ const RIDE_STYLES: Readonly<Record<string, { sprite: string; facesRight: boolean
   yak: { sprite: 'yak', facesRight: true, saddle: 0.3, water: false, sink: 0 },
   camel: { sprite: 'camel', facesRight: true, saddle: 0.42, water: false, sink: 0 },
   turtle: { sprite: 'giantTurtle', facesRight: true, saddle: 0.3, water: true, sink: 3 },
-  boat: { sprite: 'sailboat', facesRight: true, saddle: 0.06, water: true, sink: 2 }
+  boat: { sprite: 'sailboat', facesRight: true, saddle: 0.06, water: true, sink: 2 },
+  // The ferry: you sit on its deck, forward of the canopy, as it crosses.
+  ferry: { sprite: 'ferryBoat', facesRight: true, saddle: 0.22, water: true, sink: 2 }
 }
 
 /** Water-bound floaters: anchored like furniture, but never cast a shadow. */
@@ -3253,6 +3255,74 @@ export class WorldRenderer {
     if (!behind) this.drawSwing(ctx, state, camX, camY, time)
   }
 
+  /** Where the ferry has been lately, in world pixels, for its foaming wake. */
+  private ferryWake: { x: number; y: number; t: number }[] = []
+
+  /**
+   * A ferry's wake: a fading V of foam left behind as it crosses. The trail
+   * is kept here from the player's own positions, so gameplay need only say
+   * the player is aboard.
+   */
+  private drawFerryWake(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number, hullWidth: number): void {
+    const wake = this.ferryWake
+    const last = wake[wake.length - 1]
+    if (!last || Math.hypot(state.player.x - last.x, state.player.y - last.y) > this.tileSize * 0.35) {
+      wake.push({ x: state.player.x, y: state.player.y, t: time })
+    }
+    // A long jump (a new crossing) starts a fresh wake.
+    if (last && Math.hypot(state.player.x - last.x, state.player.y - last.y) > this.tileSize * 12) wake.splice(0, wake.length - 1)
+    // A still ferry leaves no wake: old foam fades out after a moment.
+    while (wake.length > 1 && time - wake[0]!.t > 1600) wake.shift()
+    // The wake is measured in tiles behind the boat, not in time, so it
+    // reads the same at a crawl and at a brisk crossing.
+    const LENGTH = this.tileSize * 9
+    const pts: { x: number; y: number; k: number }[] = []
+    let run = 0
+    let prevX = state.player.x
+    let prevY = state.player.y
+    pts.push({ x: prevX, y: prevY, k: 0 })
+    for (let i = wake.length - 1; i >= 0 && run < LENGTH; i--) {
+      const p = wake[i]!
+      run += Math.hypot(p.x - prevX, p.y - prevY)
+      prevX = p.x
+      prevY = p.y
+      pts.push({ x: p.x, y: p.y, k: Math.min(1, run / LENGTH) })
+    }
+    if (pts.length < 2) return
+    const screen = pts.map((p) => ({ x: this.projectX(p.x, p.y, camX, camY), y: this.projectY(p.y, camY) + this.spriteScale, k: p.k }))
+    ctx.save()
+    ctx.lineCap = 'round'
+    for (let i = 1; i < screen.length; i++) {
+      const a = screen[i - 1]!
+      const b = screen[i]!
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
+      // Perpendicular to the track: the two arms of the V spread behind.
+      const nx = -(b.y - a.y) / len
+      const ny = (b.x - a.x) / len
+      const fade = 1 - b.k
+      const spreadA = hullWidth * (0.16 + a.k * 0.45)
+      const spreadB = hullWidth * (0.16 + b.k * 0.45)
+      ctx.strokeStyle = `rgba(232, 248, 255, ${(0.7 * fade).toFixed(3)})`
+      ctx.lineWidth = Math.max(1, this.spriteScale * (1.4 - b.k * 0.6))
+      for (const side of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(a.x + nx * spreadA * 0.5 * side, a.y + ny * spreadA * 0.25 * side)
+        ctx.lineTo(b.x + nx * spreadB * 0.5 * side, b.y + ny * spreadB * 0.25 * side)
+        ctx.stroke()
+      }
+      // A churned white seam right behind the stern.
+      if (a.k < 0.35) {
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.45 * (1 - a.k / 0.35)).toFixed(3)})`
+        ctx.lineWidth = this.spriteScale * 2
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.stroke()
+      }
+    }
+    ctx.restore()
+  }
+
   private drawPlayerBody(ctx: CanvasRenderingContext2D, state: RenderState, camX: number, camY: number, time: number): void {
     const action = state.action
     const actionLive = action && time >= action.bornAt && time < action.bornAt + (action.poseMs ?? action.durationMs)
@@ -3304,6 +3374,7 @@ export class WorldRenderer {
         const hp = frameBottomPad(hf) * this.spriteScale
         const hx = Math.round(feetX - hc.width / 2)
         const hy = Math.round(feetY - hc.height + hp - trot + (ride.water ? ride.sink * this.spriteScale : 0))
+        if (ride.water && state.player.mount === 'ferry') this.drawFerryWake(ctx, state, camX, camY, time, hc.width)
         if (ride.water) {
           // A wake ring spreads on the water instead of a shadow.
           ctx.strokeStyle = 'rgba(224, 246, 255, 0.7)'

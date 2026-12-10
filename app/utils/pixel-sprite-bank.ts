@@ -16,6 +16,7 @@ import { homeSprites } from '~/utils/pixel-sprite-home'
 import { frontierSprites } from '~/utils/pixel-sprite-frontier'
 import { wildlandSprites } from '~/utils/pixel-sprite-wildlands'
 import { harborSprites } from '~/utils/pixel-sprite-harbor'
+import { ferrySprites } from '~/utils/pixel-sprite-ferry'
 import { eastSetpieceSprites } from '~/utils/pixel-sprite-setpieces-east'
 import { setpieceSouthSprites } from '~/utils/pixel-sprite-setpieces-south'
 import { mountSprites } from '~/utils/pixel-sprite-mounts'
@@ -366,6 +367,7 @@ export const propSprites = {
   ...frontierSprites,
   ...wildlandSprites,
   ...harborSprites,
+  ...ferrySprites,
   ...eastSetpieceSprites,
   ...setpieceSouthSprites,
   ...mountSprites,
