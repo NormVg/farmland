@@ -2572,6 +2572,11 @@ const minimapEl = ref<HTMLCanvasElement | null>(null)
 let minimapCtx: CanvasRenderingContext2D | null = null
 let minimapBase: HTMLCanvasElement | null = null
 let minimapNextAt = 0
+/** The minimap shows a window round the player, not the whole vast world. */
+const MINI_SPAN = 120
+/** Canvas pixels per tile in the minimap window. */
+const MINI_PX = 3
+const MINI_SIZE = MINI_SPAN * MINI_PX
 /** The M key folds the minimap away and brings it back. */
 const minimapVisible = ref(true)
 /** The M key opens the whole continent as a full-screen map. */
@@ -3202,43 +3207,66 @@ function drawMinimap(now: number, force = false): void {
     return
   }
   const ctx = minimapCtx
-  ctx.clearRect(0, 0, worldMap.width, worldMap.height)
-  ctx.drawImage(minimapBase, 0, 0)
+  const S = MINI_PX
+  const span = MINI_SPAN
+  // A window that follows you: three screens of world round your feet,
+  // held inside the map at the edges.
+  const ox = clampTile(Math.round(player.x / tileSize - span / 2), worldMap.width - span)
+  const oy = clampTile(Math.round(player.y / tileSize - span / 2), worldMap.height - span)
+  ctx.imageSmoothingEnabled = false
+  ctx.clearRect(0, 0, MINI_SIZE, MINI_SIZE)
+  ctx.drawImage(minimapBase, ox, oy, span, span, 0, 0, span * S, span * S)
+  ctx.save()
+  ctx.translate(-ox * S, -oy * S)
+  const inView = (x: number, y: number): boolean => x >= ox - 2 && y >= oy - 2 && x <= ox + span + 2 && y <= oy + span + 2
   // Found landmarks are gold pins; the rest are faint, waiting to be found.
   discoveredCount.value = discovered.size
   for (const landmark of worldMap.landmarks) {
+    if (!inView(landmark.x, landmark.y)) continue
+    const lx = landmark.x * S + S / 2
+    const ly = landmark.y * S + S / 2
     if (discovered.has(landmark.id)) {
       ctx.fillStyle = '#2c2416'
-      ctx.fillRect(landmark.x - 2, landmark.y - 2, 5, 5)
+      ctx.fillRect(lx - 4, ly - 4, 9, 9)
       ctx.fillStyle = '#ffd700'
-      ctx.fillRect(landmark.x - 1, landmark.y - 1, 3, 3)
+      ctx.fillRect(lx - 3, ly - 3, 7, 7)
     } else {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
-      ctx.fillRect(landmark.x, landmark.y, 1, 1)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'
+      ctx.fillRect(lx - 1, ly - 1, 3, 3)
     }
   }
-  drawPortalLayer(ctx, 1, now)
-  drawHomePin(ctx, 1, false)
+  drawPortalLayer(ctx, S, now)
+  drawHomePin(ctx, S, false)
   // The camera frame: what the main canvas is showing right now.
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
-  ctx.lineWidth = 1
+  ctx.lineWidth = 2
   ctx.strokeRect(
-    Math.max(0.5, camera.x / tileSize),
-    Math.max(0.5, camera.y / tileSize),
-    Math.min(worldMap.width * tileSize - camera.x, VIEW_W) / tileSize,
-    Math.min(worldMap.height * tileSize - camera.y, VIEW_H) / tileSize
+    (camera.x / tileSize) * S,
+    (camera.y / tileSize) * S,
+    (Math.min(worldMap.width * tileSize - camera.x, VIEW_W) / tileSize) * S,
+    (Math.min(worldMap.height * tileSize - camera.y, VIEW_H) / tileSize) * S
   )
   // Willow trails the player in orange.
   ctx.fillStyle = '#ff9c40'
-  ctx.fillRect(Math.round(cat.x / tileSize), Math.round(cat.y / tileSize), 1, 1)
+  ctx.fillRect(Math.round((cat.x / tileSize) * S) - 2, Math.round((cat.y / tileSize) * S) - 2, 5, 5)
   // The player: a pulsing white ring with a red core, readable on any biome.
-  const px = Math.round(player.x / tileSize)
-  const py = Math.round(player.y / tileSize)
-  const pulse = 1 + Math.round(Math.abs(Math.sin(now / 350)))
+  const px = Math.round((player.x / tileSize) * S)
+  const py = Math.round((player.y / tileSize) * S)
+  const pulse = 8 + Math.round(Math.abs(Math.sin(now / 350)) * 3)
+  ctx.fillStyle = '#2c2416'
+  ctx.fillRect(px - pulse - 2, py - pulse - 2, pulse * 2 + 5, pulse * 2 + 5)
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(px - pulse, py - pulse, pulse * 2 + 1, pulse * 2 + 1)
+  ctx.fillStyle = '#2c2416'
+  ctx.fillRect(px - 6, py - 6, 13, 13)
   ctx.fillStyle = '#ff3b30'
-  ctx.fillRect(px, py, 1, 1)
+  ctx.fillRect(px - 5, py - 5, 11, 11)
+  ctx.restore()
+}
+
+/** Clamp a window origin (in tiles) between 0 and max. */
+function clampTile(v: number, max: number): number {
+  return Math.max(0, Math.min(max, v))
 }
 
 function focus(): void {
@@ -3479,8 +3507,8 @@ defineExpose({
           v-show="!mapOpen"
           ref="minimapEl"
           class="pixel-world__minimap"
-          :width="worldMap.width"
-          :height="worldMap.height"
+          :width="MINI_SIZE"
+          :height="MINI_SIZE"
           aria-hidden="true"
         />
         <canvas
