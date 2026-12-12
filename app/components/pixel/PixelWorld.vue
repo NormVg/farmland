@@ -10,7 +10,7 @@ import { useGameState } from '~/composables/useGameState'
 import { createCombat } from '~/utils/game-combat'
 import { BOAT_PRICE, ENEMIES, ITEMS, MOUNTS, type MountId } from '~/utils/game-data'
 import { havenTiles, lairSpawnTiles } from '~/utils/game-lairs'
-import { FERRY_FARE, FERRY_REACH, ferryEndNames, findWaterRoute, nearestFerryEnd, pointAlong, routeLength, type FerryChoice, type FerryEnd } from '~/utils/ferry-routes'
+import { FERRY_FARE, FERRY_REACH, ferryEndNames, findWaterRoute, nearestFerryEnd, pointAlong, type FerryChoice, type FerryEnd } from '~/utils/ferry-routes'
 import { ARMOR_TIERS, AUTOPLAY_REWARD, BITE_MAX_MS, BITE_MIN_MS, COOK_MS, CROPS, ENERGY_PER_S, FOOD, HUNGER_PER_S, RECIPES, STALL_GOODS, STRIKE_MS, SWORD_TIERS, TIRED, WELL_FED, cropStage, rollRegionalCatch, type CropKind } from '~/utils/game-life'
 import { BOND_LEVELS, FISH_TREATS, GIFT_EVERY_MS, GRUMPY_BELOW, HISS_EVERY_MS, HISS_RANGE_TILES, MOOD_PER_S, PET_BOND, PET_BOND_COOLDOWN_MS, PET_MOOD, PURR_COOLDOWN_MS, SNIFF_EVERY_MS, SNIFF_RANGE_TILES, TRAVEL_ENERGY_COST, TRAVEL_MOOD_COST, TRAVEL_MOOD_NEEDED, WANT_BELOW, bondLevel, rollGift } from '~/utils/game-willow'
 import type { RenderCatBubble } from '~/utils/world-renderer'
@@ -1327,13 +1327,16 @@ function adventureInteract(target: AdvTarget, now: number): boolean {
 /** Boat routes, found on first use: `${ferry id}:${side}` to the route, or null. */
 const ferryRoutes = new Map<string, FerryEnd[] | null>()
 /** The crossing under way, if any: input waits and the camera rides along. */
-let ferryRide: { route: FerryEnd[]; startAt: number; duration: number; far: FerryEnd; place: string } | null = null
+/** At the ferry's tiller: you steer it across yourself, and step off at any shore. */
+let ferryRide: { far: FerryEnd; place: string; launchedAt: number } | null = null
+/** The sailing hint under the HUD: where the far pier lies from here. */
+const ferryHint = ref('')
+let ferryHintAt = 0
 /** How far (tiles) a bell or moored ferry may stand from the pier end it serves. */
 const FERRY_OBJECT_REACH = FERRY_REACH + 2
 /** Brisk crossing pace, in tiles a second, and the time bounds on any crossing. */
-const FERRY_TILES_PER_S = 30
-const FERRY_MIN_MS = 1800
-const FERRY_MAX_MS = 4600
+/** The ferry under sail: a steady pace, a little quicker than walking. */
+const FERRY_SPEED = 1.5
 
 /** The ferry a bell or boat at (x, y) serves; null when it serves none. */
 function ferryAt(x: number, y: number): FerryChoice | null {
@@ -1388,8 +1391,8 @@ function boardFerry(target: AdvTarget, now: number): boolean {
   // A horse does not fit on the ferry: you lead it aboard and ride on foot.
   riding = false
   interactions.arrive(target, paid
-    ? `Clang! The ferry pulls alongside. ${FERRY_FARE} coins, and you are off to ${place}.`
-    : `Clang! The ferryman eyes your empty purse and waves you aboard anyway. Off to ${place}.`, 'bell-ring')
+    ? `Clang! The ferry pulls alongside. ${FERRY_FARE} coins, and she is yours to sail to ${place}.`
+    : `Clang! The ferryman eyes your empty purse and lends you the ferry anyway. Sail her to ${place}.`, 'bell-ring')
   window.dispatchEvent(new CustomEvent('pw:interact', { detail: { cue: 'interact', type: target.type, x: target.x, y: target.y } }))
   const route = ferryRoute(pick)
   if (!route) {
@@ -1401,39 +1404,54 @@ function boardFerry(target: AdvTarget, now: number): boolean {
     window.setTimeout(() => { warpFlash.value = false }, 1100)
     return true
   }
-  const duration = Math.max(FERRY_MIN_MS, Math.min(FERRY_MAX_MS, (routeLength(route) / FERRY_TILES_PER_S) * 1000))
-  // A short beat for the bell to ring out before the boat pulls away.
-  ferryRide = { route, startAt: now + 450, duration, far: pick.far, place }
-  combat.grantInvuln(now, duration + 2000)
+  // Push off from the pier: you take the tiller on the first open water.
+  const launch = route.find((p) => swimmable[p.y]?.[p.x] === true && collisionGrid[p.y]?.[p.x] === true) ?? route[1] ?? route[0]
+  if (launch) {
+    player.x = launch.x * tileSize + tileSize / 2
+    player.y = launch.y * tileSize + tileSize / 2
+  }
+  ferryRide = { far: pick.far, place, launchedAt: now }
+  say(`The ferryman hands you the tiller. Steer for ${place}: the bearing is shown above, and the lane is dotted on your map. Run ashore anywhere to tie up.`)
+  updateFerryHint(now, true)
   refreshPrompt()
   return true
 }
 
-/** One frame of the crossing: glide along the route, eased in and out of each pier. */
-function stepFerry(now: number): void {
+/** While you hold the tiller: keep Willow aboard, update the bearing, and tie up at the shore. */
+function sailFerry(now: number): void {
   const ride = ferryRide
   if (!ride) return
-  autopilot.noteUserInput(now)
-  player.moving = false
-  const t = Math.max(0, Math.min(1, (now - ride.startAt) / ride.duration))
-  const eased = t * t * (3 - 2 * t)
-  const at = pointAlong(ride.route, eased)
-  player.x = at.x * tileSize + tileSize / 2
-  player.y = at.y * tileSize + tileSize / 2
-  if (at.dx !== 0) player.direction = at.dx > 0 ? 'right' : 'left'
-  // Willow curls up aboard, as she does on any boat.
   cat.x = player.x
   cat.y = player.y
   cat.targetX = cat.x
   cat.targetY = cat.y
-  if (t >= 1) {
+  updateFerryHint(now)
+  // Run her onto any shore (after a moment clear of the launch) to step off.
+  if (!swimming && now - ride.launchedAt > 600) {
     ferryRide = null
-    landFerry(ride.far, ride.place)
+    ferryHint.value = ''
+    const tx = Math.floor(player.x / tileSize)
+    const ty = Math.floor(player.y / tileSize)
+    const atPier = Math.abs(tx - ride.far.x) + Math.abs(ty - ride.far.y) <= 6
+    landFerry({ x: tx, y: ty }, ride.place, atPier)
   }
 }
 
+/** The bearing line: how far, and which way, to the far pier. */
+function updateFerryHint(now: number, force = false): void {
+  const ride = ferryRide
+  if (!ride || (!force && now - ferryHintAt < 250)) return
+  ferryHintAt = now
+  const dx = ride.far.x - player.x / tileSize
+  const dy = ride.far.y - player.y / tileSize
+  const dist = Math.round(Math.hypot(dx, dy))
+  const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗']
+  const arrow = arrows[((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8]
+  ferryHint.value = dist <= 3 ? `⛴ ${ride.place} is right here: run her ashore` : `⛴ Sail to ${ride.place}  ${arrow} ${dist} tiles`
+}
+
 /** Step off onto the far pier (or the first open tile beside it). */
-function landFerry(end: FerryEnd, place: string): void {
+function landFerry(end: FerryEnd, place: string, atPier = true): void {
   let placed = false
   for (let r = 0; r < 4 && !placed; r++) {
     for (let dy = -r; dy <= r && !placed; dy++) {
@@ -1467,7 +1485,9 @@ function landFerry(end: FerryEnd, place: string): void {
   camera.y = target.y
   updateNearby(Math.floor(player.x / tileSize), Math.floor(player.y / tileSize))
   combat.grantInvuln(performance.now(), 1500)
-  say(`The ferry bumps against the pier at ${place}. Mind the step!`)
+  say(atPier
+    ? `You bring the ferry in to the pier at ${place} and tie her up. Neatly done!`
+    : 'You run the ferry up the beach and hop off. The ferryman will fetch her back.')
   refreshPrompt()
 }
 
@@ -2571,11 +2591,12 @@ function updateAdventure(now: number, dt: number): void {
   if (game.ui.dialog || game.ui.panel) autopilot.noteUserInput(now)
   // A turtle or a boat under the saddle crosses open water like a swimmer.
   const waterRide = riding && waterMount() !== null
-  canSwim = game.hasAbility('swim') || waterRide
+  canSwim = game.hasAbility('swim') || waterRide || ferryRide !== null
   const ptx = Math.floor(player.x / tileSize)
   const pty = Math.floor(player.y / tileSize)
   swimming = canSwim && swimmable[pty]?.[ptx] === true && collisionGrid[pty]?.[ptx] === true
-  afloat = swimming && waterRide
+  afloat = swimming && (waterRide || ferryRide !== null)
+  if (ferryRide) sailFerry(now)
   if (riding) {
     // With no land mount, a boat is dragged and a turtle crawls down to the shore.
     const next = afloat ? waterMount() : landMount(worldMap.ground[pty]?.charAt(ptx) ?? '.') ?? waterMount()
@@ -2670,15 +2691,15 @@ function tick(now: number): void {
   const autoplay = autopilot.status.value.active
   if (game.ui.autoplay !== autoplay) game.ui.autoplay = autoplay
 
-  if (ferryRide) {
-    stepFerry(now)
-  } else if (now < warpUntil) {
+  if (now < warpUntil) {
     player.moving = false
   } else if (!knockback.active) {
     player.moving = moveX !== 0 || moveY !== 0
     if (player.moving) {
       player.direction = directionFrom(moveX, moveY)
-      const speed = (riding ? MOVE_SPEED * rideSpeed(mount, groundUnder()) : MOVE_SPEED) * speedFactor()
+      const speed = ferryRide
+        ? MOVE_SPEED * FERRY_SPEED
+        : (riding ? MOVE_SPEED * rideSpeed(mount, groundUnder()) : MOVE_SPEED) * speedFactor()
       tryMove(moveX * speed * dt, moveY * speed * dt)
       if (fishing) stopFishing('You reel in your line.')
 
@@ -2714,10 +2735,6 @@ function tick(now: number): void {
   const follow = 1 - Math.exp(-CAMERA_LERP * dt)
   camera.x += (target.x - camera.x) * follow
   camera.y += (target.y - camera.y) * follow
-  if (ferryRide) {
-    camera.x = target.x
-    camera.y = target.y
-  }
 
   updateNearby(Math.floor(player.x / tileSize), Math.floor(player.y / tileSize))
   updateWorldTime(now)
@@ -3519,8 +3536,8 @@ function onInteractionKey(event: KeyboardEvent): void {
   }
   if (!ownsEventTarget(event)) return
   const now = performance.now()
-  // Aboard the ferry the only controls are the map and the menus.
-  if (ferryRide && !['Escape', 'KeyI', 'KeyB', 'KeyJ', 'KeyG', 'KeyH'].includes(event.code)) return
+  // At the tiller your hands are full: no riding, fighting or fishing.
+  if (ferryRide && ['KeyE', 'KeyR', 'KeyF', 'Space', 'KeyC', 'KeyQ'].includes(event.code)) return
   if (event.code === 'Escape' && (game.ui.dialog || game.ui.panel)) {
     event.preventDefault()
     game.ui.dialog = null
@@ -3674,6 +3691,7 @@ defineExpose({
 <template>
   <div ref="rootEl" class="pixel-world" :style="frameStyle">
     <div v-if="warpFlash" class="pixel-world__warp" aria-hidden="true"></div>
+    <div v-if="ferryHint" class="pixel-world__ferry-hint" role="status">{{ ferryHint }}</div>
     <div v-if="sleepScene" class="pixel-world__sleep" :class="{ 'pixel-world__sleep--day': !sleepScene.night }" aria-hidden="true">
       <div class="pixel-world__sleep-moon"></div>
       <div class="pixel-world__sleep-z"><span>z</span><span>z</span><span>Z</span></div>
@@ -4038,6 +4056,24 @@ defineExpose({
 @keyframes pw-moon { 0% { transform: translateY(0); box-shadow: inset -0.9rem -0.3rem 0 0 #f8e6a0; } 55% { transform: translateY(-1rem); } 100% { transform: translateY(-1.5rem); box-shadow: inset 0 0 0 2rem #ffd86a; } }
 @keyframes pw-z { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(0.8rem, -1.6rem); } }
 @media (prefers-reduced-motion: reduce) { .pixel-world__sleep-z span, .pixel-world__sleep-moon { animation: none; } }
+.pixel-world__ferry-hint {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 6px 14px;
+  border: 3px solid #2c2416;
+  border-radius: 4px;
+  background: #fbf1d6;
+  color: #2c2416;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 3px 0 rgba(44, 36, 22, 0.35);
+}
 .pixel-world__warp {
   position: absolute;
   inset: 0;
